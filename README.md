@@ -15,6 +15,7 @@
   <a href="#supported-and-verified-environments"><img alt="Free Pascal 3.2.2 verified" src="https://img.shields.io/badge/Free%20Pascal-3.2.2%20verified-3B82F6.svg"></a>
   <a href="#supported-and-verified-environments"><img alt="Example builds: Windows and Linux" src="https://img.shields.io/badge/example%20builds-Windows%20%7C%20Linux-F59E0B.svg"></a>
   <a href="https://ikelaiah.github.io/threadsafecollections-fp/"><img alt="Docs site" src="https://img.shields.io/badge/docs-site-10B981.svg"></a>
+  <a href="https://ikelaiah.github.io/fp-toolkit/"><img alt="Part of FP Toolkit" src="https://img.shields.io/badge/part%20of-FP%20Toolkit-1D3EC2.svg"></a>
 </p>
 
 ThreadSafeCollections-FP provides familiar collection APIs with per-instance
