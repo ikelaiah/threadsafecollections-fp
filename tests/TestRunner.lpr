@@ -31,7 +31,7 @@ begin
   writeln('Usage: ');
   writeln('-l or --list to show all available tests');
   writeln('-a or --all to run all tests');
-  writeln('-t TestName to run a specific test');
+  writeln('--suite=SuiteName to run one registered suite');
 end;
 
 

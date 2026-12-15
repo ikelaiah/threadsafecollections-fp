@@ -351,7 +351,21 @@ type
     procedure Release;
   end;
 
+{ Shared by the circular buffer and hash tables. Their masks require a
+  positive power of two, with a minimum of four slots. }
+function RoundedCollectionCapacity(Required: Int64): Integer;
+
 implementation
+
+function RoundedCollectionCapacity(Required: Int64): Integer;
+begin
+  // Doubling beyond 2^30 would wrap to a negative Integer and then to zero.
+  if Required > (Int64(1) shl 30) then
+    raise EArgumentOutOfRangeException.Create('Capacity exceeds 1073741824 slots');
+  Result := 4;
+  while Result < Required do
+    Result := Result * 2;
+end;
 
 { TRecursiveCriticalSection }
 

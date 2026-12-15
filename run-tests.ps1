@@ -33,10 +33,14 @@ Remove-Item -LiteralPath $HeaptrcLog -ErrorAction SilentlyContinue
 
 Write-Host "Running the FPCUnit suite (collision and stress cases can take several minutes)..."
 $PreviousHeaptrc = $env:HEAPTRC
-$env:HEAPTRC = "log=$HeaptrcLog"
-& $Runner --all --format=plain *> $OutputFile
-$RunnerExitCode = $LASTEXITCODE
-$env:HEAPTRC = $PreviousHeaptrc
+try {
+    $env:HEAPTRC = "log=$HeaptrcLog"
+    & $Runner --all --format=plain *> $OutputFile
+    $RunnerExitCode = $LASTEXITCODE
+}
+finally {
+    $env:HEAPTRC = $PreviousHeaptrc
+}
 
 $Text = Get-Content -LiteralPath $OutputFile -Raw
 
@@ -78,6 +82,11 @@ if ($null -eq $RunTests -or $null -eq $Errors -or $null -eq $Failures) {
     exit 1
 }
 
+if ($RunTests -eq 0) {
+    Write-Host 'FAIL: no tests ran.'
+    $Failed = $true
+}
+
 if ($RunnerExitCode -ne 0) {
     Write-Host "The test runner exited with code $RunnerExitCode."
     $Failed = $true
@@ -107,4 +116,10 @@ if ($Failed) {
 }
 
 Write-Host ''
-Write-Host 'SUCCESS: the FPCUnit suite passed, and HeapTrc reported no unfreed blocks.'
+Write-Host "  Report    : $OutputFile"
+if ($SkipLeakCheck) {
+    Write-Host "PASS  $RunTests tests | HeapTrc verification skipped"
+}
+else {
+    Write-Host "PASS  $RunTests tests | 0 errors | 0 failures | 0 unfreed blocks"
+}

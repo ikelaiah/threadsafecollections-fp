@@ -99,7 +99,6 @@ type
     const
       INITIAL_BUCKET_COUNT = 16;   // Default number of buckets in the hash table upon initialization.
       LOAD_FACTOR = 0.75;          // Threshold ratio to determine when to resize the hash table (75% full).
-      MIN_BUCKET_COUNT = 4;        // Minimum number of buckets allowed to prevent excessive shrinking.
       ENTRY_BLOCK_SIZE = 256;      // Entries per allocator block
 
     type
@@ -185,21 +184,6 @@ type
             - A pointer to the entry if found; otherwise, nil.
       }
       function FindEntry(const Item: T; Hash: Cardinal; BucketIdx: Integer): PEntry;
-
-      { 
-        GetNextPowerOfTwo: 
-          Calculates the next highest power of two for a given integer value.
-          
-          This utility function ensures that the bucket array size remains a power of two,
-          which optimizes the distribution of hash codes and simplifies index calculations.
-          
-          Parameters:
-            - Value: The integer for which to find the next power of two.
-          
-          Returns:
-            - The smallest power of two that is greater than or equal to Value.
-      }
-      function GetNextPowerOfTwo(Value: Integer): Integer;
 
       {
         GetCount:
@@ -682,6 +666,7 @@ constructor TThreadSafeHashSet.Create(AEqualityComparer: specialize THashSetEqua
                                     AHashFunction: specialize THashFunction<T>;
                                     AInitialCapacity: Integer = INITIAL_BUCKET_COUNT);
 begin
+  inherited Create;
   // Unlike the Dictionary, a generic hash set cannot guess a sensible default
   // hash/equality pair for an arbitrary T, so both callbacks are required.
   // Fail fast at construction instead of dereferencing nil on first use.
@@ -696,12 +681,14 @@ begin
   FEqualityComparer := AEqualityComparer;
   FHashFunction := AHashFunction;
   FCount := 0;
-  SetLength(FBuckets, GetNextPowerOfTwo(AInitialCapacity));
+  SetLength(FBuckets, RoundedCollectionCapacity(AInitialCapacity));
 end;
 
 destructor TThreadSafeHashSet.Destroy;
 begin
-  Clear;
+  // A missing callback can fail construction before the lock exists.
+  if Assigned(FLock) then
+    Clear;
   FLock.Free;
   inherited;
 end;
@@ -820,14 +807,7 @@ end;
 procedure TThreadSafeHashSet.CheckLoadFactor;
 begin
   if FCount > Length(FBuckets) * LOAD_FACTOR then
-    Resize(Length(FBuckets) * 2);
-end;
-
-function TThreadSafeHashSet.GetNextPowerOfTwo(Value: Integer): Integer;
-begin
-  Result := MIN_BUCKET_COUNT;
-  while Result < Value do
-    Result := Result * 2;
+    Resize(RoundedCollectionCapacity(Int64(Length(FBuckets)) * 2));
 end;
 
 procedure TThreadSafeHashSet.Resize(NewSize: Integer);
@@ -837,7 +817,6 @@ var
   Current, Next: PEntry;
   NewBucketIdx: Integer;
 begin
-  NewSize := GetNextPowerOfTwo(NewSize);
   OldBuckets := FBuckets;
   SetLength(FBuckets, NewSize);
   
@@ -1046,7 +1025,7 @@ begin
     if NewCount > Length(FBuckets) * LOAD_FACTOR then
     begin
       RequiredBuckets := Trunc(NewCount / LOAD_FACTOR) + 1;
-      RequiredBuckets := GetNextPowerOfTwo(RequiredBuckets);
+      RequiredBuckets := RoundedCollectionCapacity(RequiredBuckets);
       if RequiredBuckets > Length(FBuckets) then
         Resize(RequiredBuckets);
     end;
@@ -1066,9 +1045,7 @@ begin
   if Collection = nil then
     Exit;
 
-  // ToArray takes a self-contained snapshot while holding the source lock.
-  // An additional manual source lock would deadlock on non-reentrant POSIX
-  // critical sections when ToArray tries to acquire that same lock.
+  // Finish reading the source before locking the destination.
   LocalArray := Collection.ToArray;
   AddRange(LocalArray);
 end;
@@ -1151,7 +1128,7 @@ begin
   // supplied by SetLength. The previous implementation linearly scanned the
   // snapshot for every item in Self, making intersection O(n*m) despite the
   // interface's O(n+m) average-case contract.
-  LookupSize := GetNextPowerOfTwo(
+  LookupSize := RoundedCollectionCapacity(
     Trunc(Length(CurrentArray) / LOAD_FACTOR) + 1);
   SetLength(LookupBuckets, LookupSize);
   SetLength(LookupNext, Length(CurrentArray));

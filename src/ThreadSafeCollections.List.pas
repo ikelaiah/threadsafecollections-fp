@@ -79,6 +79,8 @@ type
     // Internal unlocked helpers — must only be called while FLock is already held.
     // They keep locked public methods independent and avoid nested lock entry,
     // keeping each method's acquire/release pairing obvious.
+    function InOrder(const Left, Right: T): Boolean;
+    procedure InternalAppend(const Item: T);
     procedure InternalSetCapacity(const Value: Integer);
     procedure InternalDelete(Index: Integer);
     function  InternalIndexOf(const Item: T): Integer;
@@ -387,14 +389,13 @@ end;
 
 procedure TThreadSafeList.Grow;
 begin
-  // v0.8: Optimized growth strategy
+  // Publish the new capacity only after allocation succeeds.
   if FCapacity = 0 then
-    FCapacity := DEFAULT_INITIAL_CAPACITY           // Start with reasonable initial capacity
+    InternalSetCapacity(DEFAULT_INITIAL_CAPACITY)
   else if FCapacity < SMALL_LIST_THRESHOLD then
-    FCapacity := FCapacity * GROWTH_FACTOR_DOUBLE   // Double for small sizes
+    InternalSetCapacity(FCapacity * GROWTH_FACTOR_DOUBLE)
   else
-    FCapacity := FCapacity + (FCapacity div GROWTH_FACTOR_LARGE_DENOMINATOR);  // Grow by 50% for larger sizes to reduce memory waste
-  SetLength(FList, FCapacity);                      // Resize the internal array
+    InternalSetCapacity(FCapacity + FCapacity div GROWTH_FACTOR_LARGE_DENOMINATOR);
 end;
 
 procedure TThreadSafeList.QuickSort(Left, Right: Integer; Ascending: Boolean);
@@ -406,7 +407,7 @@ begin
 
   I := Left;
   J := Right;
-  P := FList[(Left + Right) div 2];        // Choose the pivot element
+  P := FList[Left + (Right - Left) div 2];        // Choose the pivot element
 
   repeat
     if Ascending then
@@ -433,25 +434,33 @@ begin
   if I < Right then QuickSort(I, Right, Ascending);   // Recursively sort right partition
 end;
 
+function TThreadSafeList.InOrder(const Left, Right: T): Boolean;
+begin
+  if FSortAscending then
+    Result := FComparer(Left, Right) <= 0
+  else
+    Result := FComparer(Left, Right) >= 0;
+end;
+
+procedure TThreadSafeList.InternalAppend(const Item: T);
+begin
+  // Compare before committing. A failed callback leaves the prefix searchable.
+  if FSorted and (FCount > 0) then
+    FSorted := InOrder(FList[FCount - 1], Item);
+  FList[FCount] := Item;
+  Inc(FCount);
+end;
+
 function TThreadSafeList.Add(const Item: T): Integer;
 begin
-  FLock.Acquire;                                     // Enter critical section
+  FLock.Acquire;
   try
     if FCount = FCapacity then
-      Grow;                                          // Grow the list if capacity is reached
-
-    FList[FCount] := Item;                           // Add the new item
+      Grow;
     Result := FCount;
-    Inc(FCount);
-
-    // Update the sorted flag if necessary
-    if (FCount > 1) and FSorted then
-      if FSortAscending then
-        FSorted := FComparer(FList[FCount-2], Item) <= 0
-      else
-        FSorted := FComparer(FList[FCount-2], Item) >= 0;
+    InternalAppend(Item);
   finally
-    FLock.Release;                                     // Exit critical section
+    FLock.Release;
   end;
 end;
 
@@ -501,14 +510,16 @@ end;
 
 procedure TThreadSafeList.Sort(Ascending: Boolean);
 begin
-  FLock.Acquire;                                       // Enter critical section
+  FLock.Acquire;
   try
+    // QuickSort can swap elements before a comparer raises.
+    FSorted := False;
     if FCount > 1 then
-      QuickSort(0, FCount - 1, Ascending);             // Perform quicksort
-    FSorted := True;                                   // Mark the list as sorted
-    FSortAscending := Ascending;                       // Remember how binary search must compare
+      QuickSort(0, FCount - 1, Ascending);
+    FSortAscending := Ascending;
+    FSorted := True;
   finally
-    FLock.Release;                                     // Exit critical section
+    FLock.Release;
   end;
 end;
 
@@ -524,32 +535,15 @@ end;
 
 procedure TThreadSafeList.Replace(Index: Integer; const Item: T);
 begin
-  FLock.Acquire;                                       // Enter critical section
+  FLock.Acquire;
   try
-    if (Index < 0) or (Index >= FCount) then
-      raise EArgumentOutOfRangeException.Create(ERR_INDEX_OUT_OF_BOUNDS);
-    FList[Index] := Item;                              // Replace the item
-
-    // Update the sorted flag based on neighboring elements
+    RaiseIfOutOfBounds(Index);
     if FSorted then
-    begin
-      if FSortAscending then
-      begin
-        if (Index > 0) and (FComparer(FList[Index-1], Item) > 0) then
-          FSorted := False
-        else if (Index < FCount-1) and (FComparer(Item, FList[Index+1]) > 0) then
-          FSorted := False;
-      end
-      else
-      begin
-        if (Index > 0) and (FComparer(FList[Index-1], Item) < 0) then
-          FSorted := False
-        else if (Index < FCount-1) and (FComparer(Item, FList[Index+1]) < 0) then
-          FSorted := False;
-      end;
-    end;
+      FSorted := ((Index = 0) or InOrder(FList[Index - 1], Item)) and
+                 ((Index = FCount - 1) or InOrder(Item, FList[Index + 1]));
+    FList[Index] := Item;
   finally
-    FLock.Release;                                     // Exit critical section
+    FLock.Release;
   end;
 end;
 
@@ -747,6 +741,7 @@ var
 begin
   FLock.Acquire;                                           // Enter critical section
   try
+    Result := nil;
     SetLength(Result, FCount);
     // Element-wise assignment so managed types (string, interface, etc.)
     // have their reference counts updated correctly.
@@ -804,18 +799,8 @@ begin
       InternalSetCapacity(RequiredCapacity);   // Use internal helper — lock already held
     end;
 
-    // Copy items efficiently
     for I := 0 to High(Values) do
-    begin
-      FList[FCount] := Values[I];
-      Inc(FCount);
-      // Update the sorted flag if necessary
-      if (FCount > 1) and FSorted then
-        if FSortAscending then
-          FSorted := FComparer(FList[FCount-2], FList[FCount-1]) <= 0
-        else
-          FSorted := FComparer(FList[FCount-2], FList[FCount-1]) >= 0;
-    end;
+      InternalAppend(Values[I]);
   finally
     FLock.Release;                                 // Exit critical section
   end;
@@ -884,7 +869,7 @@ var
 begin
   FLock.Acquire;                                           // Enter critical section
   try
-    if (AIndex < 0) or (ACount < 0) or (AIndex + ACount > FCount) then
+    if (AIndex < 0) or (ACount < 0) or (AIndex > FCount) or (ACount > FCount - AIndex) then
       raise EArgumentOutOfRangeException.Create(ERR_INVALID_INDEX_OR_COUNT);
 
     if ACount = 0 then
@@ -912,65 +897,54 @@ end;
 
 function TThreadSafeList.IndexOfItem(const Item: T; StartIndex: Integer): Integer;
 begin
-  Result := IndexOfItem(Item, StartIndex, FCount - StartIndex);    // Delegate to overloaded method
+  // Let the locked overload clamp the range to the current count.
+  Result := IndexOfItem(Item, StartIndex, High(Integer));
 end;
 
 function TThreadSafeList.IndexOfItem(const Item: T; StartIndex, ACount: Integer): Integer;
 var
   I: Integer;
 begin
-  Result := -1;
-  FLock.Acquire;                                                // Enter critical section
+  FLock.Acquire;
   try
-    if (StartIndex < 0) or (StartIndex >= FCount) then
-      Exit;                                                     // Invalid start index
-
-    ACount := Min(ACount, FCount - StartIndex);                 // Adjust count if it exceeds bounds
+    if (StartIndex < 0) or (StartIndex >= FCount) or (ACount <= 0) then
+      Exit(-1);
+    ACount := Min(ACount, FCount - StartIndex);
     for I := StartIndex to StartIndex + ACount - 1 do
       if FComparer(FList[I], Item) = 0 then
-      begin
-        Result := I;
-        Break;                                                  // Item found, exit loop
-      end;
+        Exit(I);
+    Result := -1;
   finally
-    FLock.Release;                                              // Exit critical section
+    FLock.Release;
   end;
 end;
 
 function TThreadSafeList.LastIndexOf(const Item: T): Integer;
 begin
-  Result := LastIndexOf(Item, FCount - 1);                     // Delegate to overloaded method
+  Result := LastIndexOf(Item, High(Integer), High(Integer));
 end;
 
 function TThreadSafeList.LastIndexOf(const Item: T; StartIndex: Integer): Integer;
 begin
-  // Search backward from StartIndex through all elements 0..StartIndex.
-  // ACount = StartIndex+1 means "search up to StartIndex+1 elements starting from StartIndex".
-  Result := LastIndexOf(Item, StartIndex, StartIndex + 1);
+  Result := LastIndexOf(Item, StartIndex, High(Integer));
 end;
 
 function TThreadSafeList.LastIndexOf(const Item: T; StartIndex, ACount: Integer): Integer;
 var
   I: Integer;
 begin
-  Result := -1;
-  FLock.Acquire;                                               // Enter critical section
+  FLock.Acquire;
   try
-    if (FCount = 0) or (StartIndex < 0) then
-      Exit;                                                    // Invalid conditions
-
-    StartIndex := Min(StartIndex, FCount - 1);                 // Adjust start index if out of bounds
-    ACount := Min(ACount, StartIndex + 1);                     // Adjust count if it exceeds bounds
-
-    // Iterate backwards to find the last occurrence
+    if (FCount = 0) or (StartIndex < 0) or (ACount <= 0) then
+      Exit(-1);
+    StartIndex := Min(StartIndex, FCount - 1);
+    ACount := Min(ACount, StartIndex + 1);
     for I := StartIndex downto StartIndex - ACount + 1 do
       if FComparer(FList[I], Item) = 0 then
-      begin
-        Result := I;
-        Break;                                                  // Item found, exit loop
-      end;
+        Exit(I);
+    Result := -1;
   finally
-    FLock.Release;                                              // Exit critical section
+    FLock.Release;
   end;
 end;
 

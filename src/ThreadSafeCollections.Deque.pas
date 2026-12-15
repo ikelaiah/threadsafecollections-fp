@@ -11,25 +11,12 @@ uses
 
 type
 
-  {
-    TThreadSafeDeque<T> is a generic, thread-safe double-ended queue (deque) implementation.
-
-    v0.8 PERFORMANCE IMPROVEMENTS:
-    - Converted from linked-list to circular array-based implementation
-    - Dramatically improved cache locality and reduced memory fragmentation
-    - Eliminated per-item memory allocations (New/Dispose)
-    - Added capacity pre-allocation to reduce resizes
-    - Optimized for both LIFO and FIFO access patterns
-
-    It allows multiple threads to concurrently add or remove items from both the front and back
-    of the queue without causing data corruption or race conditions.
-  }
+  // Logical item I lives at (FHead + I) and (FCapacity - 1).
+  // FCount distinguishes a full buffer from an empty one when the ends meet.
   generic TThreadSafeDeque<T> = class(TInterfacedObject, specialize IThreadSafeDeque<T>)
   private
     const
       DEFAULT_INITIAL_CAPACITY = 16;  // Default number of elements to allocate initially
-      MIN_CAPACITY = 4;               // Minimum capacity for the deque (must be power of 2)
-      GROWTH_FACTOR = 2;              // Growth factor when resizing (double the capacity)
 
   private
     FLock: TRecursiveCriticalSection;  // Re-entrant lock; see ThreadSafeCollections.Interfaces
@@ -39,11 +26,8 @@ type
     FCount: Integer;              // Tracks the current number of elements in the deque
     FCapacity: Integer;           // v0.8: Current capacity of the circular buffer
 
-    {
-      Resizes the internal buffer when capacity is reached.
-      Maintains the logical order of elements during resize.
-    }
-    procedure Grow;
+    // Caller holds FLock. Growth linearizes a wrapped buffer in one pass.
+    procedure Grow(Required: Int64);
 
     {
       Retrieves the current number of elements in the deque in a thread-safe manner.
@@ -235,18 +219,10 @@ begin
 end;
 
 constructor TThreadSafeDeque.Create(AInitialCapacity: Integer);
-var
-  PowerOfTwo: Integer;
 begin
   inherited Create;
   FLock := TRecursiveCriticalSection.Create;
-
-  // v0.8: Ensure capacity is power of 2 for efficient modulo operations
-  PowerOfTwo := MIN_CAPACITY;
-  while PowerOfTwo < AInitialCapacity do
-    PowerOfTwo := PowerOfTwo * GROWTH_FACTOR;
-
-  FCapacity := PowerOfTwo;
+  FCapacity := RoundedCollectionCapacity(AInitialCapacity);
   SetLength(FBuffer, FCapacity);
   FHead := 0;
   FTail := 0;
@@ -255,18 +231,17 @@ end;
 
 destructor TThreadSafeDeque.Destroy;
 begin
-  Clear;
+  // The dynamic array finalizes its elements even if construction failed.
   FLock.Free;
   inherited Destroy;
 end;
 
-procedure TThreadSafeDeque.Grow;
+procedure TThreadSafeDeque.Grow(Required: Int64);
 var
   NewCapacity, I, Idx: Integer;
   NewBuffer: array of T;
 begin
-  // v0.8: Double the capacity
-  NewCapacity := FCapacity * GROWTH_FACTOR;
+  NewCapacity := RoundedCollectionCapacity(Required);
   SetLength(NewBuffer, NewCapacity);
 
   // Copy elements in order from old buffer to new buffer
@@ -287,7 +262,7 @@ begin
   FLock.Acquire;
   try
     if FCount = FCapacity then
-      Grow;
+      Grow(FCount + 1);
 
     // v0.8: Decrement head with wraparound
     FHead := (FHead - 1 + FCapacity) and (FCapacity - 1);
@@ -303,7 +278,7 @@ begin
   FLock.Acquire;
   try
     if FCount = FCapacity then
-      Grow;
+      Grow(FCount + 1);
 
     // v0.8: Add at tail and increment with wraparound
     FBuffer[FTail] := AItem;
@@ -323,6 +298,7 @@ begin
     begin
       // v0.8: Get item at head and increment with wraparound
       AValue := FBuffer[FHead];
+      FBuffer[FHead] := Default(T);
       FHead := (FHead + 1) and (FCapacity - 1);
       Dec(FCount);
       Result := True;
@@ -348,6 +324,7 @@ begin
       // v0.8: Decrement tail with wraparound and get item
       FTail := (FTail - 1 + FCapacity) and (FCapacity - 1);
       AValue := FBuffer[FTail];
+      FBuffer[FTail] := Default(T);
       Dec(FCount);
       Result := True;
     end;
@@ -491,6 +468,7 @@ var
 begin
   FLock.Acquire;
   try
+    Result := nil;
     SetLength(Result, FCount);
     for I := 0 to FCount - 1 do
     begin
@@ -526,33 +504,15 @@ end;
 
 procedure TThreadSafeDeque.PushRangeBack(const AItems: array of T);
 var
-  I, RequiredCapacity: Integer;
-  NewBuffer: array of T;
-  Idx: Integer;
+  I: Integer;
 begin
   if Length(AItems) = 0 then
     Exit;
 
   FLock.Acquire;
   try
-    if FCount + Length(AItems) > FCapacity then
-    begin
-      // Compute target capacity in one step (power-of-2 doubling), then resize once.
-      RequiredCapacity := FCapacity;
-      while RequiredCapacity < FCount + Length(AItems) do
-        RequiredCapacity := RequiredCapacity * GROWTH_FACTOR;
-      // Single resize to RequiredCapacity (no repeated full-copy Grow calls)
-      SetLength(NewBuffer, RequiredCapacity);
-      for I := 0 to FCount - 1 do
-      begin
-        Idx := (FHead + I) and (FCapacity - 1);
-        NewBuffer[I] := FBuffer[Idx];
-      end;
-      FBuffer := NewBuffer;
-      FCapacity := RequiredCapacity;
-      FHead := 0;
-      FTail := FCount;
-    end;
+    if Int64(FCount) + Length(AItems) > FCapacity then
+      Grow(Int64(FCount) + Length(AItems));
 
     for I := Low(AItems) to High(AItems) do
     begin
@@ -567,32 +527,15 @@ end;
 
 procedure TThreadSafeDeque.PushRangeFront(const AItems: array of T);
 var
-  I, RequiredCapacity: Integer;
-  NewBuffer: array of T;
-  Idx: Integer;
+  I: Integer;
 begin
   if Length(AItems) = 0 then
     Exit;
 
   FLock.Acquire;
   try
-    if FCount + Length(AItems) > FCapacity then
-    begin
-      // Compute target capacity in one step, then resize once.
-      RequiredCapacity := FCapacity;
-      while RequiredCapacity < FCount + Length(AItems) do
-        RequiredCapacity := RequiredCapacity * GROWTH_FACTOR;
-      SetLength(NewBuffer, RequiredCapacity);
-      for I := 0 to FCount - 1 do
-      begin
-        Idx := (FHead + I) and (FCapacity - 1);
-        NewBuffer[I] := FBuffer[Idx];
-      end;
-      FBuffer := NewBuffer;
-      FCapacity := RequiredCapacity;
-      FHead := 0;
-      FTail := FCount;
-    end;
+    if Int64(FCount) + Length(AItems) > FCapacity then
+      Grow(Int64(FCount) + Length(AItems));
 
     // Push in forward order — each push prepends, making it the new front element
     for I := Low(AItems) to High(AItems) do

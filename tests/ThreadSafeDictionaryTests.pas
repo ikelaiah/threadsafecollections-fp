@@ -315,8 +315,7 @@ begin
     FStrDict.Add('test', 2);
     Fail('Should raise exception for duplicate key');
   except
-    on E: Exception do
-      AssertTrue('Correct exception raised', True);
+    on E: EArgumentException do ;
   end;
   WriteLn('Completed TestAddDuplicate');
 end;
@@ -355,8 +354,7 @@ begin
       FStrDict.GetItem('nonexistent');
       Fail('Should raise exception for nonexistent key');
     except
-      on E: Exception do
-        AssertTrue('Correct exception raised', True);
+      on E: EKeyNotFoundException do ;
     end;
     WriteLn('Completed TestGetItem');
   except
@@ -497,7 +495,7 @@ begin
     AssertFalse('Remove should return false on empty dictionary',
       FStrDict.Remove('nonexistent'));
     AssertFalse('First should return false on empty dictionary',
-      FStrDict.First(Key, Value));  // This line was incomplete in the original
+      FStrDict.First(Key, Value));
     AssertFalse('Last should return false on empty dictionary',
       FStrDict.Last(Key, Value));
     AssertFalse('TryGetValue should return false on empty dictionary',
@@ -507,8 +505,7 @@ begin
       FStrDict.GetItem('test');
       Fail('Find should raise exception on empty dictionary');
     except
-      on E: Exception do
-        AssertTrue('Correct exception raised', True);
+      on E: EKeyNotFoundException do ;
     end;
     WriteLn('Completed TestEmptyDictionary');
   except
@@ -522,57 +519,17 @@ end;
 
 procedure TThreadSafeDictionaryTest.Test11_LargeDataSet;
 const
-  TEST_SIZE = 20;
-  LOGGING_ENABLED = False;
+  TestSize = 4096;
 var
-  I: integer;
-  Key: string;
-  Hash: cardinal;
+  I: Integer;
 begin
-  if LOGGING_ENABLED then WriteLn('Starting Test11_LargeDataSet');
   IncrementTestCounter;
-  try
-    if LOGGING_ENABLED then WriteLn('Adding items...');
-    for I := 0 to TEST_SIZE - 1 do
-    begin
-      if LOGGING_ENABLED then WriteLn(Format('About to add item %d', [I]));
-      Key := 'Key' + IntToStr(I);
-      if LOGGING_ENABLED then WriteLn(Format('Created key: %s', [Key]));
+  for I := 0 to TestSize - 1 do
+    FStrDict.Add('Key' + IntToStr(I), I);
 
-      // Get hash value before adding - use UInt32 to ensure positive display
-      Hash := FStrDict.GetHashValue(Key);
-      if LOGGING_ENABLED then WriteLn(Format('Hash for key %s: %u', [Key, Hash]));
-      // Changed %d to %u
-
-      if LOGGING_ENABLED then WriteLn('About to call Add method');
-      try
-        FStrDict.Add(Key, I);
-        if LOGGING_ENABLED then
-          WriteLn(Format('Successfully added item %d (Hash: %u)', [I, Hash]));
-        // Changed %d to %u
-        if LOGGING_ENABLED then
-          WriteLn(Format('Current dictionary count: %d', [FStrDict.Count]));
-      except
-        on E: Exception do
-        begin
-          if LOGGING_ENABLED then
-            WriteLn(Format('Exception during Add: %s', [E.Message]));
-          if LOGGING_ENABLED then
-            WriteLn(Format('Failed to add item %d: %s (Hash: %u)', [I, E.Message, Hash]));
-          // Changed %d to %u
-          raise;
-        end;
-      end;
-    end;
-
-    if LOGGING_ENABLED then WriteLn('Completed TestLargeDataSet');
-  except
-    on E: Exception do
-    begin
-      WriteLn(Format('TestLargeDataSet failed with exception: %s', [E.Message]));
-      raise;
-    end;
-  end;
+  AssertEquals('All distinct keys survive growth', TestSize, FStrDict.Count);
+  for I := 0 to TestSize - 1 do
+    AssertEquals(I, FStrDict['Key' + IntToStr(I)]);
 end;
 
 procedure TThreadSafeDictionaryTest.Test12_NilValues;
@@ -907,8 +864,7 @@ begin
       FStrDict.ResizeBuckets(4);
       Fail('Should raise exception when resize too small for current items');
     except
-      on E: Exception do
-        AssertTrue('Correct exception raised', True);
+      on E: EArgumentOutOfRangeException do ;
     end;
     
     WriteLn('Completed TestResizeUnderflow');

@@ -61,17 +61,22 @@ extract() {
 run_tests="$(extract 'Number of run tests')"
 errors="$(extract 'Number of errors')"
 failures="$(extract 'Number of failures')"
-unfreed="$(sed -n 's/.*\([0-9][0-9]*\) unfreed memory blocks.*/\1/p' "$heaptrc_log" | tail -n 1)"
-if [[ -z "$unfreed" ]]; then
-  unfreed="$(sed -n 's/.*\([0-9][0-9]*\) unfreed memory blocks.*/\1/p' "$output_file" | tail -n 1)"
-fi
+# HeapTrc can write to stderr instead of the requested file. Match the
+# whole count so e.g. "10 unfreed memory blocks" can never be read as zero.
+unfreed=""
+for report in "$heaptrc_log" "$output_file"; do
+  [[ -f "$report" ]] || continue
+  unfreed="$(sed -n 's/^[[:space:]]*\([0-9][0-9]*\) unfreed memory blocks.*/\1/p' "$report" | tail -n 1)"
+  [[ -z "$unfreed" ]] || break
+done
 
 echo ""
 echo "FPCUnit summary:"
 echo "  run tests : ${run_tests:-<not found>}"
 echo "  errors    : ${errors:-<not found>}"
 echo "  failures  : ${failures:-<not found>}"
-echo "  HeapTrc   : ${unfreed:-<not found>} unfreed memory blocks"
+echo "  HeapTrc   : ${unfreed:-unknown} unfreed memory blocks"
+echo "  Report    : $output_file"
 
 failed=0
 
@@ -85,6 +90,11 @@ fi
 
 if (( runner_exit_code != 0 )); then
   echo "The test runner exited with code $runner_exit_code."
+  failed=1
+fi
+
+if (( run_tests == 0 )); then
+  echo "FAIL: no tests ran."
   failed=1
 fi
 
@@ -113,4 +123,8 @@ if (( failed == 1 )); then
 fi
 
 echo ""
-echo "SUCCESS: the FPCUnit suite passed, and HeapTrc reported no unfreed blocks."
+if (( skip_leak_check )); then
+  echo "PASS  $run_tests tests | HeapTrc verification skipped"
+else
+  echo "PASS  $run_tests tests | 0 errors | 0 failures | 0 unfreed blocks"
+fi

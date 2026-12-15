@@ -165,7 +165,6 @@ type
     const
       INITIAL_BUCKET_COUNT = 16;   // Initial number of buckets in the hash table
       LOAD_FACTOR = 0.75;          // Load factor threshold to trigger resizing (75% full)
-      MIN_BUCKET_COUNT = 4;        // Minimum number of buckets to maintain
       ENTRY_BLOCK_SIZE = 256;      // Entries per allocator block (~8 KB for <string,int>)
 
     type
@@ -288,9 +287,6 @@ type
         - Must be called within a lock
         - Uses the RTL's type-aware default equality comparer }
     function FindValue(const Value: TValue): Boolean;
-
-    // Calculates the next power of two greater than or equal to the provided value
-    function GetNextPowerOfTwo(Value: integer): integer;
 
     // Compares two keys for equality using the equality comparer
     function CompareKeys(const Left, Right: TKey): Boolean;
@@ -754,13 +750,6 @@ end;
 
 { TThreadSafeDictionary implementation }
 
-function TThreadSafeDictionary.GetNextPowerOfTwo(Value: integer): integer;
-begin
-  Result := MIN_BUCKET_COUNT;
-  while Result < Value do
-    Result := Result * 2;
-end;
-
 constructor TThreadSafeDictionary.Create;
 begin
   Create(INITIAL_BUCKET_COUNT, nil, nil);  // Pass nil for hash and equality functions
@@ -804,7 +793,7 @@ begin
     FKeyKind := kkOther;
 
   // Ensure power of 2 and minimum size
-  AdjustedSize := GetNextPowerOfTwo(InitialCapacity);
+  AdjustedSize := RoundedCollectionCapacity(InitialCapacity);
   SetLength(FBuckets, AdjustedSize);
   FCount := 0;
 end;
@@ -845,7 +834,7 @@ begin
         [NewSize, MinRequired]);
     
     // Adjust to next power of 2 and ensure minimum
-    AdjustedSize := GetNextPowerOfTwo(NewSize);
+    AdjustedSize := RoundedCollectionCapacity(NewSize);
     // Perform the resize
     Resize(AdjustedSize);
   finally
@@ -884,7 +873,7 @@ end;
 procedure TThreadSafeDictionary.CheckLoadFactor;
 begin
   if (FCount / Length(FBuckets)) > LOAD_FACTOR then
-    Resize(Length(FBuckets) * 2);
+    Resize(RoundedCollectionCapacity(Int64(Length(FBuckets)) * 2));
 end;
 
 
@@ -1142,36 +1131,11 @@ end;
 { TThreadSafeDictionary.TEnumerator }
 
 constructor TThreadSafeDictionary.TEnumerator.Create(ADictionary: TThreadSafeDictionary);
-var
-  LockToken: ILockToken;
-  BucketIdx, SnapCount: Integer;
-  Entry: PEntry;
 begin
   inherited Create;
   FSnapshotIndex := -1;
-
-  // Acquire lock only long enough to copy all entries into a snapshot.
-  // Releasing it immediately means concurrent modifications during iteration
-  // are allowed but will not cause dangling-pointer access violations.
-  LockToken := ADictionary.Lock;
-  try
-    SetLength(FSnapshot, ADictionary.FCount);
-    SnapCount := 0;
-    for BucketIdx := 0 to Length(ADictionary.FBuckets) - 1 do
-    begin
-      Entry := ADictionary.FBuckets[BucketIdx];
-      while Entry <> nil do
-      begin
-        FSnapshot[SnapCount].Key   := Entry^.Key;
-        FSnapshot[SnapCount].Value := Entry^.Value;
-        Inc(SnapCount);
-        Entry := Entry^.Next;
-      end;
-    end;
-    SetLength(FSnapshot, SnapCount);
-  finally
-    LockToken := nil; // Release lock — snapshot is self-contained
-  end;
+  // ToArray releases the lock before the first call to MoveNext.
+  FSnapshot := ADictionary.ToArray;
 end;
 
 destructor TThreadSafeDictionary.TEnumerator.Destroy;
@@ -1258,6 +1222,7 @@ var
 begin
   FLock.Acquire;
   try
+    Result := nil;
     SetLength(Result, FCount);
     Index := 0;
     for I := 0 to Length(FBuckets) - 1 do
@@ -1283,6 +1248,7 @@ var
 begin
   FLock.Acquire;
   try
+    Result := nil;
     SetLength(Result, FCount);
     Index := 0;
     for I := 0 to Length(FBuckets) - 1 do
@@ -1306,7 +1272,7 @@ var
 begin
   FLock.Acquire;
   try
-    NewSize := GetNextPowerOfTwo(Trunc(FCount / LOAD_FACTOR) + 1);
+    NewSize := RoundedCollectionCapacity(Trunc(FCount / LOAD_FACTOR) + 1);
     if NewSize < Length(FBuckets) then
       Resize(NewSize);
   finally
@@ -1340,9 +1306,7 @@ begin
   if ADictionary = nil then
     Exit;
 
-  // ToArray acquires the source lock only while creating the snapshot.
-  // Do not manually lock the source and then call its public methods: FPC's
-  // TCriticalSection is non-reentrant on POSIX and that pattern deadlocks.
+  // Finish reading the source before locking the destination.
   AddRange(ADictionary.ToArray);
 end;
 
@@ -1364,7 +1328,7 @@ begin
     RequiredBuckets := Trunc(NewCount / LOAD_FACTOR) + 1;
     if RequiredBuckets > Length(FBuckets) then
     begin
-      RequiredBuckets := GetNextPowerOfTwo(RequiredBuckets);
+      RequiredBuckets := RoundedCollectionCapacity(RequiredBuckets);
       Resize(RequiredBuckets);
     end;
 
@@ -1393,6 +1357,7 @@ var
 begin
   FLock.Acquire;
   try
+    Result := nil;
     SetLength(Result, FCount);
     Index := 0;
     for I := 0 to Length(FBuckets) - 1 do

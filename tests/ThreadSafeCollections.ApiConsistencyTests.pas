@@ -31,12 +31,19 @@ type
     procedure TestManualLockCompoundCheckThenUpdate;
     procedure TestLockHoldingIterationAllowsSameThreadCalls;
 
-// Constructor defaults and capacity rules
+    // Constructor defaults and capacity rules
     procedure TestDictionaryNilCallbacksUseDefaults;
     procedure TestDictionaryCapacityRoundsToPowerOfTwo;
     procedure TestHashSetInitialCapacityRoundsUp;
     procedure TestListNegativeInitialCapacityClamped;
     procedure TestDequeNegativeInitialCapacityRoundsUp;
+    procedure TestOversizedCapacitiesAreRejected;
+    procedure TestWrappedDequeGrowsAtEitherEnd;
+    procedure TestPoppedItemsReleaseReferences;
+    procedure TestListSearchBounds;
+    procedure TestListComparerFailureDuringEdit;
+    procedure TestListComparerFailureDuringSort;
+    procedure TestHashSetRejectsMissingCallbacks;
 
     // Exception and edge contracts
     procedure TestListEmptyFirstLastRaiseEListError;
@@ -304,6 +311,186 @@ begin
 end;
 
 { Exception and edge contracts }
+
+procedure TThreadSafeApiConsistencyTests.TestOversizedCapacitiesAreRejected;
+var
+  Dict: TStrIntDict;
+begin
+  try
+    TStrDeque.Create(High(Integer)).Free;
+    Fail('Deque cannot round this capacity up to a positive Integer');
+  except
+    on E: EArgumentOutOfRangeException do ;
+  end;
+  try
+    TThreadSafeHashSetInteger.Create(High(Integer)).Free;
+    Fail('Hash set cannot round this capacity up to a positive Integer');
+  except
+    on E: EArgumentOutOfRangeException do ;
+  end;
+  Dict := TStrIntDict.Create;
+  try
+    Dict.Add('kept', 42);
+    try
+      Dict.ResizeBuckets(High(Integer));
+      Fail('Dictionary cannot round this capacity up to a positive Integer');
+    except
+      on E: EArgumentOutOfRangeException do ;
+    end;
+    AssertEquals(42, Dict['kept']);
+  finally
+    Dict.Free;
+  end;
+end;
+
+procedure TThreadSafeApiConsistencyTests.TestWrappedDequeGrowsAtEitherEnd;
+var
+  Queue: TStrDeque;
+  I: Integer;
+begin
+  Queue := TStrDeque.Create(4);
+  try
+    Queue.PushRangeBack(['x', 'c', 'd', 'e']);
+    AssertEquals('x', Queue.PopFront);
+    Queue.PushBack('f');
+    Queue.PushRangeFront(['b', 'a']);
+    Queue.PushRangeBack(['g', 'h', 'i']);
+    for I := 0 to 8 do
+      AssertEquals(Chr(Ord('a') + I), Queue.PopFront);
+    AssertTrue(Queue.IsEmpty);
+  finally
+    Queue.Free;
+  end;
+end;
+
+procedure TThreadSafeApiConsistencyTests.TestPoppedItemsReleaseReferences;
+var
+  Queue: specialize TThreadSafeDeque<IInterface>;
+  Item: TInterfacedObject;
+  Ref: IInterface;
+begin
+  Queue := specialize TThreadSafeDeque<IInterface>.Create;
+  try
+    Item := TInterfacedObject.Create;
+    Ref := Item;
+    Queue.PushBack(Ref);
+    Queue.PushBack(Ref);
+    AssertTrue(Queue.TryPopFront(Ref));
+    AssertEquals('Only the back slot and Ref remain', 2, Item.RefCount);
+    AssertTrue(Queue.TryPopBack(Ref));
+    AssertEquals('Only Ref remains', 1, Item.RefCount);
+  finally
+    Queue.Free;
+  end;
+end;
+
+procedure TThreadSafeApiConsistencyTests.TestListSearchBounds;
+var
+  List: TIntList;
+begin
+  List := TIntList.Create(@IntegerComparer);
+  try
+    List.AddRange([1, 2, 1]);
+    AssertEquals(2, List.LastIndexOf(1, High(Integer)));
+    AssertEquals(-1, List.IndexOfItem(1, Low(Integer)));
+    AssertEquals(-1, List.IndexOfItem(1, 0, Low(Integer)));
+    AssertEquals(-1, List.LastIndexOf(1, 2, Low(Integer)));
+    try
+      List.DeleteRange(1, High(Integer));
+      Fail('An oversized range must be rejected before shifting elements');
+    except
+      on E: EArgumentOutOfRangeException do ;
+    end;
+    AssertEquals(3, List.Count);
+  finally
+    List.Free;
+  end;
+end;
+
+function RejectNegative(const A, B: Integer): Integer;
+begin
+  if (A < 0) or (B < 0) then
+    raise EArgumentException.Create('Negative value');
+  Result := IntegerComparer(A, B);
+end;
+
+procedure TThreadSafeApiConsistencyTests.TestListComparerFailureDuringEdit;
+var
+  List: TIntList;
+begin
+  List := TIntList.Create(@RejectNegative);
+  try
+    List.AddRange([1, 2]);
+    try
+      List.AddRange([3, -1, 4]);
+      Fail('AddRange must propagate comparer failures');
+    except
+      on E: EArgumentException do ;
+    end;
+    AssertEquals('Only the successful prefix is added', 3, List.Count);
+    try
+      List.Add(-1);
+      Fail('Add must propagate comparer failures');
+    except
+      on E: EArgumentException do ;
+    end;
+    AssertEquals(3, List.Count);
+    try
+      List.Replace(1, -1);
+      Fail('Replace must propagate comparer failures');
+    except
+      on E: EArgumentException do ;
+    end;
+    AssertEquals(2, List[1]);
+    AssertTrue(List.IsSorted);
+    AssertEquals(2, List.IndexOf(3));
+  finally
+    List.Free;
+  end;
+end;
+
+function FailAtPivot(const A, B: Integer): Integer;
+begin
+  if (A = 3) and (B = 3) then
+    raise EArgumentException.Create('Comparison failed');
+  Result := IntegerComparer(A, B);
+end;
+
+procedure TThreadSafeApiConsistencyTests.TestListComparerFailureDuringSort;
+var
+  List: TIntList;
+begin
+  List := TIntList.Create(@FailAtPivot);
+  try
+    List.AddRange([1, 2, 3, 4, 5]);
+    try
+      List.Sort(False);
+      Fail('Sort must propagate comparer failures');
+    except
+      on E: EArgumentException do ;
+    end;
+    AssertFalse('A partial sort cannot authorize binary search', List.IsSorted);
+    AssertTrue(List.Contains(5));
+  finally
+    List.Free;
+  end;
+end;
+
+procedure TThreadSafeApiConsistencyTests.TestHashSetRejectsMissingCallbacks;
+begin
+  try
+    TStrSet.Create(nil, @StringHash).Free;
+    Fail('Expected a missing comparer error');
+  except
+    on E: Exception do AssertEquals('Equality comparer must be provided', E.Message);
+  end;
+  try
+    TStrSet.Create(@StringEquals, nil).Free;
+    Fail('Expected a missing hash function error');
+  except
+    on E: Exception do AssertEquals('Hash function must be provided', E.Message);
+  end;
+end;
 
 procedure TThreadSafeApiConsistencyTests.TestListEmptyFirstLastRaiseEListError;
 var
@@ -703,7 +890,6 @@ end;
 procedure TThreadSafeApiConsistencyTests.TestDictionarySnapshotIterationIgnoresMidLoopMutations;
 var
   Dict: TStrIntDict;
-  Pairs: specialize TPairArray<string, Integer>;
   Pair: specialize TPair<string, Integer>;
   Seen: Integer;
 begin
@@ -711,7 +897,7 @@ begin
   try
     Dict.Add('a', 1);
     Dict.Add('b', 2);
-Seen := 0;
+    Seen := 0;
     for Pair in Dict do
     begin
       Inc(Seen);
