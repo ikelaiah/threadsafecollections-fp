@@ -329,7 +329,6 @@ $lines.Add('')
 $dictionaryExtras = Select-DeclarationsByName -Statements $dictionaryStatements -Names @(
   'First',
   'Last',
-  'Count',
   'ResizeBuckets',
   'GetBucketCount',
   'BucketCount'
@@ -365,10 +364,9 @@ Add-DeclarationList $lines 'HashFunctions unit' (Select-GlobalFunctions -Stateme
 
 $lines.Add('## Locking Notes')
 $lines.Add('')
-$lines.Add('- Every collection uses one `TCriticalSection` per collection instance.')
-$lines.Add('- Public operations are internally synchronized.')
-$lines.Add('- Manual `Lock()` returns `ILockToken`, but public methods on the same collection also acquire the same lock.')
-$lines.Add('- Do not hold a manual token and then call public methods on the same collection on non-reentrant `TCriticalSection` platforms.')
+$lines.Add('- Each instance owns a re-entrant lock. Public methods synchronize access to its storage.')
+$lines.Add('- Hold a [lock token](../guides/lock-tokens.md) across a sequence of public calls on the same instance.')
+$lines.Add('- Release each token on the thread that acquired it. Other threads wait until the last release.')
 $lines.Add('- List, HashSet, and Deque iterators hold the lock for the full loop.')
 $lines.Add('- Dictionary iterators copy a snapshot, release the lock, then iterate over the snapshot.')
 $lines.Add('')

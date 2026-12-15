@@ -6,7 +6,7 @@
 **Audience:** application developers and contributors who need the deque API,
 behavior, complexity notes, and implementation boundaries.
 
-`TThreadSafeDeque<T>` is a generic double-ended queue protected by one `TCriticalSection` per deque instance.
+`TThreadSafeDeque<T>` is a generic double-ended queue protected by one `TRecursiveCriticalSection` per deque instance.
 
 The current implementation lives in `src/ThreadSafeCollections.Deque.pas`.
 
@@ -26,28 +26,26 @@ Build [all examples](../project/building.md#building-all-examples), then run
 
 ## Storage Model
 
-The deque is circular-array based. It no longer uses linked-list nodes.
-
-Internal fields:
-
-```pascal
-FBuffer: array of T;
-FHead: Integer;
-FTail: Integer;
-FCount: Integer;
-FCapacity: Integer;
-FLock: TCriticalSection;
-```
-
-Capacity is always rounded to a power of two, so index wrapping can use bitwise `and` instead of modulo.
-
-Constants:
+The front sits at `FHead`. The next back insertion goes to `FTail`. Both
+indices wrap around at the end of the array. When they meet, `Count` tells
+you whether the deque is empty or full.
 
 ```pascal
-DEFAULT_INITIAL_CAPACITY = 16;
-MIN_CAPACITY = 4;
-GROWTH_FACTOR = 2;
+Queue.PushRangeBack(['B', 'C', 'D', 'E']);
+Queue.PopFront;      // Remove B.
+Queue.PushBack('F'); // Reuse slot 0.
+Queue.PushBack('G'); // Grow before appending.
 ```
+
+![A full deque stores F before C in memory. Growing copies C, D, E, F in logical order and appends G.](../assets/deque-growth.svg)
+
+Start with `Create(4)` to reproduce this layout. After the final push,
+`PeekFront` returns C and `PeekBack` returns G. The next back insertion
+will use slot 5.
+
+All push operations use the same `Grow` helper. It copies items once in
+logical order, even if a batch needs several doublings. A power-of-two
+capacity lets the iterator wrap with a bit mask.
 
 ## Construction
 
@@ -117,9 +115,9 @@ There is no `Contains` method in the current deque API.
 
 ## Thread Safety
 
-Every public operation acquires the deque's `TCriticalSection` and releases it in a `finally` block.
-
-Manual `Lock()` is advanced usage. Do not hold a token and then call public methods on the same deque, because those methods try to acquire the same critical section again.
+Use `TryPopFront` to check and remove in one operation. If another worker
+empties the deque first, you get `False`. A [lock token](lock-tokens.md)
+lets one thread group several public calls on the same deque.
 
 ## Iteration
 
@@ -142,7 +140,7 @@ Idx := (FDeque.FHead + FCurrentIndex) and (FDeque.FCapacity - 1);
 FCurrent := FDeque.FBuffer[Idx];
 ```
 
-During a `for..in` loop, other public operations wait until the enumerator is destroyed.
+During a `for..in` loop, other threads accessing this deque wait until the enumerator is destroyed.
 
 ## Bulk Operation Ordering
 
@@ -155,9 +153,11 @@ Deque.PushRangeFront([1, 2, 3]);
 // Logical front-to-back order starts with 3, then 2, then 1.
 ```
 
-This matches the current implementation.
+To keep the input order at the front, prepend items from last to first.
 
 ## Clear and Managed Types
+
+Both pop operations reset the vacated slot to `Default(T)` so the buffer releases its reference immediately.
 
 `Clear` assigns `Default(T)` to every buffer slot from `0` to `FCapacity - 1`, then resets `FHead`, `FTail`, and `FCount`.
 
@@ -181,7 +181,7 @@ This is intentional. It releases references for managed types such as `string`, 
 ## Notes and Limitations
 
 - One exclusive lock protects the whole deque; there are no reader/writer locks.
-- Iteration blocks other public operations until the `for..in` loop finishes.
+- Iteration blocks other threads on this instance until the `for..in` loop finishes.
 - The deque does not shrink automatically after `Clear`.
 - There is no random access by index.
 - There are no search, `Contains`, or bulk remove operations.

@@ -30,6 +30,9 @@ jobs:
       - name: Compile all examples
         run: bash ./build-examples.sh Release
 
+      - name: Verify beginner examples and expected output
+        run: python tools/test_docs_examples.py
+
       - name: Upload example binaries
         uses: actions/upload-artifact@v7
         with:
@@ -66,6 +69,9 @@ jobs:
       - name: Compile all examples
         shell: pwsh
         run: .\build-examples.ps1 -Configuration Release
+
+      - name: Verify beginner examples and expected output
+        run: python tools/test_docs_examples.py
 
       - name: Upload example binaries
         uses: actions/upload-artifact@v7

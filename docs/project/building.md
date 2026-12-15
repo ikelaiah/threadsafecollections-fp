@@ -27,7 +27,7 @@ Optional tools:
 - Bash for `build-examples.sh`
 
 The current documentation revision was verified with FPC 3.2.2 and Lazarus 4.8
-on Win64, including the full 175-test suite, the Lazarus package build, and
+on Win64, including the full FPCUnit suite, the Lazarus package build, and
 the package smoke consumer. Current CI runs these jobs:
 
 | Job | Platform | Command |
@@ -86,7 +86,8 @@ fpc -B -Fusrc -FUbuild-temp/first-run/units -FEbuild-temp/first-run/bin examples
 ./build-temp/first-run/bin/SimpleNumberList
 ```
 
-The example prints unsorted and sorted integer lists, then waits for Enter.
+The example sorts five integers in both directions, reports the first index
+of the value 10 and exits. [Compare the output](../start/quick-start.md#five-minute-first-run).
 
 ## Building all examples
 
@@ -127,13 +128,23 @@ The scripts discover and compile these 16 tracked programs:
 | `IterateList` | Locked list iteration |
 | `SimpleDeque` | Front and back queue operations |
 | `SimpleHashSet` | Specialized integer and string sets |
-| `SimpleNumberList` | Comparer, indexing, and sorting |
+| `SimpleNumberList` | Snapshots, sorting and duplicate searches |
 | `SimpleShoppingCart` | Records and a custom comparer |
 | `SimpleToDoList` | Interactive add, list, and sort commands |
 
-Some interactive examples wait for input. `SimpleToDoList` currently implements
-`add`, `list`, `sort`, and `quit`; its prompt also mentions `remove`, but no
-remove command is implemented.
+In `SimpleToDoList`, try `add ship`, `add build`, `sort`, `list`, then
+`remove 2`. The remaining task is `build`. Enter `quit` to finish.
+
+### Check the beginner examples
+
+```console
+python tools/check_docs.py
+python tools/test_docs_examples.py
+```
+
+The first command compares each recipe with its source and expected output.
+The second compiles and runs the recipes and `SimpleNumberList` and checks
+what they print. CI runs the programs on Windows and Linux.
 
 ## Building the Lazarus package
 
@@ -186,7 +197,7 @@ On Linux, macOS, or Git Bash:
 ./run-tests.sh
 ```
 
-Both save the raw test output to `build-temp/tests/test-output.txt` and the
+Both save the raw test output to `build-temp/tests/bin/test-output.txt` and the
 HeapTrc report to `build-temp/tests/bin/heaptrc.log` through the `HEAPTRC`
 environment variable. Using heaptrc's own log file avoids a Linux-specific
 truncation that occurs when the pthreads thread manager terminates the process
@@ -226,11 +237,17 @@ The FPCUnit console runner accepts:
 - `--suite=SuiteName` — run one registered suite
 - `--format=plain`, `plainnotiming`, `xml`, or `latex` — select output format
 
-The program's custom help footer also advertises `-t TestName`, but FPCUnit
-3.2.2 rejects that option; use `--suite=SuiteName`. The suite is not quick:
-collision and high-volume concurrency cases can take several minutes. The
-latest preserved result is a
-[historical 146-test Win64 snapshot](../../tests/LatestTestOutput.md).
+To run the API checks after a full build, use the existing executable.
+
+```console
+./build-temp/tests/bin/TestRunner --suite=TThreadSafeApiConsistencyTests --format=plain
+```
+
+The full suite can take several minutes. Look for the final `PASS` line.
+It reports the number of tests, errors, failures and unfreed blocks. A run
+with leak verification disabled says so explicitly. A zero-test run fails.
+
+See the [recorded Win64 results](../../tests/LatestTestOutput.md) for a breakdown by suite.
 
 ### The concurrency hardening suites
 
@@ -291,7 +308,7 @@ With PowerShell 7 on any supported PowerShell host:
 pwsh -File ./tools/generate-cheatsheet.ps1
 ```
 
-The default output is `docs/../start/cheat-sheet.md`. To check generation without
+The default output is `docs/start/cheat-sheet.md`. To check generation without
 overwriting it:
 
 ```powershell
@@ -317,8 +334,8 @@ notes, the pull-request summary, and the generated cheat sheet all agree on
 
 `check-docs.ps1` verifies that local Markdown links resolve and heading
 fragments match, that code fences are balanced, that every example in
-`examples/` is listed in the `docs/../project/building.md` inventory (and vice versa),
-and that `docs/../start/cheat-sheet.md` matches a fresh generator run. Compilability of
+`examples/` is listed in the `docs/project/building.md` inventory (and vice versa),
+and that `docs/start/cheat-sheet.md` matches a fresh generator run. Compilability of
 the examples themselves is covered by the example-build CI jobs.
 
 Both scripts exit non-zero and list each problem; CI reports their failures as
@@ -331,7 +348,7 @@ At minimum:
 1. Compile every command or complete example added to current documentation.
 2. Run the relevant FPCUnit suites with `.\run-tests.ps1` (or
    `./run-tests.sh`).
-3. Regenerate `docs/../start/cheat-sheet.md` if source declarations or its generator
+3. Regenerate `docs/start/cheat-sheet.md` if source declarations or its generator
    changed.
 4. Run `pwsh -File ./tools/check-docs.ps1` and
    `pwsh -File ./tools/check-release-metadata.ps1 -ExpectedVersion 0.8.9`.

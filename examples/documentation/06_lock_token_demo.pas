@@ -6,22 +6,33 @@ uses
   ThreadSafeCollections.Interfaces,
   ThreadSafeCollections.List;
 
+type
+  TJobs = specialize TThreadSafeList<string>;
+
+procedure ScheduleOnce(Jobs: TJobs; const Name: string);
 var
-  Pending: specialize TThreadSafeList<string>;
   Token: ILockToken;
 begin
-  Pending := specialize TThreadSafeList<string>.Create(@StringComparer);
+  Token := Jobs.Lock;
   try
-    Token := Pending.Lock;
-    try
-      Pending.Add('one');
-      Pending.Add('two');
-      Pending.Replace(1, 'two!');
-      Pending.Sort;
-    finally
-      Token.Release;
-    end;
-    Writeln(Pending.Count);
+    if not Jobs.Contains(Name) then
+      Jobs.Add(Name);
+  finally
+    Token.Release;
+  end;
+end;
+
+var
+  Pending: TJobs;
+  Job: string;
+begin
+  Pending := TJobs.Create(@StringComparer);
+  try
+    ScheduleOnce(Pending, 'build');
+    ScheduleOnce(Pending, 'test');
+    ScheduleOnce(Pending, 'build');
+    for Job in Pending.ToArray do
+      WriteLn(Job);
   finally
     Pending.Free;
   end;

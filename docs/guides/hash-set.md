@@ -6,7 +6,7 @@
 **Audience:** application developers and contributors who need the hash-set API,
 behavior, complexity notes, hashing rules, and implementation boundaries.
 
-`TThreadSafeHashSet<T>` is a generic hash set protected by one `TCriticalSection` per set instance.
+`TThreadSafeHashSet<T>` is a generic hash set protected by one `TRecursiveCriticalSection` per set instance.
 
 The current implementation lives in `src/ThreadSafeCollections.HashSet.pas`.
 
@@ -45,10 +45,9 @@ a Free Pascal late-specialization collision with `Generics.Defaults.TEqualityCom
 Prefer `THashSetEqualityComparer<T>` in new code, especially in units that also
 import `Generics.Defaults` or `Generics.Collections`.
 
-The generic constructor requires **both** callbacks and rejects nil at
-construction (this is the documented contract; on FPC 3.2.2 a `nil` argument to
-these generic function-typed parameters can fault at the call boundary before
-validation).
+Supply both callbacks to the generic constructor. A missing comparer or hash
+function raises an exception at construction. Equal values must produce the
+same hash.
 
 Specialized classes:
 
@@ -199,9 +198,10 @@ Most public operations acquire `FLock` directly and release it in `finally`.
 
 Private helpers such as `InternalAdd` and `InternalRemove` assume the caller already holds `FLock`.
 
-Manual `Lock()` is advanced usage. Do not hold a token and then call public methods on the same set, because those methods try to acquire the same critical section again.
-
-`AddRange(Collection)` and `RemoveRange(Collection)` call `Collection.ToArray` directly. The source lock is held only while creating the snapshot and is released before this set is mutated, avoiding nested source-lock acquisition on non-reentrant POSIX critical sections.
+The thread holding a [lock token](lock-tokens.md) may call public methods
+on the same set. For bulk operations, let the method take its own snapshot.
+It finishes reading the source before locking the destination, so opposite
+transfers do not need to hold both locks at once.
 
 ## Iteration
 
@@ -218,7 +218,7 @@ begin
 end;
 ```
 
-During a `for..in` loop, other public operations on the same set wait until enumeration ends.
+During a `for..in` loop, other threads accessing the same set wait until enumeration ends.
 
 ## Set Operations and Snapshots
 
@@ -244,7 +244,6 @@ Constants:
 ```pascal
 INITIAL_BUCKET_COUNT = 16;
 LOAD_FACTOR = 0.75;
-MIN_BUCKET_COUNT = 4;
 ENTRY_BLOCK_SIZE = 256;
 ```
 
@@ -311,7 +310,7 @@ end;
 ## Notes and Limitations
 
 - One exclusive lock protects the whole set; there are no reader/writer locks.
-- Iteration blocks other public operations until the enumerator is destroyed.
+- Iteration blocks other threads on this instance until the enumerator is destroyed.
 - Ordering is bucket/chaining order and is not stable API.
 - Heavy collisions degrade lookup operations to linear chain scans.
 - The set does not own or automatically free class instances stored as values.

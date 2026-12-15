@@ -3,108 +3,86 @@
 [Documentation home](../index.md) · [Project README](../../README.md) ·
 [Build and verify](../project/building.md)
 
-**Audience:** developers who need the precise rules for concurrent access,
-enumeration, and manual locking, and maintainers who own those contracts.
+Two workers see the last job in a queue. Both read `Count = 1`. The first
+worker pops the job. What happens when the second one calls `PopFront`?
 
-This document records the v0.8.8 policy decision on iterator behavior. It is
-the reference for what the concurrency regression suites enforce.
+It gets `EListError`. Each call was safe, but the answer to the first call
+was already out of date. Let one operation check and remove the item.
+
+```pascal
+if Jobs.TryPopFront(Job) then
+  Process(Job);
+```
+
+One worker gets the job. The other gets `False`. Processing happens after
+the deque releases its lock.
 
 ## Synchronization model
 
-Each collection instance owns one `TCriticalSection`. Every public operation
-acquires it, performs its work, and releases it. There is no reader/writer
-distinction and no lock-free path.
+Each instance owns a `TRecursiveCriticalSection`. A thread can enter its own
+lock again. Other threads wait, including readers. Separate collections have
+independent locks.
 
-Thread safety is per-operation. A check followed by a separate update is not
-automatically atomic:
-
-```pascal
-if List.Contains(X) then
-  List.Remove(X);  // Not atomic: another thread can run between the calls.
-```
-
-Prefer a combined operation (`TryAdd`, `AddOrSetValue`, `TryPop*`, `AddRange`)
-or coordinate multi-step sequences with external synchronization.
+| What you want | What to use |
+|---|---|
+| Take the next available job | `TryPopFront` |
+| Store a value only if a key is absent | `TryAdd` |
+| Insert or overwrite a value | `AddOrSetValue` |
+| Check and then append to the same list | [Hold a token across both calls](#manual-lock-tokens) |
+| Print a stable view without holding up writers | `ToArray` or a dictionary loop |
 
 ## Iterator policy — decided in v0.8.8
 
-The two iterator models are intentional and remain different:
+![A writer waits through list, deque and set loops. During dictionary iteration it waits only for the copy.](../assets/iteration.svg)
 
-| Collection | Iterator model | Writer behavior during iteration |
-|---|---|---|
-| `TThreadSafeList<T>` | Lock-holding for the enumerator's lifetime | Writers block until the loop ends |
-| `TThreadSafeDeque<T>` | Lock-holding for the enumerator's lifetime | Writers block until the loop ends |
-| `TThreadSafeHashSet<T>` | Lock-holding for the enumerator's lifetime | Writers block until the loop ends |
-| `TThreadSafeDictionary<TKey, TValue>` | Snapshot taken at enumerator creation | Writers proceed; the loop sees the snapshot |
-
-The v0.8.8 milestone asked whether this difference should remain intentional
-or converge to a common policy. The decision is to **keep the difference
-intentional**. The trade-offs were measured by contract, not guessed:
-
-- Lock-holding enumeration costs no extra memory, cannot observe a torn
-  structure, and reflects the collection exactly for the loop's duration. Its
-  cost is that slow loop bodies stall writers.
-- Snapshot enumeration for the dictionary bounds memory to the pairs captured
-  at enumerator creation and never stalls writers. Its cost is that later
-  updates are invisible to the running loop, and a snapshot of a very large
-  dictionary is a copy of that dictionary's pairs.
-- Converging both families on one model would change documented behavior for
-  existing users without a measured safety, compatibility, memory, or
-  performance gain. The policy will only be revisited before 1.0 if a
-  benchmark or migration case demonstrates that a change pays for itself.
-
-Both models are covered by tests: `ThreadSafeCollections.ConcurrencyTests`
-asserts that list, deque, and hash-set mutations block while a lock-holding
-enumerator is active and that dictionary mutations proceed during snapshot
-iteration, and `ThreadSafeCollections.DeadlockTests` keeps both behaviors
-bounded.
+A list, deque or hash set reads directly from its storage. The enumerator
+holds the lock from construction through destruction, using constant extra
+storage. A dictionary copies all pairs under the lock. Its loop then reads
+the copy, which takes O(n) extra space. Writers can proceed during the loop
+and their updates appear in the next snapshot.
 
 ### Rules for enumeration
 
-- Keep loop bodies short. A long body under a lock-holding enumerator stalls
-  every other thread on that collection.
-- Do not start new threads from inside a lock-holding loop and wait for them
-  inside the loop; that can deadlock when the new thread needs the collection.
-- Calling public methods of the same collection from inside a lock-holding
-  loop is safe since v0.8.9 (the lock is re-entrant for the calling thread),
-  but keep it purposeful: it keeps the collection locked for other threads.
-- Do not hand an enumerator to another thread. `for..in` manages the
-  enumerator on the calling thread.
-- The collection must outlive every enumerator; finish all loops before
-  freeing the collection.
+- Keep a locked loop short. Calling a read method such as `Count` on the
+  owning thread is safe. Changing the collection can invalidate the current
+  position, skip items or extend the loop indefinitely.
+- For slow work, copy first. A snapshot copies values and references. Objects
+  reached through those references can still change.
+- Never wait inside a locked loop for a worker that needs the same lock.
+- Keep the enumerator on the thread that created it. A `for..in` loop takes
+  care of cleanup, including on early exit.
+
+```pascal
+for Job in Jobs.ToArray do
+  WriteLn(Job);
+```
+
+The loop above prints a view of the queue. It leaves every job in place.
+Use `TryPopFront` to claim work.
 
 ## Manual lock tokens
 
-`Lock` returns an `ILockToken` that releases the collection lock when the
-token leaves scope or is set to `nil`.
-
-Since v0.8.9 the collection lock is re-entrant for the owning thread, so a
-token may be used to make a sequence of public calls atomic for the calling
-thread:
+Since v0.8.9 a thread holding a token can call public methods on the same
+collection. Import `ThreadSafeCollections.Interfaces` for `ILockToken`.
 
 ```pascal
-var
-  Token: ILockToken;
-begin
-  Token := List.Lock;
-  try
-    // Public calls here are safe and atomic with respect to other threads.
-    if not List.Contains(5) then
-      List.Add(5);
-  finally
-    Token := nil;
-  end;
-end.
+Token := Jobs.Lock;
+try
+  if not Jobs.Contains(Name) then
+    Jobs.Add(Name);
+finally
+  Token.Release;
+end;
 ```
 
-Nested `Lock()` calls from the same thread simply increase the nesting depth
-and are released in matching order. Other threads remain blocked until the last
-token is released. The lock is **not** re-entrant across threads: a token must
-not be passed to another thread.
+Here `Jobs` is a list. Every worker scheduling jobs must follow the same
+rule. [Run the complete example](recipes.md#make-a-multi-step-update-atomic-with-a-lock-token).
 
-`Lock()` is the coordinated multi-operation mechanism for v1.0. The planned
-v1.1 atomic-workflow helpers (`GetOrAdd`, `AddOrUpdate`, scoped access) are a
-separate post-1.0 milestone and are intentionally not part of this API.
+Releasing a token lets another thread in only when the last nested lock is
+gone. A token cannot roll back an earlier change if a later call raises.
+Keep callbacks short and avoid acquiring a second collection's lock inside
+the first. If two threads acquire the same two locks in opposite order, each
+can wait forever.
 
 ## Lifetime rules
 

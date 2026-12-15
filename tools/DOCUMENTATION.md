@@ -25,29 +25,17 @@ compiled-and-run program under `examples/documentation/` with the same expected
 output, otherwise `tools/check_docs.py` and `tools/test_docs_examples.py` fail:
 
 - edit the matching `examples/documentation/NN_*.pas` program and its
-  `NN_*.pas.output` expectation;
-- update the embedded block in the recipe to match the program exactly;
+  `NN_*.output` expectation;
+- match the `pascal` and `output` blocks to the program and expected output;
 - refer to it with `[Source program](../../examples/documentation/NN_*.pas)`.
 
 ## Add a version
 
-Add a `release` and `source_ref` entry to `docs/versions.json`. Only add a
-historical release after its ref contains the compatible documentation source
-(`docs/layout.json`, `docs/versions.json`, and `tools/`). The current release is
-built from the checkout by default; `--released` builds every declared version
-from its immutable `source_ref` tag and is what the release-triggered Pages
-workflow uses.
-
-## Publishing the current version (v0.8.9)
-
-The documentation system's current version follows the package version
-(`docs/versions.json`, currently **v0.8.9**). The `v0.8.8` git tag predates the
-docs-as-code infrastructure, so its documentation was published from `main`
-while 0.8.8 was current. Starting with v0.8.9, releases are tagged from `main`
-after the documentation infrastructure landed, so the current version can be
-published either from the release event (`--released`) or from `main` via
-`workflow_dispatch`. When a version's tag predates the infrastructure, it must
-be dropped from `docs/versions.json` before a later immutable build succeeds.
+Add `release` and `source_ref` to `docs/versions.json`. The default build
+previews the current checkout and reads older versions from their tags.
+The release workflow passes `--released` to read all versions from tags.
+The builder supports the flat Markdown tree used by v0.8.8 through its
+legacy navigation fallback.
 
 ## Local verification
 
@@ -64,6 +52,7 @@ python tools/build_all_docs.py --site-root site --offline-dir artifacts
 python tools/check_built_docs.py --site site
 ```
 
+The site includes local copies of linked Pascal examples for offline reading.
 The resulting archive is `artifacts/threadsafecollections-fp-docs-<version>.zip`
 with a matching `.sha256` checksum. Open `site/index.html` through a local web
 server when visually checking the site.

@@ -18,26 +18,25 @@
   <a href="https://ikelaiah.github.io/fp-toolkit/"><img alt="Part of FP Toolkit" src="https://img.shields.io/badge/part%20of-FP%20Toolkit-1D3EC2.svg"></a>
 </p>
 
-ThreadSafeCollections-FP provides familiar collection APIs with per-instance
-synchronization, bulk operations, and documented iteration behavior. It is a
-learning-focused project with a tested core, runnable examples, and no required
-packages beyond the Free Pascal standard distribution.
+Choose a collection by the operation your program needs most. Each instance
+has its own lock and uses the standard Free Pascal units.
+
+| I want to… | Start with | First calls to try |
+|---|---|---|
+| Sort scores and find the first match | [List](docs/guides/list.md) | `AddRange`, `Sort`, `IndexOf` |
+| Hand jobs to the next available worker | [Deque](docs/guides/deque.md) | `PushBack`, `TryPopFront` |
+| Look up a value by key | [Dictionary](docs/guides/dictionary.md) | `AddOrSetValue`, `TryGetValue` |
+| Ignore duplicates or find shared values | [Hash set](docs/guides/hash-set.md) | `Add`, `IntersectWith` |
 
 ## Documentation
 
-The **online documentation site** — including installation, guides for every
-collection, recipes, an API cheat sheet, full-text search, and versioned
-releases — is published at:
+[Read the manual online](https://ikelaiah.github.io/threadsafecollections-fp/) ·
+[Browse it here](docs/start/index.md) ·
+[Run six recipes](docs/guides/recipes.md)
 
-**<https://ikelaiah.github.io/threadsafecollections-fp/>**
-
-Repository-local documentation lives under `docs/`; start at
-[`docs/start/index.md`](docs/start/index.md).
-
-> [!IMPORTANT]
-> The library is intended for learning and experimentation. Evaluate its behavior,
-> performance, and test coverage against your application's requirements before
-> adopting it in production.
+This project is designed for learning and experimentation. Review the
+[concurrency and ownership rules](docs/reference/contracts-and-limitations.md)
+before using it in production.
 
 ## Start Here
 
@@ -80,11 +79,19 @@ fpc -B -Fusrc -FUbuild-temp/first-run/units -FEbuild-temp/first-run/bin examples
 ./build-temp/first-run/bin/SimpleNumberList
 ```
 
-The program prints ten random integers, sorts them in both directions, and waits
-for Enter before exiting. The Windows commands and example were verified with
-FPC 3.2.2 on Win64. The same Bash build path is exercised for all examples by
-Linux CI. The maintained target platforms are **Windows x86-64** and **Linux**;
-macOS is not currently targeted or tested.
+The example exits automatically. Look for the two copies of `10`.
+
+```text
+Original    30  10  20  10  40
+Ascending   10  10  20  30  40
+First 10 at index 0
+Descending  40  30  20  10  10
+First 10 at index 3
+```
+
+`IndexOf` returns the first matching zero-based index in both directions.
+[Walk through the result](docs/start/quick-start.md) or
+[open the source](examples/SimpleNumberList/SimpleNumberList.lpr).
 
 ## Installation
 
@@ -163,7 +170,7 @@ begin
 end.
 ```
 
-Save it as `build-temp/first-list/FirstThreadSafeList.lpr`, then compile it with
+Save it as `build-temp/first-run/FirstThreadSafeList.lpr`, then compile it with
 the same `-Fusrc`, `-FU`, and `-FE` pattern used in the
 [first-build commands](docs/project/building.md#first-build).
 
@@ -227,49 +234,36 @@ built-in hash/equality choices.
 
 ### Interfaces and lock tokens
 
-Each collection has an interface form, and `Lock` returns an interface token
-that releases the collection lock when the token leaves scope. The implementation
-uses these tokens for lock-holding enumerators and dictionary snapshot creation.
-Because public methods acquire the same lock themselves, do not hold a manual
-token and then call public methods on that collection; this can deadlock on
-non-reentrant implementations.
+Each collection has an interface form. Since v0.8.9, the thread that holds a
+`Lock` token can call public methods on the same instance. Use a token when
+two operations must happen together. Release it on the acquiring thread.
 
 [RAII-style locking guide](docs/guides/lock-tokens.md) ·
 [Interface example](examples/InterfaceTest/InterfaceTest.lpr)
 
 ## Thread-safety model
 
-Each collection instance owns one `TCriticalSection`. Public collection
-operations synchronize access to that instance.
+Each collection has a re-entrant, exclusive lock. Prefer one call such as
+`TryPopFront` to checking `Count` and then popping. Another worker can take
+the last item between those two calls.
 
-That boundary matters:
+![A list, deque or set blocks a writer through the loop. A dictionary blocks it only while copying pairs.](docs/assets/iteration.svg)
 
-- One method call is synchronized; a check followed by a separate update is not
-  automatically one atomic operation. Prefer a combined operation such as
-  `TryAdd`, `AddOrSetValue`, or `TryPop*` where applicable, or coordinate the
-  sequence with external synchronization you control.
-- List, deque, and hash-set `for..in` enumerators retain the collection lock for
-  the enumerator's lifetime. Keep loop bodies short and do not hand an
-  enumerator to another thread.
-- Dictionary iteration snapshots the pairs first, then releases the dictionary
-  lock. The snapshot does not reflect later updates.
-- Synchronization protects collection structure, not mutable objects referenced
-  by stored pointers, classes, or interfaces.
-- Class instances stored as elements are not automatically freed by the
-  collection.
-- A collection must outlive every thread, enumerator, and lock token using it.
+- Keep list, deque and set loops short. Use `ToArray` before slow work.
+- A dictionary loop sees the pairs captured at the start, even if another
+  thread changes the dictionary later.
+- Keep collections alive until all workers, tokens and enumerators finish.
+  The collection protects its structure. You manage the lifetime and
+  synchronization of any objects stored inside.
 
-The implementation uses mutual exclusion; it is not a lock-free or
-reader/writer-lock design. The iterator difference between lock-holding
-(List, Deque, HashSet) and snapshot (Dictionary) enumeration is an intentional,
-tested policy documented in
-[Thread-safety, iteration, and lock policy](docs/guides/thread-safety-and-iteration.md).
+[Read the iteration guide](docs/guides/thread-safety-and-iteration.md) ·
+[Schedule a job once](docs/guides/recipes.md#make-a-multi-step-update-atomic-with-a-lock-token)
 
 ## Supported and verified environments
 
 | Environment | What is verified |
 |---|---|
-| Windows x86-64, FPC 3.2.2 | Current 175-test FPCUnit run with HeapTrc, documented examples, and both all-example scripts |
+| Windows x86-64, FPC 3.2.2 | FPCUnit suite with HeapTrc, documented examples, and both all-example scripts |
 | Windows x86-64, Lazarus 4.8 | Command-line build of the Lazarus package and the package smoke consumer |
 | Windows CI (`windows-latest`), FPC bundled with Lazarus 4.0.0 | All tracked examples compile and the full FPCUnit suite, including the concurrency, deadlock, and stress suites, runs through the PowerShell test script |
 | Linux CI (`ubuntu-latest`) | All tracked examples compile with the distribution FPC package, the full FPCUnit suite runs, the Lazarus package builds with `lazbuild`, and the documentation checks pass |
@@ -300,10 +294,13 @@ test, package-smoke, and documentation-check commands that CI runs are
 available locally through `run-tests.*`, `smoke-package.*`, and
 `tools/check-*.ps1`.
 
+[View the latest recorded test results](tests/LatestTestOutput.md) for a
+suite-by-suite breakdown and instructions to reproduce the run.
+
 ## Example learning path
 
 1. [SimpleNumberList](examples/SimpleNumberList/SimpleNumberList.lpr) — generic
-   specialization, a comparer, indexed access, and sorting.
+   specialization, a comparer, duplicate searches, and sorting.
 2. [SimpleDeque](examples/SimpleDeque/SimpleDeque.lpr) — front/back queue
    operations and `TryPop`.
 3. [SimpleHashSet](examples/SimpleHashSet/SimpleHashSet.lpr) — uniqueness,

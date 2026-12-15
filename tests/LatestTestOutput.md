@@ -1,12 +1,57 @@
-# Test Snapshot — 2026-08-17
+# Test results
 
-[Documentation home](../docs/README.md) ·
-[Current test instructions](../docs/BUILDING.md#running-the-tests)
+**182 passed across 10 suites** · 16 December 2026 · Win64 · Free Pascal 3.2.2
+
+```text
+PASS  182 tests | 0 errors | 0 failures | 0 unfreed blocks
+```
+
+HeapTrc recorded 5,641,834 allocations and the same number of frees.
+The debug build enabled range and overflow checks. The compiler reported
+zero warnings. These results describe this checkout on one machine.
+
+## What passed
+
+| Suite | Passed | What it exercises |
+|---|---:|---|
+| [List](threadsafelisttests.pas) | 47 | Sorting, first matches, bounds, ranges and managed elements |
+| [Student records](ThreadSafeListStudentTests.pas) | 2 | List operations with a custom record |
+| [Dictionary](ThreadSafeDictionaryTests.pas) | 38 | Key equality, bucket growth, updates and snapshots |
+| [Hash set](ThreadSafeHashSetTests.pas) | 21 | Uniqueness, set algebra and 100,000 deliberately colliding keys |
+| [Deque](ThreadSafeDequeTests.pas) | 11 | Both ends, bulk insertion and concurrent workers |
+| [Concurrency](ThreadSafeCollections.ConcurrencyTests.pas) | 11 | Coordination between readers and writers |
+| [Deadlock](ThreadSafeCollections.DeadlockTests.pas) | 11 | Lock order, nested calls and bounded completion |
+| [Randomized stress](ThreadSafeCollections.StressTests.pas) | 6 | Mixed workloads with seeds 20260817 through 20260822 |
+| [API consistency](ThreadSafeCollections.ApiConsistencyTests.pas) | 34 | Lock tokens, exceptions, capacity limits and reference lifetimes |
+| [Mixed generics](ThreadSafeCollections.GenericsMixedTests.pas) | 1 | Library types alongside RTL generics |
+
+## Reproduce the run
+
+From the repository root, run `./run-tests.ps1` in PowerShell or
+`bash ./run-tests.sh` in Bash. The collision test can take several minutes.
+
+| If you need… | Open |
+|---|---|
+| Individual results and stress seeds | `build-temp/tests/bin/test-output.txt` |
+| Allocation totals and leak traces | `build-temp/tests/bin/heaptrc.log` |
+| Build flags and single-suite commands | [Building and verification](../docs/project/building.md#running-the-tests) |
+
+The 175-test baseline passed on the same machine. The seven added cases
+check failed comparisons during edits and sorting, extreme search bounds,
+missing hash-set callbacks, capacity overflow, wrapped deque growth and
+release of popped interface values.
+
+---
+
+## Historical snapshot · 17 August 2026
+
+[Documentation home](../docs/index.md) ·
+[Current test instructions](../docs/project/building.md#running-the-tests)
 
 > **Historical test snapshot.** These results describe one FPC 3.2.2 Win64 run
 > on 17 August 2026. Run the current checkout to establish its present status.
 
-## Recorded environment
+### Recorded environment
 
 Environment:
 
@@ -69,7 +114,7 @@ Notes:
   event-coordinated concurrency tests, bounded-completion deadlock
   regressions, and seeded randomized stress tests (seed, threads, iterations,
   collection, and mix are logged; `STRESS_SEED` overrides the seed). See
-  `docs/Thread-Safety-and-Iteration.md` for the contracts they enforce.
+  [the iteration guide](../docs/guides/thread-safety-and-iteration.md) for the contracts they enforce.
 - The same suite runs automatically on Windows and Linux CI through
   `run-tests.ps1` and `run-tests.sh`, which also fail the job if HeapTrc
   reports any unfreed memory block.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check that recipe code blocks remain identical to their compiled programs."""
+"""Check published code and output against the files used by the example runner."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ from pathlib import Path
 
 SECTION_PATTERN = re.compile(r"^##\s+.*?(?=^##\s+|\Z)", re.MULTILINE | re.DOTALL)
 PASCAL_BLOCK_PATTERN = re.compile(r"```pascal\n(.*?)```", re.DOTALL)
+OUTPUT_PATTERN = re.compile(r"```output\n(.*?)```", re.DOTALL)
 SOURCE_PATTERN = re.compile(r"\[Source program\]\(([^)]+\.(?:pas|lpr))\)")
 
 
@@ -34,7 +35,10 @@ def check_recipe_examples(recipe: Path, root: Path) -> list[str]:
         if len(blocks) != len(sources):
             errors.append(f"{recipe}: {heading} has {len(blocks)} Pascal block(s) and {len(sources)} source link(s)")
             continue
-        for block, source_link in zip(blocks, sources):
+        outputs = OUTPUT_PATTERN.findall(section)
+        if len(outputs) != len(sources):
+            errors.append(f"{recipe}: {heading} needs one output block per program")
+        for index, (block, source_link) in enumerate(zip(blocks, sources)):
             source = (recipe.parent / source_link).resolve()
             try:
                 source.relative_to(root)
@@ -46,6 +50,11 @@ def check_recipe_examples(recipe: Path, root: Path) -> list[str]:
                 continue
             if normalise(block) != normalise(source.read_text(encoding="utf-8")):
                 errors.append(f"{recipe}: {heading} code block does not match {source_link}")
+            expected = source.with_suffix(".output")
+            if not expected.is_file():
+                errors.append(f"{recipe}: {heading} expected output is missing: {expected}")
+            elif index < len(outputs) and outputs[index].rstrip("\n") != expected.read_text(encoding="utf-8").rstrip("\n"):
+                errors.append(f"{recipe}: {heading} output does not match {expected}")
     return errors
 
 
@@ -57,10 +66,15 @@ def main() -> int:
     root = args.root.resolve()
     recipe = args.recipes.resolve() if args.recipes else root / "docs" / "guides" / "recipes.md"
     errors = check_recipe_examples(recipe, root)
+    if args.recipes is None:
+        expected = (root / "examples/SimpleNumberList/SimpleNumberList.output").read_text(encoding="utf-8").rstrip("\n")
+        for path in (root / "README.md", root / "docs/start/quick-start.md"):
+            if f"\n{expected}\n```" not in path.read_text(encoding="utf-8"):
+                errors.append(f"{path}: first run output does not match SimpleNumberList.output")
     if errors:
         print("\n".join(errors))
         return 1
-    print(f"Recipe source checks passed: {recipe}")
+    print(f"Documentation source and output checks passed: {recipe}")
     return 0
 
 

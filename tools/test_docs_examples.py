@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import argparse
-import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -22,23 +21,22 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--fpc", default="fpc", help="Free Pascal Compiler command")
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
-    parser.add_argument("--build-dir", type=Path, default=Path("build/docs-examples"))
+    parser.add_argument("--build-dir", type=Path, default=Path("build-temp/docs-examples"))
     args = parser.parse_args()
 
     root = args.root.resolve()
     build_dir = (root / args.build_dir).resolve()
     units = build_dir / "units"
     binaries = build_dir / "bin"
-    if build_dir.exists():
-        shutil.rmtree(build_dir)
-    units.mkdir(parents=True)
-    binaries.mkdir()
+    units.mkdir(parents=True, exist_ok=True)
+    binaries.mkdir(exist_ok=True)
 
     examples = sorted((root / "examples" / "documentation").glob("*.pas"))
     if not examples:
         print("No documentation examples found.", file=sys.stderr)
         return 1
 
+    examples.append(root / "examples" / "SimpleNumberList" / "SimpleNumberList.lpr")
     failures: list[str] = []
     for source in examples:
         expected_path = source.with_suffix(".output")
@@ -48,6 +46,7 @@ def main() -> int:
         compile_result = run(
             [
                 args.fpc,
+                "-B",
                 "-MObjFPC",
                 "-Scghi",
                 f"-Fu{root / 'src'}",

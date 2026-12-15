@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 335" width="680" height="335" role="img" aria-labelledby="title desc">
+  <title id="title">How a wrapped deque grows</title>
+  <desc id="desc">With four slots, F is at index zero and the front C is at index one. Adding G doubles capacity. C, D, E, F, G now occupy slots zero to four.</desc>
+  <defs>
+    <style>
+      text { font: 16px 'Segoe UI', sans-serif; fill: #28184c }
+      .heading { font-size: 20px; font-weight: 700 }
+      .slot { fill: #e8e0fc }
+      .item { font-size: 21px; font-weight: 700; text-anchor: middle }
+      .index { font: 15px Consolas, monospace; fill: #625580; text-anchor: middle }
+    </style>
+  </defs>
+  <rect width="680" height="335" rx="10" fill="#faf9fe"/>
+  <text x="24" y="36" class="heading">Four slots · full</text>
+  <text x="24" y="64">Read from slot 1, then wrap from 3 to 0.</text>
+  <g transform="translate(24 83)">
+    <rect width="72" height="46" rx="6" class="slot"/>
+    <rect x="80" width="72" height="46" rx="6" fill="#6032b5"/>
+    <rect x="160" width="72" height="46" rx="6" class="slot"/>
+    <rect x="240" width="72" height="46" rx="6" class="slot"/>
+    <text y="30" class="item"><tspan x="36">F</tspan><tspan x="116" fill="white">C</tspan><tspan x="196">D</tspan><tspan x="276">E</tspan></text>
+    <text y="68" class="index" x="36 116 196 276">0123</text>
+    <text x="345" y="17">Head and tail both point to 1.</text>
+    <text x="345" y="41">Count is 4, so the next push grows.</text>
+  </g>
+  <path d="M24 176H656" stroke="#dcd6ec"/>
+  <text x="24" y="211" class="heading">Eight slots · after PushBack('G')</text>
+  <g transform="translate(24 231)">
+    <rect width="72" height="46" rx="6" fill="#6032b5"/>
+    <rect x="80" width="72" height="46" rx="6" class="slot"/>
+    <rect x="160" width="72" height="46" rx="6" class="slot"/>
+    <rect x="240" width="72" height="46" rx="6" class="slot"/>
+    <rect x="320" width="72" height="46" rx="6" fill="#a6efdc"/>
+    <g fill="none" stroke="#ada2c9" stroke-dasharray="4 3">
+      <rect x="400" width="72" height="46" rx="6"/>
+      <rect x="480" width="72" height="46" rx="6"/>
+      <rect x="560" width="72" height="46" rx="6"/>
+    </g>
+    <text y="30" class="item"><tspan x="36" fill="white">C</tspan><tspan x="116">D</tspan><tspan x="196">E</tspan><tspan x="276">F</tspan><tspan x="356">G</tspan></text>
+    <text y="71" class="index" x="36 116 196 276 356 436 516 596">01234567</text>
+  </g>
+</svg>

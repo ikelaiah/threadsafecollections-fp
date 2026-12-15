@@ -7,13 +7,11 @@ The authoritative discussion lives in
 
 ## Thread-safety contract
 
-Each collection instance owns exactly one `TCriticalSection`.
+Each collection instance owns exactly one `TRecursiveCriticalSection`.
 
-- **Method-level atomicity.** A single public method call is synchronized.
-  A check followed by a separate update (`if Contains(X) then Add(X)`) is not
-  atomic. Prefer combined operations such as `TryAdd`, `AddOrSetValue`, or
-  `TryPop*`, or guard the sequence yourself with a
-  [Lock token](../guides/lock-tokens.md).
+- **Single operations.** Use `TryAdd`, `AddOrSetValue` or `TryPopFront` to
+  check and update in one call. A separate check can become stale. Operations
+  spanning two collections do not provide a joint snapshot.
 - **Iteration is either lock-holding or snapshot.** List, deque, and hash-set
   `for..in` enumerators hold the collection lock for the enumerator's lifetime;
   dictionary iteration snapshots the pairs first and then releases the lock.
@@ -29,24 +27,15 @@ reader/writer locks.
 
 ## Manual locking policy
 
-`Lock()` returns an `ILockToken`. The underlying lock is **re-entrant for the
-owning thread**, so:
-
-- calling public methods while holding a token is safe and does not deadlock on
-  any platform;
-- nested `Lock()` calls from the same thread nest rather than deadlock;
-- other threads are excluded until the last token is released, which makes a
-  guarded multi-call sequence atomic for the owning thread;
-- a token must not be passed to another thread (it is not cross-thread
-  re-entrant).
+A `Lock` token excludes other threads from the same instance. The owning
+thread can call public methods and acquire nested tokens. Release each on
+its creating thread. A token cannot prevent deadlocks across instances or
+undo changes if a later operation raises.
 
 See [Lock Tokens (RAII)](../guides/lock-tokens.md) and the
 [thread-safety guide](../guides/thread-safety-and-iteration.md).
 
 ## Exception and edge contracts
-
-Errors follow FPC's standard exception conventions, raised only on the owning
-call while the collection lock is held:
 
 - Invalid indices/ranges, capacities below `Count`, and `ResizeBuckets` below
   the current load raise `EArgumentOutOfRangeException`.
@@ -58,16 +47,17 @@ call while the collection lock is held:
   `False` and never raise for the empty/missing cases they exist for.
 - Reading `Current` before the first `MoveNext` raises `EInvalidOperation` on
   every enumerator.
-- Null callbacks are rejected at construction for the HashSet (equality
-  comparer and hash function). Note that on FPC 3.2.2 a `nil` literal or
-  variable passed directly to those generic function-typed constructor
-  parameters can raise an access violation in the compiler-generated call
-  before validation; callers should pass real callbacks.
-- Null source collections/arrays in bulk operations are no-ops; self-source
-  bulk operations copy through a snapshot first and never deadlock.
-- Bulk operations are best-effort, not transactional: if a user callback
-  (hash/equality) raises part-way, the items already applied remain and the
-  collection stays usable.
+- A generic hash set rejects a missing hash function or equality comparer
+  during construction.
+- The deque, dictionary and hash set round capacities up to powers of two
+  with a minimum of four slots. Requests above `2^30` raise
+  `EArgumentOutOfRangeException`. Allocation can fail below that bound.
+- An empty source adds nothing. Set intersection with a nil source clears
+  the receiving set. List, dictionary and set bulk transfers snapshot the
+  source before applying changes.
+- Successful earlier changes survive a callback failure. See
+  [list comparer exceptions](../guides/list.md#if-a-comparer-raises)
+  for the behavior of in-place sorting.
 
 ## Complexity
 
@@ -88,7 +78,7 @@ bucket arrays of the standard library collections.
 
 | Environment | What is verified |
 |---|---|
-| Windows x86-64, FPC 3.2.2 | Current 175-test FPCUnit run with HeapTrc, documented examples, and both all-example scripts |
+| Windows x86-64, FPC 3.2.2 | FPCUnit suite with HeapTrc, documented examples, and both all-example scripts |
 | Windows x86-64, Lazarus 4.8 | Command-line build of the Lazarus package and the package smoke consumer |
 | Windows CI (`windows-latest`), FPC bundled with Lazarus 4.0.0 | All tracked examples compile and the full FPCUnit suite, including the concurrency, deadlock, and stress suites, runs through the PowerShell test script |
 | Linux CI (`ubuntu-latest`) | All tracked examples compile with the distribution FPC package, the full FPCUnit suite runs, the Lazarus package builds with `lazbuild`, and the documentation checks pass |

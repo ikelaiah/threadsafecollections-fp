@@ -23,14 +23,18 @@ class CheckDocsTests(unittest.TestCase):
             example.parent.mkdir(parents=True)
             program = "program Hello;\nbegin\nend.\n"
             example.write_text(program, encoding="utf-8")
+            example.with_suffix(".output").write_text("hello\n", encoding="utf-8")
             recipe = root / "docs" / "start" / "recipes.md"
             recipe.parent.mkdir(parents=True)
             recipe.write_text(
-                "## Hello\n\n```pascal\n" + program + "```\n\n"
+                "## Hello\n\n```pascal\n" + program + "```\n\n```output\nhello\n```\n"
                 "[Source program](../../examples/documentation/hello.pas)\n",
                 encoding="utf-8",
             )
             self.assertEqual([], check_recipe_examples(recipe, root))
+
+            example.with_suffix(".output").write_text("changed\n", encoding="utf-8")
+            self.assertTrue(any("output does not match" in error for error in check_recipe_examples(recipe, root)))
 
     def test_reports_recipe_code_that_has_drifted_from_its_source_program(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -54,10 +58,11 @@ class CheckDocsTests(unittest.TestCase):
             example.parent.mkdir(parents=True)
             program = "program Hello;\nbegin\nend.\n"
             example.write_text(program, encoding="utf-8")
+            example.with_suffix(".output").write_text("hello\n", encoding="utf-8")
             recipe = root / "docs" / "guides" / "recipes.md"
             recipe.parent.mkdir(parents=True)
             recipe.write_text(
-                "## Hello\n\n```pascal\n" + program + "```\n\n"
+                "## Hello\n\n```pascal\n" + program + "```\n\n```output\nhello\n```\n"
                 "[Source program](../../examples/documentation/hello.lpr)\n",
                 encoding="utf-8",
             )

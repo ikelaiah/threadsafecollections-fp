@@ -5,7 +5,7 @@ one and introduces one or two new concepts. All tracked examples and their build
 status are listed in [Building & Verification](../project/building.md#building-all-examples).
 
 1. [SimpleNumberList](../../examples/SimpleNumberList/SimpleNumberList.lpr) —
-   generic specialization, a comparer, indexed access, and sorting.
+   generic specialization, a comparer, sorting and duplicate searches.
 2. [SimpleDeque](../../examples/SimpleDeque/SimpleDeque.lpr) — front/back queue
    operations and `TryPop`.
 3. [SimpleHashSet](../../examples/SimpleHashSet/SimpleHashSet.lpr) — uniqueness,

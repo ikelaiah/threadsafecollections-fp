@@ -15,10 +15,23 @@ TOOLS = Path(__file__).resolve().parent
 ROOT = TOOLS.parent
 sys.path.insert(0, str(TOOLS))
 
-from build_docs import build_site  # noqa: E402
+from build_docs import build_site, markdown_to_html  # noqa: E402
 
 
 class BuildDocsTests(unittest.TestCase):
+    def test_pascal_types_and_wildcards_survive_inline_formatting(self) -> None:
+        page = markdown_to_html("`TList<T>` and `Push*` or `Pop*` **here**", str)
+        self.assertIn("<code>TList&lt;T&gt;</code>", page.body)
+        self.assertIn("<code>Push*</code> or <code>Pop*</code>", page.body)
+        self.assertIn("<strong>here</strong>", page.body)
+
+    def test_wrapped_steps_stay_in_the_same_ordered_list(self) -> None:
+        page = markdown_to_html("1. Create\n   a list.\n2. Call\n   `Sort`.\n\nDone.", str)
+        self.assertEqual(
+            "<ol><li>Create a list.</li><li>Call <code>Sort</code>.</li></ol>\n<p>Done.</p>",
+            page.body,
+        )
+
     def write_fixture(self, root: Path) -> tuple[Path, Path, Path]:
         source = root / "docs"
         output = root / "site" / "1.9.1"
@@ -116,6 +129,23 @@ class BuildDocsTests(unittest.TestCase):
             self.assertIn("ThreadSafeSearchIndex", (output / "assets" / "site.js").read_text(encoding="utf-8"))
             self.assertEqual("Getting Started", json.loads((output / "search-index.json").read_text(encoding="utf-8"))[1]["section"])
             self.assertIn("ThreadSafeCollections-FP documentation", landing)
+
+    def test_example_links_use_the_local_program_even_offline(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source, output, site_root = self.write_fixture(root)
+            program = root / "examples" / "Hello" / "Hello.lpr"
+            program.parent.mkdir(parents=True)
+            program.write_text("program Hello; begin end.", encoding="utf-8")
+            (source / "start" / "guide.md").write_text(
+                "# Hello\n\n[Run it](../../examples/Hello/Hello.lpr)\n", encoding="utf-8"
+            )
+
+            build_site(source, output, site_root, source / "versions.json")
+
+            page = (output / "start" / "guide.html").read_text(encoding="utf-8")
+            self.assertIn('href="../examples/Hello/Hello.lpr"', page)
+            self.assertEqual(program.read_bytes(), (output / "examples/Hello/Hello.lpr").read_bytes())
 
     def test_rejects_a_broken_internal_link(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

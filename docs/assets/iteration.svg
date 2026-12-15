@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 404" width="680" height="404" role="img" aria-labelledby="title desc">
+  <title id="title">When can a second thread write?</title>
+  <desc id="desc">Time runs left to right. A list, deque or set holds the lock throughout the loop. A dictionary releases it after copying the pairs, so the writer can run alongside the loop.</desc>
+  <defs>
+    <pattern id="waiting" width="8" height="8" patternUnits="userSpaceOnUse">
+      <rect width="8" height="8" fill="#fff3d7"/>
+      <path d="M-1 1L1-1M0 8L8 0M7 9L9 7" stroke="#f4d89f" stroke-width="1.5"/>
+    </pattern>
+    <style>
+      text { font: 16px 'Segoe UI', sans-serif; fill: #28184c }
+      .heading { font-weight: 700; font-size: 21px }
+      .label { font-weight: 600; text-anchor: middle }
+      .held { fill: white }
+      .axis { fill: #625580; font-size: 14px }
+    </style>
+  </defs>
+  <rect width="680" height="404" rx="10" fill="#faf9fe"/>
+  <text x="26" y="37" class="heading">When can a second thread write?</text>
+  <text x="510" y="35" class="axis">TIME</text>
+  <path d="M556 30H652M645 24L652 30L645 36" fill="none" stroke="#625580" stroke-width="2"/>
+  <path d="M26 57H654M26 222H654" stroke="#dcd6ec"/>
+  <g transform="translate(0 92)">
+    <text x="26" class="heading">List · Deque · Hash set</text>
+    <text x="26" y="47">Reader</text>
+    <text x="26" y="96">Writer</text>
+    <rect x="104" y="20" width="403" height="40" rx="6" fill="#6032b5"/>
+    <rect x="156" y="69" width="351" height="40" rx="6" fill="url(#waiting)"/>
+    <rect x="515" y="69" width="139" height="40" rx="6" fill="#a6efdc"/>
+    <path d="M511 14V115" stroke="#625580" stroke-dasharray="3 3"/>
+    <text x="305" y="46" class="label held">Read items under the lock</text>
+    <text x="331" y="95" class="label">Wait for loop to finish</text>
+    <text x="584" y="95" class="label">Update</text>
+  </g>
+  <g transform="translate(0 258)">
+    <text x="26" class="heading">Dictionary</text>
+    <text x="26" y="47">Reader</text>
+    <text x="26" y="96">Writer</text>
+    <rect x="104" y="20" width="156" height="40" rx="6" fill="#6032b5"/>
+    <rect x="268" y="20" width="386" height="40" rx="6" fill="#e8e0fc"/>
+    <rect x="156" y="69" width="104" height="40" rx="6" fill="url(#waiting)"/>
+    <rect x="268" y="69" width="139" height="40" rx="6" fill="#a6efdc"/>
+    <path d="M264 14V115" stroke="#625580" stroke-dasharray="3 3"/>
+    <text x="182" y="46" class="label held">Copy pairs</text>
+    <text x="461" y="46" class="label">Read the snapshot</text>
+    <text x="208" y="95" class="label">Wait</text>
+    <text x="337" y="95" class="label">Update</text>
+  </g>
+</svg>

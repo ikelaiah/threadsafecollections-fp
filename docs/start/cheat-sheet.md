@@ -172,7 +172,6 @@ Package version: `0.8.9`
 
 - `function First(out Key: TKey; out Value: TValue): boolean;`
 - `function Last(out Key: TKey; out Value: TValue): boolean;`
-- `property Count: Integer read GetCount;`
 - `procedure ResizeBuckets(NewSize: integer);`
 - `function GetBucketCount: integer;`
 - `property BucketCount: integer read GetBucketCount;`
@@ -209,10 +208,9 @@ Package version: `0.8.9`
 
 ## Locking Notes
 
-- Every collection uses one `TCriticalSection` per collection instance.
-- Public operations are internally synchronized.
-- Manual `Lock()` returns `ILockToken`, but public methods on the same collection also acquire the same lock.
-- Do not hold a manual token and then call public methods on the same collection on non-reentrant `TCriticalSection` platforms.
+- Each instance owns a re-entrant lock. Public methods synchronize access to its storage.
+- Hold a [lock token](../guides/lock-tokens.md) across a sequence of public calls on the same instance.
+- Release each token on the thread that acquired it. Other threads wait until the last release.
 - List, HashSet, and Deque iterators hold the lock for the full loop.
 - Dictionary iterators copy a snapshot, release the lock, then iterate over the snapshot.
 

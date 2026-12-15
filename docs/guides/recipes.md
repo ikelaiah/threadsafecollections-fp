@@ -7,10 +7,7 @@ from the programs that are actually built and run.
 
 ## Keep a list sorted and find an item
 
-**Problem:** Maintain a small number list, sort it, then look an item up.
-
-**Recommended API:** `TThreadSafeList<Integer>`, `AddRange`, `Sort`,
-`IndexOf`.
+Sort three numbers and check whether 20 appears in the result.
 
 ```pascal
 program KeepListSorted;
@@ -40,25 +37,20 @@ begin
 end.
 ```
 
-**Expected output:**
-
-```text
+```output
 10
 20
 30
 found
 ```
 
-**Caveat:** Searches are binary after `Sort` (O(log n)) and linear otherwise;
-`IndexOf` uses the comparer and treats `Compare = 0` as equal.
+`IndexOf` uses binary search while `IsSorted` is true. The comparer defines
+equality. Returning zero means the values match.
 [Source program](../../examples/documentation/01_keep_a_list_sorted.pas).
 
 ## Drain tasks front-to-back with a deque
 
-**Problem:** Hand a small FIFO work queue, taking one task at a time without
-raising when it is empty.
-
-**Recommended API:** `PushBack`, `TryPopFront`, `TryPeekFront`.
+Take the oldest task, then inspect the next task without removing it.
 
 ```pascal
 program DequeWorkQueue;
@@ -90,25 +82,20 @@ begin
 end.
 ```
 
-**Expected output:**
-
-```text
+```output
 build
 next: test
 remaining: 2
 ```
 
-**Caveat:** `TryPopFront` returns `False` on an empty deque instead of raising;
+`TryPopFront` returns `False` on an empty deque instead of raising.
 `TryPeekFront` looks without removing.
 [Source program](../../examples/documentation/02_deque_work_queue.pas).
 
 ## Add-or-update a dictionary value
 
-**Problem:** Keep a small inventory by name, updating a value that may already
-exist, then inspect one key.
-
-**Recommended API:** `Add`, `AddOrSetValue`, snapshot `for..in` with
-`TPair`.
+Update the apple count from three to four. Print the new value from a
+snapshot of the inventory.
 
 ```pascal
 program DictionaryUpdateSnapshot;
@@ -138,23 +125,17 @@ begin
 end.
 ```
 
-**Expected output:**
-
-```text
+```output
 apples=4
 ```
 
-**Caveat:** Dictionary iteration is a snapshot: the pairs present when the loop
-starts are the pairs you see. Hash order is unspecified, so query by key instead
+The loop sees the pairs captured at the start. Hash order is unspecified, so query by key instead
 of relying on order.
 [Source program](../../examples/documentation/03_dictionary_update_snapshot.pas).
 
 ## Intersect two integer sets
 
-**Problem:** Keep the values common to two unique-value sets.
-
-**Recommended API:** `TThreadSafeHashSetInteger`, `AddRange`, `IntersectWith`,
-`Contains`.
+Keep only the numbers that appear in both sets.
 
 ```pascal
 program HashSetAlgebra;
@@ -188,24 +169,20 @@ begin
 end.
 ```
 
-**Expected output:**
-
-```text
+```output
 count 2
 3 yes
 4 yes
 ```
 
-**Caveat:** `IntersectWith` mutates `A` in place. Sets have no order, so test
+`IntersectWith` mutates `A` in place. Sets have no order, so test
 membership instead of printing in iteration order.
 [Source program](../../examples/documentation/04_hash_set_algebra.pas).
 
 ## Total a shopping cart of records
 
-**Problem:** Store custom records in a list and compute a total while iterating.
-
-**Recommended API:** `TThreadSafeList<TItem>` with a custom comparer, `Add`,
-`for..in`.
+Store a product name and price together. Add up the prices and print the
+number of items in the cart.
 
 ```pascal
 program ShoppingCartTotal;
@@ -255,23 +232,20 @@ begin
 end.
 ```
 
-**Expected output:**
-
-```text
+```output
 3.75
 3
 ```
 
-**Caveat:** The comparer is required for construction and is used for ordering
+The comparer is required for construction and is used for ordering
 and searching. Stored records are copied by value.
 [Source program](../../examples/documentation/05_shopping_cart_total.pas).
 
 ## Make a multi-step update atomic with a lock token
 
-**Problem:** Run several list operations back-to-back without letting another
-thread interleave between them.
-
-**Recommended API:** `Lock` and an `ILockToken` held across the sequence.
+Two workers want to schedule the same job. If both check the list before
+either adds the job, the queue gets two copies. Keep the check and the
+append under one lock to preserve arrival order and suppress duplicates.
 
 ```pascal
 program LockTokenDemo;
@@ -282,43 +256,53 @@ uses
   ThreadSafeCollections.Interfaces,
   ThreadSafeCollections.List;
 
+type
+  TJobs = specialize TThreadSafeList<string>;
+
+procedure ScheduleOnce(Jobs: TJobs; const Name: string);
 var
-  Pending: specialize TThreadSafeList<string>;
   Token: ILockToken;
 begin
-  Pending := specialize TThreadSafeList<string>.Create(@StringComparer);
+  Token := Jobs.Lock;
   try
-    Token := Pending.Lock;
-    try
-      Pending.Add('one');
-      Pending.Add('two');
-      Pending.Replace(1, 'two!');
-      Pending.Sort;
-    finally
-      Token.Release;
-    end;
-    Writeln(Pending.Count);
+    if not Jobs.Contains(Name) then
+      Jobs.Add(Name);
+  finally
+    Token.Release;
+  end;
+end;
+
+var
+  Pending: TJobs;
+  Job: string;
+begin
+  Pending := TJobs.Create(@StringComparer);
+  try
+    ScheduleOnce(Pending, 'build');
+    ScheduleOnce(Pending, 'test');
+    ScheduleOnce(Pending, 'build');
+    for Job in Pending.ToArray do
+      WriteLn(Job);
   finally
     Pending.Free;
   end;
 end.
 ```
 
-**Expected output:**
-
-```text
-2
+```output
+build
+test
 ```
 
-**Caveat:** Do not call public collection methods while holding a manual token;
-methods lock internally and non-reentrant implementations can deadlock. Use the
-token for combinations the API does not offer directly, or for private helper
-steps. See [Lock Tokens (RAII)](lock-tokens.md).
+The caller can enter the same lock again inside `Contains` and `Add`.
+Other threads wait until the outer token is released. Printing happens
+after release, using a snapshot. See [Lock tokens](lock-tokens.md).
+
 [Source program](../../examples/documentation/06_lock_token_demo.pas).
 
 ## Related examples
 
-The repository's 16 runnable programs go further: custom dictionary keys,
-interface forms, multi-threaded queues, and iteration.
+Explore custom dictionary keys, interface forms and multi-threaded queues
+in the 16 example projects.
 See the [Learning Path](../start/learning-path.md) and
 [Building & Verification](../project/building.md#building-all-examples).

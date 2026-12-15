@@ -6,7 +6,7 @@
 **Audience:** application developers and contributors who need the list API,
 behavior, complexity notes, and implementation boundaries.
 
-`TThreadSafeList<T>` is a generic dynamic-array list protected by one `TCriticalSection` per list instance.
+`TThreadSafeList<T>` is a generic dynamic-array list protected by one `TRecursiveCriticalSection` per list instance.
 
 The current implementation lives in `src/ThreadSafeCollections.List.pas`.
 
@@ -14,7 +14,7 @@ The current implementation lives in `src/ThreadSafeCollections.List.pas`.
 
 Build and run [SimpleNumberList](../../examples/SimpleNumberList/SimpleNumberList.lpr)
 using the [first-build commands](../project/building.md#first-build). It demonstrates
-specialization, the required comparer, indexed access, and both sort directions.
+specialization, the required comparer, snapshots, duplicate searches and both sort directions.
 Then return here for the complete API and behavior notes.
 
 ## Dependencies
@@ -48,7 +48,7 @@ constructor Create(AComparer: specialize TComparer<T>);
 constructor Create(AComparer: specialize TComparer<T>; AInitialCapacity: Integer);
 ```
 
-The comparer is required. Passing `nil` raises `ERR_COMPARER_REQUIRED`.
+The comparer is required. Passing `nil` raises an exception with the message `Comparer must be provided`.
 
 Default initial capacity is 16. Explicit initial capacity is rounded up to at least 4.
 
@@ -124,18 +124,10 @@ function GetEnumerator: TEnumerator;
 
 ## Thread Safety
 
-Every public operation acquires the list's `TCriticalSection` and releases it in a `finally` block.
-
-Several private helpers operate without locking and must only be called while the lock is already held:
-
-- `InternalSetCapacity`
-- `InternalDelete`
-- `InternalIndexOf`
-- `InternalBinarySearch`
-
-These helpers avoid re-acquiring the same lock from an already locked public method.
-
-Manual `Lock()` is safe to combine with public methods: since v0.8.9 the lock is re-entrant for the owning thread, so a sequence such as check-then-add made while holding a token is atomic with respect to other threads.
+The list synchronizes access to its storage. Use a [lock token](lock-tokens.md)
+for a sequence of calls that must run together. A private helper such as
+`InternalAppend` assumes its caller holds the lock. Both `Add` and `AddRange`
+use this helper to apply the same ordering rules.
 
 ## Iteration
 
@@ -176,6 +168,23 @@ Current binary-search behavior:
 
 `InternalBinarySearch` uses `FSortAscending` to select the correct comparison direction. It returns the first matching index for duplicate values in either direction. Appending or replacing an item preserves `FSorted` only when the new value respects the active sort direction.
 
+### If a comparer raises
+
+During an ordered append or replacement, the list checks the new neighbors
+before writing the item. If that comparison raises, the edit does not take
+effect. Earlier successful items in an `AddRange` remain.
+
+`Sort` rearranges items in place. A failed comparison can leave them partly
+reordered. `IsSorted` becomes false so subsequent searches scan linearly
+until another successful sort. Keep comparers free of side effects.
+
+### Search boundaries
+
+`IndexOfItem` searches forward from the supplied index. `LastIndexOf` searches
+backwards and clamps an oversized start to the last item. A negative start,
+a nonpositive count or a missing item returns `-1`. Both methods limit the
+scan to the available items while holding the lock.
+
 ## Capacity and Memory
 
 Growth constants in the current code:
@@ -214,8 +223,8 @@ Growth strategy:
 ## Notes and Limitations
 
 - One exclusive lock protects the entire list; there are no reader/writer locks.
-- Iteration blocks other public operations until the enumerator is destroyed.
-- The list does not detect concurrent modification during iteration because concurrent public modification is blocked.
+- Iteration blocks other threads on this instance until the enumerator is destroyed.
+- Avoid editing the list from the loop body. The enumerator walks live indices.
 - Sorted search supports both ascending and descending comparer order.
 - The list does not own or automatically free class instances stored as values.
 - There is no `DEBUG_LOGGING` constant or runtime debug logging switch in this unit.

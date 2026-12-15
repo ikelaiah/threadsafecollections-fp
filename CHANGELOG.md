@@ -10,6 +10,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- List searches now calculate bounds under the lock. Failed comparisons
+  leave the current edit unapplied or disable binary search after a partial sort.
+- Deque pops release stored references immediately. Deques and hash tables
+  reject capacities that would overflow when rounded to a power of two.
+- Hash sets report missing callbacks without failing during cleanup.
+- Test runners reject empty runs and report skipped leak checks. The Bash
+  runner reads the entire HeapTrc leak count, including trailing zeros.
+- The manual renders generic types and wrapped lists correctly. Offline
+  archives include both versions and the linked example programs.
+
+### Changed
+
+- Added seven regression tests and automatic checks for example output on
+  Windows and Linux. The first example now prints a reproducible result.
+- Updated the guides and API cheat sheet with the re-entrant locking rules,
+  illustrated iterator timing and deque growth, and a runnable scheduling example.
+- Implemented the advertised `remove` command in SimpleToDoList.
+
 ## [0.8.9] - 2026-08-24
 
 ### Added

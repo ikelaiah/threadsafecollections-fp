@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 
 
@@ -134,7 +135,12 @@ class BuildAllDocsTests(unittest.TestCase):
 
             # Development mode: current comes from the checkout, older from the tag.
             dev_site = root / "dev-site"
-            self.assertEqual(2, build_all(root, dev_site, development_current=True))
+            artifacts = root / "artifacts"
+            self.assertEqual(2, build_all(root, dev_site, artifacts, development_current=True))
+            bundle_name = "threadsafecollections-fp-docs-1.9.1"
+            with zipfile.ZipFile(artifacts / f"{bundle_name}.zip") as archive:
+                for release in ("1.9.1", "1.9.0"):
+                    self.assertIn(f"{bundle_name}/{release}/index.html", archive.namelist())
             dev_current = (dev_site / "1.9.1" / "index.html").read_text(encoding="utf-8")
             dev_legacy = (dev_site / "1.9.0" / "index.html").read_text(encoding="utf-8")
             self.assertIn("Development documentation reference.", dev_current)

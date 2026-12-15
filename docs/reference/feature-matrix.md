@@ -18,18 +18,19 @@ the [API Overview](api-overview.md) and the generated
 | Bulk add/remove | `AddRange`, `InsertRange`, `DeleteRange` | `PushRangeFront/Back` | `AddRange` (dict/array) | `AddRange`, `RemoveRange` |
 | Set algebra | — | — | — | `IntersectWith`, `UnionWith`, `ExceptWith`, `Overlaps`, `SetEquals` |
 | `Try*` variants | no | `TryPopFront/Back`, `TryPeekFront/Back` | `TryGetValue`, `TryAdd` | `TryGetValue` |
-| Capacity control | `Capacity`, `TrimExcess` | initial capacity | `TrimExcess` | `TrimExcess` |
+| Capacity control | `Capacity`, `TrimExcess` | initial capacity | `ResizeBuckets`, `TrimExcess` | initial capacity |
 | Array conversion | `ToArray`, `FromArray` | `ToArray`, `CopyTo` | `ToArray` (pairs), `GetKeys`, `GetValues` | `ToArray` |
 | Specialized classes | — | — | — | Integer, String, Boolean, Real |
 | Interface form | `IThreadSafeList<T>` | `IThreadSafeDeque<T>` | `IThreadSafeDictionary<TKey, TValue>` | `IThreadSafeHashSet<T>` |
 
 ## Shared behaviour across all collections
 
-- One `TCriticalSection` per instance; each public method synchronizes.
-- `Count` in O(1); `IsEmpty`; `Clear`; `Lock` returning an `ILockToken`.
-- No automatic freeing of object/interface elements.
-- Manual lock tokens must not be combined with public method calls on the same
-  instance (see [Lock Tokens](../guides/lock-tokens.md)).
+- One `TRecursiveCriticalSection` per instance; each public method synchronizes.
+- All four expose `Count` in O(1), `Clear` and `Lock`. Check a dictionary
+  for emptiness with `Count = 0`. The other three also offer `IsEmpty`.
+- Callers own stored class instances. Interface values use reference counting.
+- A [lock token](../guides/lock-tokens.md) lets its owning thread call public
+  methods on the same instance while other threads wait.
 
 ## Iteration model by collection
 

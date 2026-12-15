@@ -3,41 +3,37 @@ program SimpleNumberList;
 {$mode objfpc}{$H+}{$J-}
 
 uses
-  Classes, SysUtils, ThreadSafeCollections.List;
+  ThreadSafeCollections.List;
+
+type
+  TNumbers = specialize TThreadSafeList<Integer>;
+
+procedure ShowNumbers(const Caption: string; Numbers: TNumbers);
+var
+  Value: Integer;
+begin
+  Write(Caption);
+  for Value in Numbers.ToArray do
+    Write(Value:4);
+  WriteLn;
+end;
 
 var
-  Numbers: specialize TThreadSafeList<Integer>;
-  I: Integer;
+  Numbers: TNumbers;
 begin
-  Numbers := specialize TThreadSafeList<Integer>.Create(@IntegerComparer);
+  Numbers := TNumbers.Create(@IntegerComparer);
   try
-    // Add some random numbers
-    for I := 1 to 10 do
-      Numbers.Add(Random(100));
+    Numbers.AddRange([30, 10, 20, 10, 40]);
+    ShowNumbers('Original  ', Numbers);
 
-    // Show unsorted numbers
-    Write('Original numbers: ');
-    for I := 0 to Numbers.Count - 1 do
-      Write(Numbers[I], ' ');
-    WriteLn;
-
-    // Sort and show
     Numbers.Sort;
-    Write('Sorted ascending: ');
-    for I := 0 to Numbers.Count - 1 do
-      Write(Numbers[I], ' ');
-    WriteLn;
+    ShowNumbers('Ascending ', Numbers);
+    WriteLn('First 10 at index ', Numbers.IndexOf(10));
 
-    // Sort descending and show
     Numbers.Sort(False);
-    Write('Sorted descending: ');
-    for I := 0 to Numbers.Count - 1 do
-      Write(Numbers[I], ' ');
-    WriteLn;
+    ShowNumbers('Descending', Numbers);
+    WriteLn('First 10 at index ', Numbers.IndexOf(10));
   finally
     Numbers.Free;
   end;
-
-  WriteLn('Press enter to quit ...');
-  ReadLn;
 end.

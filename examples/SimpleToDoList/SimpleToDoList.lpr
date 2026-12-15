@@ -8,16 +8,23 @@ uses
 var
   TodoList: specialize TThreadSafeList<string>;
   Command, Task: string;
-  I:Integer;
+  I, TaskNumber: Integer;
 begin
   TodoList := specialize TThreadSafeList<string>.Create(@StringComparer);
   try
     WriteLn('Simple Todo List (enter ''quit'' to exit)');
     WriteLn('Commands: add <task>, list, sort, remove <number>');
 
-    repeat
+    while True do
+    begin
       Write('> ');
+      Flush(Output);
+      if EOF(Input) then
+        Break;
       ReadLn(Command);
+      Command := Trim(Command);
+      if Command = 'quit' then
+        Break;
 
       if Copy(Command, 1, 4) = 'add ' then
       begin
@@ -37,12 +44,19 @@ begin
       begin
         TodoList.Sort;
         WriteLn('Tasks sorted alphabetically!');
-      end;
-    until Command = 'quit';
+      end
+      else if Copy(Command, 1, 7) = 'remove ' then
+      begin
+        if TryStrToInt(Trim(Copy(Command, 8, Length(Command))), TaskNumber) and
+           (TaskNumber >= 1) and (TaskNumber <= TodoList.Count) then
+          WriteLn('Removed ', TodoList.ExtractAt(TaskNumber - 1))
+        else
+          WriteLn('Use a task number shown by list.');
+      end
+      else
+        WriteLn('Use add <task>, list, sort, remove <number>, or quit.');
+    end;
   finally
     TodoList.Free;
   end;
-
-  WriteLn('Press enter to quit ...');
-  ReadLn;
 end.

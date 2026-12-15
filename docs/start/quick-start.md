@@ -10,7 +10,7 @@ and keep all generated files under `build-temp/`.
 
 Clone the repository:
 
-```text
+```console
 git clone https://github.com/ikelaiah/threadsafecollections-fp.git
 cd threadsafecollections-fp
 ```
@@ -31,11 +31,24 @@ fpc -B -Fusrc -FUbuild-temp/first-run/units -FEbuild-temp/first-run/bin examples
 ./build-temp/first-run/bin/SimpleNumberList
 ```
 
-The program prints ten random integers, sorts them in both directions, and waits
-for Enter before exiting. The Windows commands and example were verified with
-FPC 3.2.2 on Win64. The same Bash build path is exercised for all examples by
-Linux CI. The maintained target platforms are **Windows x86-64** and **Linux**;
-macOS is not currently targeted or tested.
+[SimpleNumberList](../../examples/SimpleNumberList/SimpleNumberList.lpr)
+sorts five integers twice. Look for the two copies of `10`.
+
+```output
+Original    30  10  20  10  40
+Ascending   10  10  20  30  40
+First 10 at index 0
+Descending  40  30  20  10  10
+First 10 at index 3
+```
+
+Indices start at zero. In ascending order the two tens occupy slots 0 and 1.
+In descending order they occupy slots 3 and 4. **`IndexOf` finds the first
+match in either direction.** It returns `-1` when the value is absent.
+
+Try changing the final `40` in `AddRange` to another `10`. Predict the two
+indices, then rerun the build. The ascending result stays at 0. In descending
+order, the first ten moves from index 3 to index 2.
 
 ## Your first collection
 
@@ -67,17 +80,25 @@ begin
 end.
 ```
 
-Save it as `build-temp/first-list/FirstThreadSafeList.lpr`, then compile it with
-the same `-Fusrc`, `-FU`, and `-FE` pattern used in the
-[first-build commands](../project/building.md#first-build).
+Save this program as `build-temp/first-run/FirstThreadSafeList.lpr`.
+From the repository root, reuse the directories you created above.
 
-Expected output:
+```console
+fpc -B -Fusrc -FUbuild-temp/first-run/units -FEbuild-temp/first-run/bin build-temp/first-run/FirstThreadSafeList.lpr
+```
 
-```text
+Run `./build-temp/first-run/bin/FirstThreadSafeList` (add `.exe` on Windows).
+
+```output
 10
 20
 30
 ```
+
+The short loop here holds the list lock. In a shared program, use
+`for Number in Numbers.ToArray do` to print a snapshot so another thread
+can update the list while the terminal is busy.
+[Compare the two iteration models](../guides/thread-safety-and-iteration.md).
 
 ## Free Pascal orientation
 

@@ -410,6 +410,13 @@ def link_resolver(document: Path, html_page: Path, source: Path, output: Path, p
         if candidate.suffix.lower() == ".md" and candidate.is_relative_to(source.resolve()):
             mapped = "index.html" if candidate.relative_to(source).as_posix() == home_doc else candidate.relative_to(source).with_suffix(".html")
             href = relative_url(html_page.parent, output / mapped)
+        elif candidate.suffix.lower() in {".pas", ".lpr"} and candidate.is_relative_to(project_root / "examples"):
+            # A checkout preview may differ from the published tag. Include the
+            # exact programs shown in this manual, even when reading offline.
+            program = output / candidate.relative_to(project_root)
+            program.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(candidate, program)
+            href = relative_url(html_page.parent, program)
         elif candidate == document.resolve() and not relative_path:
             href = ""
         else:
@@ -434,10 +441,19 @@ def image_resolver(document: Path, html_page: Path, source: Path, output: Path):
 
 
 def render_inline_plain(text: str) -> str:
-    result = html.escape(text)
-    result = re.sub(r"`([^`]+)`", r"<code>\1</code>", result)
+    # Keep Pascal wildcards and generic parameters literal inside code spans.
+    code: list[str] = []
+
+    def protect(match: re.Match[str]) -> str:
+        code.append(f"<code>{match.group(1)}</code>")
+        return f"\x00code{len(code) - 1}\x00"
+
+    result = re.sub(r"`([^`]+)`", protect, html.escape(text))
     result = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", result)
-    return re.sub(r"(?<!\*)\*([^*]+)\*", r"<em>\1</em>", result)
+    result = re.sub(r"(?<!\*)\*([^*]+)\*", r"<em>\1</em>", result)
+    for index, span in enumerate(code):
+        result = result.replace(f"\x00code{index}\x00", span)
+    return result
 
 
 def render_inline(text: str, resolve_link, resolve_image=None) -> str:
@@ -457,12 +473,9 @@ def render_inline(text: str, resolve_link, resolve_image=None) -> str:
             f'<img class="doc-image" src="{html.escape(src, quote=True)}" '
             f'alt="{html.escape(plain_markdown(alt), quote=True)}" loading="lazy">'
         )
-    rendered = html.escape(
+    rendered = render_inline_plain(
         IMAGE_PATTERN.sub(render_image, LINK_PATTERN.sub(render_link, text))
     )
-    rendered = re.sub(r"`([^`]+)`", lambda match: f"<code>{html.escape(match.group(1))}</code>", rendered)
-    rendered = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", rendered)
-    rendered = re.sub(r"(?<!\*)\*([^*]+)\*", r"<em>\1</em>", rendered)
     for index, token in enumerate(tokens):
         rendered = rendered.replace(f"\x00{index}\x00", token)
     return rendered
@@ -478,7 +491,7 @@ def table_cells(line: str, resolve_link, resolve_image) -> list[str]:
 
 
 def code_label(language: str) -> str:
-    return {"pascal": "Pascal", "text": "Expected output", "output": "Expected output", "console": "Console"}.get(language, language.upper() if language else "Code")
+    return {"pascal": "Pascal", "text": "Text", "output": "Expected output", "console": "Console"}.get(language, language.upper() if language else "Code")
 
 
 def markdown_to_html(markdown: str, resolve_link, resolve_image=None) -> RenderedDocument:
@@ -541,7 +554,17 @@ def markdown_to_html(markdown: str, resolve_link, resolve_image=None) -> Rendere
                 item_match = LIST_PATTERN.match(lines[index])
                 if not item_match or item_match.group(1).endswith(".") != ordered:
                     break
-                item = item_match.group(2); items.append(f"<li>{render_inline(item, resolve_link, resolve_image)}</li>"); search_text.append(plain_markdown(item)); index += 1
+                parts = [item_match.group(2)]
+                index += 1
+                while index < len(lines):
+                    continuation = lines[index]
+                    if not continuation.startswith("  ") or not continuation.strip() or LIST_PATTERN.match(continuation):
+                        break
+                    parts.append(continuation.strip())
+                    index += 1
+                item = " ".join(parts)
+                items.append(f"<li>{render_inline(item, resolve_link, resolve_image)}</li>")
+                search_text.append(plain_markdown(item))
             chunks.append(f"<{tag}>" + "".join(items) + f"</{tag}>"); index -= 1
         elif not line.strip():
             flush_paragraph()
@@ -706,9 +729,6 @@ def build_site(source: Path, output: Path, site_root: Path, versions_path: Path,
     config = load_config(versions_path.resolve(), release); layout = load_layout(source, config)
     if output.name != config.release or output.parent != site_root:
         raise ValueError("versioned output must be site-root/<current release>")
-    documents = sorted(source.rglob("*.md"))
-    if not documents:
-        raise ValueError(f"no Markdown documents found in {source}")
     documents = sorted(source.rglob("*.md"))
     if not documents:
         raise ValueError(f"no Markdown documents found in {source}")

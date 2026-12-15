@@ -1,7 +1,7 @@
 # API Overview
 
 The library ships four concrete thread-safe collections plus shared interface
-forms. Every concrete collection owns one `TCriticalSection` and each public
+forms. Every concrete collection owns one `TRecursiveCriticalSection` and each public
 method is synchronized on it. See [Thread-Safety and Iteration](../guides/thread-safety-and-iteration.md)
 for the exact guarantees.
 

@@ -6,7 +6,7 @@
 **Audience:** application developers and contributors who need the dictionary
 API, behavior, complexity notes, hashing rules, and implementation boundaries.
 
-`TThreadSafeDictionary<TKey, TValue>` is a generic hash table protected by one `TCriticalSection` per dictionary instance.
+`TThreadSafeDictionary<TKey, TValue>` is a generic hash table protected by one `TRecursiveCriticalSection` per dictionary instance.
 
 The current implementation lives in `src/ThreadSafeCollections.Dictionary.pas`.
 
@@ -171,32 +171,20 @@ threads. See [Lock Tokens (RAII)](lock-tokens.md).
 
 `AddRange(ADictionary)` calls `ADictionary.ToArray` to create a source
 snapshot, releases the source lock, and then applies that snapshot to the
-destination. It does not call other public source methods while holding the
-source lock, so the overload is deadlock-free regardless of lock re-entrancy.
+destination. Holding an outer token while copying between collections
+can defeat that lock ordering.
 
 ## Iteration
 
-Dictionary iteration is snapshot-based.
-
-The enumerator copies all key-value pairs into `FSnapshot` while holding the lock, then releases the lock before iteration begins:
+The enumerator takes one snapshot through the same `ToArray` method
+available to callers. It releases the dictionary lock before the loop body.
 
 ```pascal
-type
-  TSnapshot = array of specialize TPair<TKey, TValue>;
-
 constructor TThreadSafeDictionary.TEnumerator.Create(ADictionary: TThreadSafeDictionary);
-var
-  LockToken: ILockToken;
 begin
   inherited Create;
   FSnapshotIndex := -1;
-
-  LockToken := ADictionary.Lock;
-  try
-    // Copy entries into FSnapshot.
-  finally
-    LockToken := nil;
-  end;
+  FSnapshot := ADictionary.ToArray;
 end;
 ```
 
@@ -214,7 +202,6 @@ Constants:
 ```pascal
 INITIAL_BUCKET_COUNT = 16;
 LOAD_FACTOR = 0.75;
-MIN_BUCKET_COUNT = 4;
 ENTRY_BLOCK_SIZE = 256;
 ```
 
