@@ -1,7 +1,7 @@
 # Start Here
 
-This is the documentation home for ThreadSafeCollections-FP 0.8.9, released on
-2026-08-24.
+This is the documentation home for ThreadSafeCollections-FP 0.8.10, released on
+16 December 2026. [See what changed](../history/RELEASE-NOTES-v0.8.10.md).
 
 [Project README](../../README.md) · [Quick Start](quick-start.md) ·
 [API cheat sheet](cheat-sheet.md) · [Roadmap](../../ROADMAP.md) ·
@@ -75,6 +75,7 @@ Release notes:
 - [v0.8.7](../history/RELEASE-NOTES-v0.8.7.md)
 - [v0.8.8](../history/RELEASE-NOTES-v0.8.8.md)
 - [v0.8.9](../history/RELEASE-NOTES-v0.8.9.md)
+- [v0.8.10](../history/RELEASE-NOTES-v0.8.10.md)
 
 Development and design records:
 
@@ -84,13 +85,14 @@ Development and design records:
 - [v0.8.7 pull-request summary](../history/PR_v0.8.7.md)
 - [v0.8.8 pull-request summary](../history/PR_v0.8.8.md)
 - [v0.8.9 pull-request summary](../history/PR_v0.8.9.md)
+- [v0.8.10 change summary](../history/PR_v0.8.10.md)
 - [Maintainability improvements](../history/MAINTAINABILITY_IMPROVEMENTS.md)
 - [Debugging tale](../history/Debugging-Tale.md)
 - [Hash-set constructor evolution](../history/HashSet-Constructor-Evolution.md)
 
 Test snapshots:
 
-- [17 August 2026 test snapshot](../../tests/LatestTestOutput.md) — recorded on
+- [16 December 2026 test snapshot](../../tests/LatestTestOutput.md) — recorded on
   FPC 3.2.2 Win64 with `run-tests.ps1`, including the concurrency hardening
   suites
 - [December 2025 raw test output](../../tests/251220-test-output.txt)

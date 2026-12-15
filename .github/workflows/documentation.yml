@@ -2,8 +2,11 @@ name: Publish documentation
 
 on:
   workflow_dispatch:
-  release:
-    types: [published]
+  # Pages accepts main only. A release event runs in the tag's context
+  # even if checkout uses main. workflow_run starts on the default branch.
+  workflow_run:
+    workflows: ["Verify release"]
+    types: [completed]
 
 permissions:
   contents: read
@@ -16,17 +19,16 @@ concurrency:
 
 jobs:
   build:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.event == 'release' &&
+        github.event.workflow_run.conclusion == 'success'))
     runs-on: ubuntu-latest
     steps:
       - name: Check out documentation source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # The github-pages environment only permits deployments from the
-          # default branch (main). Versioned documentation is still built
-          # immutably from each declared release tag by
-          # `build_all_docs.py --released`, so checking out main here yields
-          # identical content while keeping the Pages deploy ref allowed.
-          ref: main
           fetch-depth: 0
 
       - name: Set up Python
@@ -48,7 +50,7 @@ jobs:
 
       - name: Build versioned documentation
         run: |
-          if [ "${{ github.event_name }}" = "release" ]; then
+          if [ "${{ github.event_name }}" = "workflow_run" ]; then
             python tools/build_all_docs.py --released --site-root site --offline-dir artifacts
           else
             python tools/build_all_docs.py --site-root site --offline-dir artifacts

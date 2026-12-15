@@ -252,12 +252,9 @@ class BuildDocsTests(unittest.TestCase):
     def test_current_generated_site_contains_no_stringkit_branding(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             site_root = Path(directory) / "site"
-            build_site(
-                ROOT / "docs",
-                site_root / "0.8.9",
-                site_root,
-                ROOT / "docs" / "versions.json",
-            )
+            versions = ROOT / "docs" / "versions.json"
+            current = json.loads(versions.read_text(encoding="utf-8"))["current"]
+            build_site(ROOT / "docs", site_root / current, site_root, versions)
 
             generated = "\n".join(
                 path.read_text(encoding="utf-8")

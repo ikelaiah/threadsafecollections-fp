@@ -49,6 +49,15 @@ if ($PackageVersion -ne $ExpectedVersion) {
 }
 
 $DocsHome = Join-Path $DocsRoot 'start/index.md'
+$Catalog = Get-Content -LiteralPath (Join-Path $DocsRoot 'versions.json') -Raw | ConvertFrom-Json
+$Layout = Get-Content -LiteralPath (Join-Path $DocsRoot 'layout.json') -Raw | ConvertFrom-Json
+$CurrentEntries = @($Catalog.versions | Where-Object { $_.release -eq $ExpectedVersion })
+if ($Catalog.current -ne $ExpectedVersion -or $Layout.release -ne $ExpectedVersion) {
+    Add-Issue 'docs/versions.json and docs/layout.json must identify the expected release'
+}
+if ($CurrentEntries.Count -ne 1 -or $CurrentEntries[0].source_ref -cne "v$ExpectedVersion") {
+    Add-Issue "docs/versions.json must map $ExpectedVersion to tag v$ExpectedVersion exactly once"
+}
 Test-Match $DocsHome "documentation home does not mention version $ExpectedVersion" `
     ('ThreadSafeCollections-FP ' + [regex]::Escape($ExpectedVersion))
 Test-Match $DocsHome "documentation home does not link RELEASE-NOTES-v$ExpectedVersion.md" `

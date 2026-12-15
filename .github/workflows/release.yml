@@ -1,0 +1,26 @@
+name: Verify release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the published release
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Match the release tag to the package and manual
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          $catalog = Get-Content docs/versions.json -Raw | ConvertFrom-Json
+          if ($env:RELEASE_TAG -cne "v$($catalog.current)") {
+            throw "Release $env:RELEASE_TAG does not match the current manual."
+          }
+          ./tools/check-release-metadata.ps1 -ExpectedVersion $catalog.current

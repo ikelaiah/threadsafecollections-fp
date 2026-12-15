@@ -10,9 +10,8 @@
 - **Lazarus is optional.** The Lazarus package metadata separately declares the
   `FCL` package as a requirement. The package build for this documentation
   revision was verified locally with Lazarus 4.8.
-- Windows CI installs Lazarus 4.0.0 to obtain its bundled FPC, then compiles the
-  examples directly with `fpc`; it does not invoke `lazbuild` or build the
-  Lazarus package.
+- Windows CI uses the FPC bundled with Lazarus 4.0.0 for the examples and tests.
+  A separate job builds the package with `lazbuild` and runs a smoke test.
 - Git and PowerShell are needed only for the corresponding clone, build, or
   documentation-generator workflows.
 

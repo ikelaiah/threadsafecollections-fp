@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="https://github.com/ikelaiah/threadsafecollections-fp/actions/workflows/ci.yml"><img alt="CI example builds" src="https://github.com/ikelaiah/threadsafecollections-fp/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="CHANGELOG.md"><img alt="Version 0.8.9" src="https://img.shields.io/badge/version-0.8.9-8B5CF6.svg"></a>
+  <a href="CHANGELOG.md"><img alt="Version 0.8.10" src="https://img.shields.io/badge/version-0.8.10-8B5CF6.svg"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-1E3A8A.svg"></a>
   <a href="#supported-and-verified-environments"><img alt="Free Pascal 3.2.2 verified" src="https://img.shields.io/badge/Free%20Pascal-3.2.2%20verified-3B82F6.svg"></a>
   <a href="#supported-and-verified-environments"><img alt="Example builds: Windows and Linux" src="https://img.shields.io/badge/example%20builds-Windows%20%7C%20Linux-F59E0B.svg"></a>
@@ -106,9 +106,8 @@ First 10 at index 3
   requirement.
 - Lazarus is optional. The package build for this documentation revision was
   verified locally with Lazarus 4.8.
-- Windows CI installs Lazarus 4.0.0 to obtain its bundled FPC, then compiles the
-  examples directly with `fpc`; it does not invoke `lazbuild` or build the
-  Lazarus package.
+- Windows CI uses the FPC bundled with Lazarus 4.0.0 for the examples and tests.
+  A separate job builds the package with `lazbuild` and runs a smoke test.
 - Git and PowerShell are needed only for the corresponding clone, build, or
   documentation-generator workflows.
 

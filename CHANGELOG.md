@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.10] - 2026-12-16
+
 ### Fixed
 
 - List searches now calculate bounds under the lock. Failed comparisons
@@ -20,7 +22,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Test runners reject empty runs and report skipped leak checks. The Bash
   runner reads the entire HeapTrc leak count, including trailing zeros.
 - The manual renders generic types and wrapped lists correctly. Offline
-  archives include both versions and the linked example programs.
+  archives include all listed versions and the linked example programs.
+- The version selector lists each published manual. Pages deploys from
+  `main` after the release tag passes verification.
 
 ### Changed
 

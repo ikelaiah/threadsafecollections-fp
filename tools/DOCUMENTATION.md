@@ -40,7 +40,7 @@ legacy navigation fallback.
 ## Local verification
 
 ```text
-pwsh -NoProfile -File ./tools/check-release-metadata.ps1 -ExpectedVersion 0.8.9
+pwsh -NoProfile -File ./tools/check-release-metadata.ps1 -ExpectedVersion 0.8.10
 pwsh -NoProfile -File ./tools/check-docs.ps1
 python tools/test_docs_examples.py
 python tools/test_build_docs.py
@@ -57,6 +57,9 @@ The resulting archive is `artifacts/threadsafecollections-fp-docs-<version>.zip`
 with a matching `.sha256` checksum. Open `site/index.html` through a local web
 server when visually checking the site.
 
-The repository's `ci.yml` runs the PowerShell and Python checks on every push,
-and `.github/workflows/documentation.yml` builds and deploys the Pages site on
-release publication or manual dispatch.
+The CI workflow checks changes on push. Publishing a GitHub release starts
+`release.yml`, which verifies the tag against the release metadata.
+After it passes, `documentation.yml` runs from the default branch, builds
+each manual from its tag and deploys to the protected Pages environment.
+Running the documentation workflow manually on `main` publishes that
+checkout as the current manual. Use the local commands above for a private preview.

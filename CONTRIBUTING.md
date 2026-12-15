@@ -47,11 +47,10 @@ When a release is prepared:
 - add the release to `docs/versions.json` with its `source_ref` tag;
 - link the new notes from `docs/start/index.md`.
 
-The documentation site publishes on new GitHub releases and manual
-`workflow_dispatch` runs. The initial version (v0.8.8) predates the docs
-infrastructure and is published from `main` via `workflow_dispatch`; releases
-tagged from `main` after the docs system landed publish from their release
-event.
+Publishing a release starts the **Verify release** workflow. Once it passes,
+**Publish documentation** runs from `main` and reads each manual from its tag.
+The Pages environment permits deployments only from `main`. A manual run
+from `main` publishes the current checkout for the latest version.
 
 ## License
 
