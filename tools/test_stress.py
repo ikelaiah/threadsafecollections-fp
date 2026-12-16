@@ -1,7 +1,11 @@
 """A stress run must prove it ran the expected cases with leak detection."""
+import subprocess
+import tempfile
 import unittest
+from pathlib import Path
+from unittest.mock import patch
 
-from run_stress import validate
+from run_stress import run, validate
 
 REPORT = """Number of run tests: 6
 Number of errors: 0
@@ -11,6 +15,19 @@ HEAP = "0 unfreed memory blocks : 0"
 
 
 class StressChecks(unittest.TestCase):
+    def test_runner_separates_fpcunit_output_from_buffered_seed_lines(self):
+        # On Linux a second writer inserted the summary midway through 104729.
+        def simulate_runner(args, *, stdout, env, **kwargs):
+            destination = next((arg[7:] for arg in args[1:] if arg.startswith("--file=")), None)
+            self.assertIsNotNone(destination, "FPCUnit must have a separate output file")
+            Path(destination).write_text(REPORT.split("Stress:")[0])
+            stdout.write(b"Stress: seed=104729 threads=4\n" * 6)
+            Path(env["HEAPTRC"].removeprefix("log=")).write_text(HEAP)
+            return subprocess.CompletedProcess(args, 0)
+
+        with tempfile.TemporaryDirectory() as logs, patch("run_stress.subprocess.run", simulate_runner):
+            run("TThreadSafeRandomizedStressTests", 6, 104729, Path(logs))
+
     def test_valid(self):
         validate(REPORT, HEAP, 6, 17)
 

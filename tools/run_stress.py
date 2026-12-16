@@ -28,21 +28,25 @@ def validate(report: str, heap: str, expected: int, seed: int | None) -> None:
 def run(suite: str, expected: int, seed: int | None, logs: Path) -> None:
     label = suite if seed is None else f"stress-{seed}"
     output = logs / f"{label}.txt"
+    # FPCUnit and Pascal Output buffer independently. Sharing stdout can
+    # insert the summary in the middle of a seed on Linux.
+    summary = logs / f"{label}.summary"
+    summary.write_bytes(b"")
     heap = logs / f"{label}.heaptrc"
     # HeapTrc appends to its log. A fresh file prevents stale successes.
     heap.write_bytes(b"")
     env = dict(os.environ, HEAPTRC=f"log={heap}", STRESS_SEED=str(seed or ""))
     with output.open("wb") as stream:
-        result = subprocess.run([RUNNER, "--format=plain", f"--suite={suite}"],
+        result = subprocess.run([RUNNER, "--format=plain", f"--suite={suite}", f"--file={summary}"],
                                 cwd=ROOT, env=env, stdout=stream,
                                 stderr=subprocess.STDOUT, timeout=240)
-    report = output.read_text(errors="replace")
+    report = output.read_text(errors="replace") + "\n" + summary.read_text(errors="replace")
     try:
         result.check_returncode()
         validate(report, heap.read_text(errors="replace"), expected, seed)
     except (ValueError, subprocess.CalledProcessError):
         print(report[-3000:])
-        print(f"Inspect {output} and {heap}")
+        print(f"Inspect {output}, {summary} and {heap}")
         raise
     print(f"PASS {label} | {expected} tests | 0 unfreed blocks", flush=True)
 

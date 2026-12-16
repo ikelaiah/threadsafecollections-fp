@@ -96,7 +96,7 @@ python tools/run_stress.py --seed 7919
 process has a four-minute timeout. Seeds repeat the generated input, while
 thread scheduling can change. The poor-hash case uses a fixed workload.
 
-If a check fails, keep the report and matching heap log from
+If a check fails, keep the seed log, FPCUnit summary and heap log from
 `build-temp/tests/bin/stress/`. Include the seed, OS, compiler and failing
 test name in a [report](https://github.com/ikelaiah/threadsafecollections-fp/issues).
 See the [gate review](../history/RELEASE-NOTES-v1.0.0-rc.1.md) for what
