@@ -90,6 +90,7 @@ class BuildAllDocsTests(unittest.TestCase):
             self.git(root, "commit", "-m", "Stable manual")
             self.git(root, "tag", "v" + stable)
             self.write_release_source(root, "Preview body", candidate, versions, stable)
+            (root / "docs/upgrade.md").write_text("# New page", encoding="utf-8")
             catalog = root / "docs" / "versions.json"
             data = json.loads(catalog.read_text())
             data["candidate"] = candidate
@@ -100,6 +101,12 @@ class BuildAllDocsTests(unittest.TestCase):
             self.assertIn("Stable body", (site / stable / "index.html").read_text(encoding="utf-8"))
             preview = (site / candidate / "index.html").read_text(encoding="utf-8")
             self.assertIn("Preview body", preview)
+            for release in (stable, candidate):
+                script = (site / release / "search-index.js").read_text(encoding="utf-8")
+                routes = json.loads(script.split("globalThis.ThreadSafePages=")[1].strip().rstrip(";"))
+                self.assertIn("upgrade.html", routes[candidate])
+                self.assertNotIn("upgrade.html", routes[stable])
+                self.assertIn("index.html", routes[stable])
             self.assertIn("v0.9.0 (current)", preview)
             self.assertNotIn("v1.0.0-rc.1 (current)", preview)
             self.assertTrue((root / "artifacts" / f"threadsafecollections-fp-docs-{candidate}.zip").is_file())

@@ -54,25 +54,12 @@
 
   if (versionSelect) {
     versionSelect.addEventListener("change", () => {
-      const targetIndex = new URL(versionSelect.value, window.location.href).href;
+      const target = new URL(versionSelect.value, window.location.href);
+      const release = target.pathname.split("/").at(-2);
+      const pages = globalThis.ThreadSafePages?.[release] || [];
       const rest = pageWithinRelease();
-      if (!rest) {
-        window.location.assign(targetIndex);
-        return;
-      }
-      // Prefer keeping the equivalent page in the target version, falling
-      // back to that version's documentation homepage when the page does not
-      // exist there (e.g. legacy releases with a different page layout).
-      const slash = targetIndex.lastIndexOf("/");
-      const targetDir = slash >= 0 ? targetIndex.slice(0, slash) : targetIndex;
-      const targetPage = `${targetDir}/${rest}`;
-      fetch(`${targetDir}/search-index.json`, { method: "GET" })
-        .then((response) => (response.ok ? response.json() : []))
-        .then((index) => {
-          const exists = Array.isArray(index) && index.some((entry) => entry && entry.url === rest);
-          window.location.assign(exists ? targetPage : targetIndex);
-        })
-        .catch(() => { window.location.assign(targetIndex); });
+      // A guide introduced in a newer release has no equivalent in older manuals.
+      window.location.assign(pages.includes(rest) ? new URL(rest, target) : target);
     });
   }
 

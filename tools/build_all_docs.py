@@ -37,6 +37,19 @@ def run_git(root: Path, arguments: list[str]) -> None:
         raise RuntimeError(f"git {' '.join(arguments)} failed:\n{result.stdout}{result.stderr}")
 
 
+def add_version_routes(site_root: Path, versions: list[dict[str, str]]) -> None:
+    """Bundle page names so switching manuals also works over file://."""
+    routes = {}
+    for entry in versions:
+        release = entry["release"]
+        index = site_root / release / "search-index.json"
+        routes[release] = [page["url"] for page in json.loads(index.read_text(encoding="utf-8"))]
+    script = "globalThis.ThreadSafePages=" + json.dumps(routes, separators=(",", ":")) + ";\n"
+    for release in routes:
+        with (site_root / release / "search-index.js").open("a", encoding="utf-8") as stream:
+            stream.write(script)
+
+
 def build_all(
     root: Path,
     site_root: Path,
@@ -76,7 +89,7 @@ def build_all(
                 if worktree is not None:
                     run_git(root, ["worktree", "remove", "--force", str(worktree)])
                     shutil.rmtree(worktree, ignore_errors=True)
-    # The offline version switcher needs every target, even on a clean build.
+    add_version_routes(site_root, versions)
     if offline_dir is not None:
         archive = offline_dir / f"threadsafecollections-fp-docs-{checkout_release}.zip"
         write_offline_archive(site_root, archive, checkout_release)

@@ -26,6 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The version selector keeps you on the same page in the offline ZIP when
+  possible and opens the target manual's home page otherwise.
 - Candidate manuals can ship alongside the default v0.9.0 manual.
   Release checks distinguish the Git prerelease label from the numeric
   Lazarus package version. Linux smoke checks now read the major version.
