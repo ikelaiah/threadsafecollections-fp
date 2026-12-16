@@ -29,7 +29,7 @@ program Benchmark;
 
   Output
     One line per scenario:
-      [Collection] [Scenario]  N items  avg X ms  best Y ms  ops/s Z
+      [Collection] [Scenario]  N items  avg X us  best Y us  ops/s Z
 
   Options
     --size=N       run only one size (1..MAX_ITEMS)
@@ -40,6 +40,7 @@ uses
   {$IFDEF UNIX}cthreads,{$ENDIF}
   SysUtils, Classes, DateUtils, Math, SyncObjs,
   {$IFDEF MSWINDOWS}Windows,{$ELSE}BaseUnix, Unix,{$ENDIF}
+  {$IFDEF LINUX}Linux,{$ENDIF}
   ThreadSafeCollections.List,
   ThreadSafeCollections.Dictionary,
   ThreadSafeCollections.HashSet,
@@ -63,7 +64,10 @@ var
   ============================================================ }
 
 type
-  TTimings = array of Int64;   // milliseconds per run
+  TTimings = array[0..RUNS - 1] of Int64;
+
+var
+  Samples: TTimings;  // microseconds, in measurement order
 
 { Run AProc RUNS times, return trimmed-mean microseconds and best microseconds. }
 {$IFDEF MSWINDOWS}
@@ -78,28 +82,34 @@ begin
 end;
 {$ELSE}
 var
+  {$IFDEF LINUX}
+  CurrentTime: TTimeSpec;
+begin
+  if clock_gettime(CLOCK_MONOTONIC, @CurrentTime) <> 0 then
+    RaiseLastOSError;
+  Result := Int64(CurrentTime.tv_sec) * 1000000 + CurrentTime.tv_nsec div 1000;
+  {$ELSE}
   CurrentTime: TTimeVal;
 begin
   fpgettimeofday(@CurrentTime, nil);
   Result := Int64(CurrentTime.tv_sec) * 1000000 + CurrentTime.tv_usec;
+  {$ENDIF}
 end;
 {$ENDIF}
 
 procedure RunScenario(AProc: TProcedure; out AvgUs, BestUs: Int64;
   ASetup: TProcedure = nil; ATeardown: TProcedure = nil);
 var
-  Timings: TTimings;
   Sorted: TTimings;
   I, J, K: Integer;
   C0, C1: Int64;
   Sum, Tmp: Int64;
 begin
-  SetLength(Timings, RUNS);
   for I := 0 to RUNS - 1 do
   begin
-    if Assigned(ASetup) then
-      ASetup;
     try
+      if Assigned(ASetup) then
+        ASetup;
       C0 := ReadTimestamp;
       AProc;
       C1 := ReadTimestamp;
@@ -108,14 +118,14 @@ begin
         ATeardown;
     end;
     {$IFDEF MSWINDOWS}
-    Timings[I] := Round((C1 - C0) * 1000000.0 / GPerfFreq);
+    Samples[I] := Round((C1 - C0) * 1000000.0 / GPerfFreq);
     {$ELSE}
-    Timings[I] := C1 - C0;
+    Samples[I] := C1 - C0;
     {$ENDIF}
   end;
 
   // simple insertion sort for RUNS elements
-  Sorted := Copy(Timings, 0, RUNS);
+  Sorted := Samples;
   for J := 1 to High(Sorted) do
   begin
     Tmp := Sorted[J];
@@ -140,20 +150,23 @@ var
   GTimestamp: string;
 
 procedure PrintResult(const Collection, Scenario: string;
-                      N: Integer; AvgUs, BestUs: Int64);
+                      Operations: Integer; AvgUs, BestUs: Int64);
 var
   OpsPerSec: Int64;
+  I: Integer;
 begin
   if AvgUs > 0 then
-    OpsPerSec := Round(N / (AvgUs / 1000000.0))
+    OpsPerSec := Round(Operations * 1000000.0 / AvgUs)
   else
     OpsPerSec := 0;
-  // Console
-  WriteLn(Format('  %-14s  %-32s  %7d items  avg %7d us  best %7d us  %12d ops/s',
-    [Collection, Scenario, N, AvgUs, BestUs, OpsPerSec]));
-  // CSV: timestamp,collection,scenario,items,avg_us,best_us,ops_per_sec
-  WriteLn(GCsvFile, Format('%s,%s,%s,%d,%d,%d,%d',
-    [GTimestamp, Collection, Scenario, N, AvgUs, BestUs, OpsPerSec]));
+  WriteLn(Format('  %-14s  %-32s  %7d ops  avg %7d us  best %7d us  %12d ops/s',
+    [Collection, Scenario, Operations, AvgUs, BestUs, OpsPerSec]));
+
+  Write(GCsvFile, Format('%s,%s,%s,%d,%d,%d,%d,%d',
+    [GTimestamp, Collection, Scenario, GItemCount, Operations, AvgUs, BestUs, OpsPerSec]));
+  for I := Low(Samples) to High(Samples) do
+    Write(GCsvFile, ',', Samples[I]);
+  WriteLn(GCsvFile);
 end;
 
 procedure Separator(const Title: string);
@@ -251,138 +264,153 @@ end;
 var
   GList: TIntList;
 
+procedure EmptyList;
+begin
+  GList := TIntList.Create(@CmpInt);
+end;
+
+procedure FreeList;
+begin
+  FreeAndNil(GList);
+end;
+
 procedure ListAdd;
 var I: Integer;
 begin
-  GList := TIntList.Create(@CmpInt);
-  try
-    for I := 0 to GItemCount - 1 do
-      GList.Add(GIntegers[I]);
-  finally
-    GList.Free;
-    GList := nil;
-  end;
+  for I := 0 to GItemCount - 1 do
+    GList.Add(GIntegers[I]);
 end;
 
 // List.Contains is a linear scan (O(n)) — use GContainsCount (1% of GItemCount)
 // to avoid an O(n^2) benchmark that takes minutes.
 
-procedure ListContains;
-var I: Integer; B: Boolean;
+procedure FilledList;
+var I: Integer;
 begin
-  GList := TIntList.Create(@CmpInt);
-  try
-    for I := 0 to GItemCount - 1 do
-      GList.Add(GIntegers[I]);
-    for I := 0 to GContainsCount - 1 do
-      B := GList.Contains(GIntegers[I]);
-  finally
-    GList.Free;
-    GList := nil;
-  end;
-  B := B;
+  EmptyList;
+  for I := 0 to GItemCount - 1 do
+    GList.Add(GIntegers[I]);
+end;
+
+procedure ListContains;
+var I: Integer;
+begin
+  for I := 0 to GContainsCount - 1 do
+    if not GList.Contains(GIntegers[GRandomOrder[I]]) then
+      raise Exception.Create('Expected a successful lookup');
 end;
 
 procedure ListSort;
-var I: Integer;
 begin
-  GList := TIntList.Create(@CmpInt);
-  try
-    for I := 0 to GItemCount - 1 do
-      GList.Add(GIntegers[I]);
-    GList.Sort;
-  finally
-    GList.Free;
-    GList := nil;
-  end;
+  GList.Sort;
 end;
 
 procedure ListIterate;
 var
   Iter: TIntList.TEnumerator;
-  I: Integer;
 begin
-  GList := TIntList.Create(@CmpInt);
+  Iter := GList.GetEnumerator;
   try
-    for I := 0 to GItemCount - 1 do
-      GList.Add(GIntegers[I]);
-    Iter := GList.GetEnumerator;
-    try
-      while Iter.MoveNext do ;
-    finally
-      Iter.Free;
-    end;
+    while Iter.MoveNext do ;
   finally
-    GList.Free;
-    GList := nil;
+    Iter.Free;
   end;
 end;
 
 procedure ListDelete;
 var I: Integer;
 begin
-  GList := TIntList.Create(@CmpInt);
-  try
-    for I := 0 to GItemCount - 1 do
-      GList.Add(GIntegers[I]);
-    for I := GItemCount - 1 downto 0 do
-      GList.Delete(I);
-  finally
-    GList.Free;
-    GList := nil;
-  end;
+  for I := GItemCount - 1 downto 0 do
+    GList.Delete(I);
 end;
 
 procedure ListReadSequential;
-var I, V: Integer;
+var I: Integer;
 begin
-  GList := TIntList.Create(@CmpInt);
-  try
-    for I := 0 to GItemCount - 1 do
-      GList.Add(GIntegers[I]);
-    for I := 0 to GItemCount - 1 do
-      V := GList[I];
-  finally
-    GList.Free;
-    GList := nil;
-  end;
-  V := V;
+  for I := 0 to GItemCount - 1 do
+    if GList[I] <> GIntegers[I] then
+      raise Exception.Create('Sequential list read failed');
 end;
 
 procedure ListReadRandom;
-var I, V: Integer;
+var I: Integer;
 begin
-  GList := TIntList.Create(@CmpInt);
-  try
-    for I := 0 to GItemCount - 1 do
-      GList.Add(GIntegers[I]);
-    for I := 0 to GItemCount - 1 do
-      V := GList[GRandomOrder[I]];
-  finally
-    GList.Free;
-    GList := nil;
+  for I := 0 to GItemCount - 1 do
+    if GList[GRandomOrder[I]] <> GIntegers[GRandomOrder[I]] then
+      raise Exception.Create('Random list read failed');
+end;
+
+type
+  TRangeWorker = class(TThread)
+  protected
+    FStart, FCount: Integer;
+  public
+    constructor Create(AStart, ACount: Integer);
   end;
-  V := V;
+  TWorkerClass = class of TRangeWorker;
+
+constructor TRangeWorker.Create(AStart, ACount: Integer);
+begin
+  inherited Create(True);
+  FStart := AStart;
+  FCount := ACount;
+end;
+
+procedure RunWorkers(Worker: TWorkerClass; Consumer: TWorkerClass = nil);
+var
+  Threads: array[0..THREAD_COUNT - 1] of TRangeWorker;
+  GroupSize, I, First, Limit: Integer;
+  WorkerType: TWorkerClass;
+begin
+  // Each group covers [0, GItemCount) once, even for fewer items than
+  // workers. Producer and consumer groups each process the whole input.
+  GroupSize := THREAD_COUNT;
+  if Assigned(Consumer) then
+    GroupSize := THREAD_COUNT div 2;
+
+  FillChar(Threads, SizeOf(Threads), 0);
+  try
+    for I := 0 to High(Threads) do
+    begin
+      First := (I mod GroupSize) * GItemCount div GroupSize;
+      Limit := (I mod GroupSize + 1) * GItemCount div GroupSize;
+      if I < GroupSize then
+        WorkerType := Worker
+      else
+        WorkerType := Consumer;
+      Threads[I] := WorkerType.Create(First, Limit - First);
+    end;
+    for I := 0 to High(Threads) do
+      Threads[I].Start;
+    for I := 0 to High(Threads) do
+    begin
+      Threads[I].WaitFor;
+      if Assigned(Threads[I].FatalException) then
+        raise Exception.CreateFmt('%s failed with %s',
+          [Threads[I].ClassName, Threads[I].FatalException.ClassName]);
+    end;
+  finally
+    // If a producer fails, consumers must stop waiting for missing items.
+    for I := 0 to High(Threads) do
+      if Assigned(Threads[I]) then
+        Threads[I].Terminate;
+    for I := 0 to High(Threads) do
+      Threads[I].Free;
+  end;
+end;
+
+procedure CheckCount(Actual, Expected: Integer);
+begin
+  if Actual <> Expected then
+    raise Exception.CreateFmt('Expected %d items, got %d', [Expected, Actual]);
 end;
 
 { Multi-threaded List add }
 
 type
-  TListAddThread = class(TThread)
-  private
-    FStart, FCount: Integer;
-  public
-    constructor Create(AStart, ACount: Integer);
+  TListAddThread = class(TRangeWorker)
     procedure Execute; override;
   end;
-
-constructor TListAddThread.Create(AStart, ACount: Integer);
-begin
-  inherited Create(True);
-  FStart := AStart;
-  FCount := ACount;
-  FreeOnTerminate := False;
-end;
 
 procedure TListAddThread.Execute;
 var I: Integer;
@@ -392,25 +420,13 @@ begin
 end;
 
 procedure ListMTAdd;
-var
-  Threads: array[0..THREAD_COUNT - 1] of TListAddThread;
-  PerThread, I: Integer;
 begin
-  GList := TIntList.Create(@CmpInt);
+  EmptyList;
   try
-    PerThread := GItemCount div THREAD_COUNT;
-    for I := 0 to THREAD_COUNT - 1 do
-      Threads[I] := TListAddThread.Create(I * PerThread, PerThread);
-    for I := 0 to THREAD_COUNT - 1 do
-      Threads[I].Start;
-    for I := 0 to THREAD_COUNT - 1 do
-    begin
-      Threads[I].WaitFor;
-      Threads[I].Free;
-    end;
+    RunWorkers(TListAddThread);
+    CheckCount(GList.Count, GItemCount);
   finally
-    GList.Free;
-    GList := nil;
+    FreeList;
   end;
 end;
 
@@ -422,17 +438,21 @@ end;
 var
   GDict: TStrIntDict;
 
+procedure EmptyDict;
+begin
+  GDict := TStrIntDict.Create;
+end;
+
+procedure FreeDict;
+begin
+  FreeAndNil(GDict);
+end;
+
 procedure DictAdd;
 var I: Integer;
 begin
-  GDict := TStrIntDict.Create;
-  try
-    for I := 0 to GItemCount - 1 do
-      GDict.Add(GStrings[I], I);
-  finally
-    GDict.Free;
-    GDict := nil;
-  end;
+  for I := 0 to GItemCount - 1 do
+    GDict.Add(GStrings[I], I);
 end;
 
 var
@@ -471,176 +491,113 @@ end;
 procedure DictAddOrSet;
 var I: Integer;
 begin
-  GDict := TStrIntDict.Create;
-  try
-    for I := 0 to GItemCount - 1 do
-      GDict.AddOrSetValue(GStrings[I], I);
-  finally
-    GDict.Free;
-    GDict := nil;
-  end;
+  for I := 0 to GItemCount - 1 do
+    GDict.AddOrSetValue(GStrings[I], I);
+end;
+
+procedure FilledDict;
+var I: Integer;
+begin
+  EmptyDict;
+  for I := 0 to GItemCount - 1 do
+    GDict.Add(GStrings[I], I);
 end;
 
 procedure DictTryGet;
-var I, V: Integer; B: Boolean;
+var I, V: Integer;
 begin
-  GDict := TStrIntDict.Create;
-  try
-    for I := 0 to GItemCount - 1 do
-      GDict.Add(GStrings[I], I);
-    for I := 0 to GItemCount - 1 do
-      B := GDict.TryGetValue(GStrings[I], V);
-  finally
-    GDict.Free;
-    GDict := nil;
-  end;
-  B := B;
+  for I := 0 to GItemCount - 1 do
+    if not GDict.TryGetValue(GStrings[I], V) then
+      raise Exception.Create('Expected a successful lookup');
 end;
 
 procedure DictRemove;
 var I: Integer;
 begin
-  GDict := TStrIntDict.Create;
-  try
-    for I := 0 to GItemCount - 1 do
-      GDict.Add(GStrings[I], I);
-    for I := 0 to GItemCount - 1 do
-      GDict.Remove(GStrings[I]);
-  finally
-    GDict.Free;
-    GDict := nil;
-  end;
+  for I := 0 to GItemCount - 1 do
+    GDict.Remove(GStrings[I]);
 end;
 
 procedure DictShortStringAdd;
 var I: Integer;
 begin
-  GDict := TStrIntDict.Create;
-  try
-    for I := 0 to GItemCount - 1 do
-      GDict.Add(GShortStrings[I], I);
-  finally
-    GDict.Free;
-    GDict := nil;
-  end;
+  for I := 0 to GItemCount - 1 do
+    GDict.Add(GShortStrings[I], I);
+end;
+
+procedure ShortDict;
+var I: Integer;
+begin
+  EmptyDict;
+  for I := 0 to GItemCount - 1 do
+    GDict.Add(GShortStrings[I], I);
 end;
 
 procedure DictShortStringRead;
-var I, V: Integer; B: Boolean;
+var I, V: Integer;
 begin
-  GDict := TStrIntDict.Create;
-  try
-    for I := 0 to GItemCount - 1 do
-      GDict.Add(GShortStrings[I], I);
-    for I := 0 to GItemCount - 1 do
-      B := GDict.TryGetValue(GShortStrings[I], V);
-  finally
-    GDict.Free;
-    GDict := nil;
-  end;
-  B := B;
+  for I := 0 to GItemCount - 1 do
+    if not GDict.TryGetValue(GShortStrings[I], V) then
+      raise Exception.Create('Expected a successful lookup');
 end;
 
 procedure DictLongStringAdd;
 var I: Integer;
 begin
-  GDict := TStrIntDict.Create;
-  try
-    for I := 0 to GItemCount - 1 do
-      GDict.Add(GLongStrings[I], I);
-  finally
-    GDict.Free;
-    GDict := nil;
-  end;
+  for I := 0 to GItemCount - 1 do
+    GDict.Add(GLongStrings[I], I);
+end;
+
+procedure LongDict;
+var I: Integer;
+begin
+  EmptyDict;
+  for I := 0 to GItemCount - 1 do
+    GDict.Add(GLongStrings[I], I);
 end;
 
 procedure DictLongStringRead;
-var I, V: Integer; B: Boolean;
+var I, V: Integer;
 begin
-  GDict := TStrIntDict.Create;
-  try
-    for I := 0 to GItemCount - 1 do
-      GDict.Add(GLongStrings[I], I);
-    for I := 0 to GItemCount - 1 do
-      B := GDict.TryGetValue(GLongStrings[I], V);
-  finally
-    GDict.Free;
-    GDict := nil;
-  end;
-  B := B;
+  for I := 0 to GItemCount - 1 do
+    if not GDict.TryGetValue(GLongStrings[I], V) then
+      raise Exception.Create('Expected a successful lookup');
 end;
 
 procedure DictReadSequential;
-var I, V: Integer; B: Boolean;
+var I: Integer;
 begin
-  GDict := TStrIntDict.Create;
-  try
-    for I := 0 to GItemCount - 1 do
-      GDict.Add(GStrings[I], I);
-    for I := 0 to GItemCount - 1 do
-      B := GDict.TryGetValue(GStrings[I], V);
-  finally
-    GDict.Free;
-    GDict := nil;
-  end;
-  B := B;
+  for I := 0 to GItemCount - 1 do
+    if GDict[GStrings[I]] <> I then
+      raise Exception.Create('Dictionary read failed');
 end;
 
 procedure DictReadRandom;
-var I, V: Integer; B: Boolean;
+var I: Integer;
 begin
-  GDict := TStrIntDict.Create;
-  try
-    for I := 0 to GItemCount - 1 do
-      GDict.Add(GStrings[I], I);
-    for I := 0 to GItemCount - 1 do
-      B := GDict.TryGetValue(GStrings[GRandomOrder[I]], V);
-  finally
-    GDict.Free;
-    GDict := nil;
-  end;
-  B := B;
+  for I := 0 to GItemCount - 1 do
+    if GDict[GStrings[GRandomOrder[I]]] <> GRandomOrder[I] then
+      raise Exception.Create('Dictionary read failed');
 end;
 
 procedure DictIterate;
 var
   Iter: TStrIntDict.TEnumerator;
-  I: Integer;
 begin
-  GDict := TStrIntDict.Create;
+  Iter := GDict.GetEnumerator;
   try
-    for I := 0 to GItemCount - 1 do
-      GDict.Add(GStrings[I], I);
-    Iter := GDict.GetEnumerator;
-    try
-      while Iter.MoveNext do ;
-    finally
-      Iter.Free;
-    end;
+    while Iter.MoveNext do ;
   finally
-    GDict.Free;
-    GDict := nil;
+    Iter.Free;
   end;
 end;
 
 { Multi-threaded Dictionary add }
 
 type
-  TDictAddThread = class(TThread)
-  private
-    FStart, FCount: Integer;
-  public
-    constructor Create(AStart, ACount: Integer);
+  TDictAddThread = class(TRangeWorker)
     procedure Execute; override;
   end;
-
-constructor TDictAddThread.Create(AStart, ACount: Integer);
-begin
-  inherited Create(True);
-  FStart := AStart;
-  FCount := ACount;
-  FreeOnTerminate := False;
-end;
 
 procedure TDictAddThread.Execute;
 var I: Integer;
@@ -650,80 +607,43 @@ begin
 end;
 
 procedure DictMTAdd;
-var
-  Threads: array[0..THREAD_COUNT - 1] of TDictAddThread;
-  PerThread, I: Integer;
 begin
-  GDict := TStrIntDict.Create;
+  EmptyDict;
   try
-    PerThread := GItemCount div THREAD_COUNT;
-    for I := 0 to THREAD_COUNT - 1 do
-      Threads[I] := TDictAddThread.Create(I * PerThread, PerThread);
-    for I := 0 to THREAD_COUNT - 1 do
-      Threads[I].Start;
-    for I := 0 to THREAD_COUNT - 1 do
-    begin
-      Threads[I].WaitFor;
-      Threads[I].Free;
-    end;
+    RunWorkers(TDictAddThread);
+    CheckCount(GDict.Count, GItemCount);
   finally
-    GDict.Free;
-    GDict := nil;
+    FreeDict;
   end;
 end;
 
 { Multi-threaded Dictionary mixed read+write }
 
 type
-  TDictMixedThread = class(TThread)
-  private
-    FStart, FCount: Integer;
-  public
-    constructor Create(AStart, ACount: Integer);
+  TDictMixedThread = class(TRangeWorker)
     procedure Execute; override;
   end;
 
-constructor TDictMixedThread.Create(AStart, ACount: Integer);
-begin
-  inherited Create(True);
-  FStart := AStart;
-  FCount := ACount;
-  FreeOnTerminate := False;
-end;
-
 procedure TDictMixedThread.Execute;
-var I, V: Integer; B: Boolean;
+var I, V: Integer;
 begin
   for I := FStart to FStart + FCount - 1 do
   begin
     if I mod 2 = 0 then
       GDict.Add(GStrings[I], I)
-    else
-      B := GDict.TryGetValue(GStrings[I], V);
+    else if GDict.TryGetValue(GStrings[I], V) then
+      raise Exception.Create('Expected a missing dictionary key');
   end;
-  B := B;
 end;
 
 procedure DictMTMixed;
-var
-  Threads: array[0..THREAD_COUNT - 1] of TDictMixedThread;
-  PerThread, I: Integer;
 begin
-  GDict := TStrIntDict.Create;
+  EmptyDict;
   try
-    PerThread := GItemCount div THREAD_COUNT;
-    for I := 0 to THREAD_COUNT - 1 do
-      Threads[I] := TDictMixedThread.Create(I * PerThread, PerThread);
-    for I := 0 to THREAD_COUNT - 1 do
-      Threads[I].Start;
-    for I := 0 to THREAD_COUNT - 1 do
-    begin
-      Threads[I].WaitFor;
-      Threads[I].Free;
-    end;
+    RunWorkers(TDictMixedThread);
+    CheckCount(GDict.Count, (GItemCount + 1) div 2);
   finally
-    GDict.Free;
-    GDict := nil;
+    FreeDict;
   end;
 end;
 
@@ -734,28 +654,26 @@ end;
 var
   GSet: TIntSet;
 
+procedure EmptySet;
+begin
+  GSet := TIntSet.Create;
+end;
+
+procedure FreeSet;
+begin
+  FreeAndNil(GSet);
+end;
+
 procedure SetAdd;
 var I: Integer;
 begin
-  GSet := TIntSet.Create;
-  try
-    for I := 0 to GItemCount - 1 do
-      GSet.Add(GIntegers[I]);
-  finally
-    GSet.Free;
-    GSet := nil;
-  end;
+  for I := 0 to GItemCount - 1 do
+    GSet.Add(GIntegers[I]);
 end;
 
 procedure SetAddRange;
 begin
-  GSet := TIntSet.Create;
-  try
-    GSet.AddRange(GBulkIntegers);
-  finally
-    GSet.Free;
-    GSet := nil;
-  end;
+  GSet.AddRange(GBulkIntegers);
 end;
 
 var
@@ -790,153 +708,114 @@ begin
   GSet := nil;
 end;
 
-procedure SetContains;
-var I: Integer; B: Boolean;
+procedure FilledSet;
+var I: Integer;
 begin
-  GSet := TIntSet.Create;
-  try
-    for I := 0 to GItemCount - 1 do
-      GSet.Add(GIntegers[I]);
-    for I := 0 to GItemCount - 1 do
-      B := GSet.Contains(GIntegers[I]);
-  finally
-    GSet.Free;
-    GSet := nil;
-  end;
-  B := B;
+  EmptySet;
+  for I := 0 to GItemCount - 1 do
+    GSet.Add(GIntegers[I]);
+end;
+
+procedure SetContains;
+var I: Integer;
+begin
+  for I := 0 to GItemCount - 1 do
+    if not GSet.Contains(GIntegers[I]) then
+      raise Exception.Create('Expected a successful lookup');
 end;
 
 procedure SetRemove;
 var I: Integer;
 begin
-  GSet := TIntSet.Create;
-  try
-    for I := 0 to GItemCount - 1 do
-      GSet.Add(GIntegers[I]);
-    for I := 0 to GItemCount - 1 do
-      GSet.Remove(GIntegers[I]);
-  finally
-    GSet.Free;
-    GSet := nil;
-  end;
+  for I := 0 to GItemCount - 1 do
+    GSet.Remove(GIntegers[I]);
 end;
 
 procedure SetIterate;
 var
   Iter: specialize TThreadSafeHashSet<Integer>.TEnumerator;
-  I: Integer;
 begin
-  GSet := TIntSet.Create;
+  Iter := GSet.GetEnumerator;
   try
-    for I := 0 to GItemCount - 1 do
-      GSet.Add(GIntegers[I]);
-    Iter := GSet.GetEnumerator;
-    try
-      while Iter.MoveNext do ;
-    finally
-      Iter.Free;
-    end;
+    while Iter.MoveNext do ;
   finally
-    GSet.Free;
-    GSet := nil;
+    Iter.Free;
   end;
 end;
 
 procedure SetReadRandom;
-var I: Integer; B: Boolean;
+var I: Integer;
 begin
-  GSet := TIntSet.Create;
-  try
-    for I := 0 to GItemCount - 1 do
-      GSet.Add(I);
-    for I := 0 to GItemCount - 1 do
-      B := GSet.Contains(GRandomOrder[I]);
-  finally
-    GSet.Free;
-    GSet := nil;
-  end;
-  B := B;
+  for I := 0 to GItemCount - 1 do
+    if not GSet.Contains(GRandomOrder[I]) then
+      raise Exception.Create('Expected a successful lookup');
 end;
 
 var
   GStrSet: TThreadSafeHashSetString;
 
+procedure EmptyStrSet;
+begin
+  GStrSet := TThreadSafeHashSetString.Create;
+end;
+
+procedure FreeStrSet;
+begin
+  FreeAndNil(GStrSet);
+end;
+
 procedure SetShortStringAdd;
 var I: Integer;
 begin
-  GStrSet := TThreadSafeHashSetString.Create;
-  try
-    for I := 0 to GItemCount - 1 do
-      GStrSet.Add(GShortStrings[I]);
-  finally
-    GStrSet.Free;
-    GStrSet := nil;
-  end;
+  for I := 0 to GItemCount - 1 do
+    GStrSet.Add(GShortStrings[I]);
+end;
+
+procedure ShortStrSet;
+var I: Integer;
+begin
+  EmptyStrSet;
+  for I := 0 to GItemCount - 1 do
+    GStrSet.Add(GShortStrings[I]);
 end;
 
 procedure SetShortStringContains;
-var I: Integer; B: Boolean;
+var I: Integer;
 begin
-  GStrSet := TThreadSafeHashSetString.Create;
-  try
-    for I := 0 to GItemCount - 1 do
-      GStrSet.Add(GShortStrings[I]);
-    for I := 0 to GItemCount - 1 do
-      B := GStrSet.Contains(GShortStrings[I]);
-  finally
-    GStrSet.Free;
-    GStrSet := nil;
-  end;
-  B := B;
+  for I := 0 to GItemCount - 1 do
+    if not GStrSet.Contains(GShortStrings[I]) then
+      raise Exception.Create('Expected a successful lookup');
 end;
 
 procedure SetLongStringAdd;
 var I: Integer;
 begin
-  GStrSet := TThreadSafeHashSetString.Create;
-  try
-    for I := 0 to GItemCount - 1 do
-      GStrSet.Add(GLongStrings[I]);
-  finally
-    GStrSet.Free;
-    GStrSet := nil;
-  end;
+  for I := 0 to GItemCount - 1 do
+    GStrSet.Add(GLongStrings[I]);
+end;
+
+procedure LongStrSet;
+var I: Integer;
+begin
+  EmptyStrSet;
+  for I := 0 to GItemCount - 1 do
+    GStrSet.Add(GLongStrings[I]);
 end;
 
 procedure SetLongStringContains;
-var I: Integer; B: Boolean;
+var I: Integer;
 begin
-  GStrSet := TThreadSafeHashSetString.Create;
-  try
-    for I := 0 to GItemCount - 1 do
-      GStrSet.Add(GLongStrings[I]);
-    for I := 0 to GItemCount - 1 do
-      B := GStrSet.Contains(GLongStrings[I]);
-  finally
-    GStrSet.Free;
-    GStrSet := nil;
-  end;
-  B := B;
+  for I := 0 to GItemCount - 1 do
+    if not GStrSet.Contains(GLongStrings[I]) then
+      raise Exception.Create('Expected a successful lookup');
 end;
 
 { Multi-threaded HashSet add }
 
 type
-  TSetAddThread = class(TThread)
-  private
-    FStart, FCount: Integer;
-  public
-    constructor Create(AStart, ACount: Integer);
+  TSetAddThread = class(TRangeWorker)
     procedure Execute; override;
   end;
-
-constructor TSetAddThread.Create(AStart, ACount: Integer);
-begin
-  inherited Create(True);
-  FStart := AStart;
-  FCount := ACount;
-  FreeOnTerminate := False;
-end;
 
 procedure TSetAddThread.Execute;
 var I: Integer;
@@ -946,80 +825,43 @@ begin
 end;
 
 procedure SetMTAdd;
-var
-  Threads: array[0..THREAD_COUNT - 1] of TSetAddThread;
-  PerThread, I: Integer;
 begin
-  GSet := TIntSet.Create;
+  EmptySet;
   try
-    PerThread := GItemCount div THREAD_COUNT;
-    for I := 0 to THREAD_COUNT - 1 do
-      Threads[I] := TSetAddThread.Create(I * PerThread, PerThread);
-    for I := 0 to THREAD_COUNT - 1 do
-      Threads[I].Start;
-    for I := 0 to THREAD_COUNT - 1 do
-    begin
-      Threads[I].WaitFor;
-      Threads[I].Free;
-    end;
+    RunWorkers(TSetAddThread);
+    CheckCount(GSet.Count, GItemCount);
   finally
-    GSet.Free;
-    GSet := nil;
+    FreeSet;
   end;
 end;
 
 { Multi-threaded HashSet mixed read+write }
 
 type
-  TSetMixedThread = class(TThread)
-  private
-    FStart, FCount: Integer;
-  public
-    constructor Create(AStart, ACount: Integer);
+  TSetMixedThread = class(TRangeWorker)
     procedure Execute; override;
   end;
 
-constructor TSetMixedThread.Create(AStart, ACount: Integer);
-begin
-  inherited Create(True);
-  FStart := AStart;
-  FCount := ACount;
-  FreeOnTerminate := False;
-end;
-
 procedure TSetMixedThread.Execute;
-var I: Integer; B: Boolean;
+var I: Integer;
 begin
   for I := FStart to FStart + FCount - 1 do
   begin
     if I mod 2 = 0 then
       GSet.Add(GIntegers[I])
-    else
-      B := GSet.Contains(GIntegers[I]);
+    else if GSet.Contains(GIntegers[I]) then
+      raise Exception.Create('Expected a missing set member');
   end;
-  B := B;
 end;
 
 procedure SetMTMixed;
-var
-  Threads: array[0..THREAD_COUNT - 1] of TSetMixedThread;
-  PerThread, I: Integer;
 begin
-  GSet := TIntSet.Create;
+  EmptySet;
   try
-    PerThread := GItemCount div THREAD_COUNT;
-    for I := 0 to THREAD_COUNT - 1 do
-      Threads[I] := TSetMixedThread.Create(I * PerThread, PerThread);
-    for I := 0 to THREAD_COUNT - 1 do
-      Threads[I].Start;
-    for I := 0 to THREAD_COUNT - 1 do
-    begin
-      Threads[I].WaitFor;
-      Threads[I].Free;
-    end;
+    RunWorkers(TSetMixedThread);
+    CheckCount(GSet.Count, (GItemCount + 1) div 2);
   finally
-    GSet.Free;
-    GSet := nil;
+    FreeSet;
   end;
 end;
 
@@ -1030,103 +872,72 @@ end;
 var
   GDeque: TIntDeque;
 
+procedure EmptyDeque;
+begin
+  GDeque := TIntDeque.Create;
+end;
+
+procedure FreeDeque;
+begin
+  FreeAndNil(GDeque);
+end;
+
 procedure DequePushBack;
 var I: Integer;
 begin
-  GDeque := TIntDeque.Create;
-  try
-    for I := 0 to GItemCount - 1 do
-      GDeque.PushBack(GIntegers[I]);
-  finally
-    GDeque.Free;
-    GDeque := nil;
-  end;
+  for I := 0 to GItemCount - 1 do
+    GDeque.PushBack(GIntegers[I]);
 end;
 
 procedure DequePushFront;
 var I: Integer;
 begin
-  GDeque := TIntDeque.Create;
-  try
-    for I := 0 to GItemCount - 1 do
-      GDeque.PushFront(GIntegers[I]);
-  finally
-    GDeque.Free;
-    GDeque := nil;
-  end;
+  for I := 0 to GItemCount - 1 do
+    GDeque.PushFront(GIntegers[I]);
+end;
+
+procedure FilledDeque;
+var I: Integer;
+begin
+  EmptyDeque;
+  for I := 0 to GItemCount - 1 do
+    GDeque.PushBack(GIntegers[I]);
 end;
 
 procedure DequePopBack;
-var I, V: Integer;
+var I: Integer;
 begin
-  GDeque := TIntDeque.Create;
-  try
-    for I := 0 to GItemCount - 1 do
-      GDeque.PushBack(GIntegers[I]);
-    for I := 0 to GItemCount - 1 do
-      V := GDeque.PopBack;
-  finally
-    GDeque.Free;
-    GDeque := nil;
-  end;
-  V := V;
+  for I := 0 to GItemCount - 1 do
+    if GDeque.PopBack <> GIntegers[GItemCount - I - 1] then
+      raise Exception.Create('Unexpected value popped from deque');
 end;
 
 procedure DequePopFront;
-var I, V: Integer;
+var I: Integer;
 begin
-  GDeque := TIntDeque.Create;
-  try
-    for I := 0 to GItemCount - 1 do
-      GDeque.PushBack(GIntegers[I]);
-    for I := 0 to GItemCount - 1 do
-      V := GDeque.PopFront;
-  finally
-    GDeque.Free;
-    GDeque := nil;
-  end;
-  V := V;
+  for I := 0 to GItemCount - 1 do
+    if GDeque.PopFront <> GIntegers[I] then
+      raise Exception.Create('Unexpected value popped from deque');
 end;
 
 procedure DequeIterate;
 var
   Iter: TIntDeque.TEnumerator;
-  I: Integer;
 begin
-  GDeque := TIntDeque.Create;
+  Iter := GDeque.GetEnumerator;
   try
-    for I := 0 to GItemCount - 1 do
-      GDeque.PushBack(GIntegers[I]);
-    Iter := GDeque.GetEnumerator;
-    try
-      while Iter.MoveNext do ;
-    finally
-      Iter.Free;
-    end;
+    while Iter.MoveNext do ;
   finally
-    GDeque.Free;
-    GDeque := nil;
+    Iter.Free;
   end;
 end;
 
 { Multi-threaded Deque push/pop }
 
 type
-  TDequePushThread = class(TThread)
-  private
-    FStart, FCount: Integer;
-  public
-    constructor Create(AStart, ACount: Integer);
+  TDequePushThread = class(TRangeWorker)
     procedure Execute; override;
   end;
-
-constructor TDequePushThread.Create(AStart, ACount: Integer);
-begin
-  inherited Create(True);
-  FStart := AStart;
-  FCount := ACount;
-  FreeOnTerminate := False;
-end;
 
 procedure TDequePushThread.Execute;
 var I: Integer;
@@ -1136,54 +947,26 @@ begin
 end;
 
 procedure DequeMTPush;
-var
-  Threads: array[0..THREAD_COUNT - 1] of TDequePushThread;
-  PerThread, I: Integer;
 begin
-  GDeque := TIntDeque.Create;
+  EmptyDeque;
   try
-    PerThread := GItemCount div THREAD_COUNT;
-    for I := 0 to THREAD_COUNT - 1 do
-      Threads[I] := TDequePushThread.Create(I * PerThread, PerThread);
-    for I := 0 to THREAD_COUNT - 1 do
-      Threads[I].Start;
-    for I := 0 to THREAD_COUNT - 1 do
-    begin
-      Threads[I].WaitFor;
-      Threads[I].Free;
-    end;
+    RunWorkers(TDequePushThread);
+    CheckCount(GDeque.Count, GItemCount);
   finally
-    GDeque.Free;
-    GDeque := nil;
+    FreeDeque;
   end;
 end;
 
 { Multi-threaded Deque mixed producer/consumer }
 
 type
-  TDequeProducerThread = class(TThread)
-  private
-    FStart, FCount: Integer;
-  public
-    constructor Create(AStart, ACount: Integer);
+  TDequeProducerThread = class(TRangeWorker)
     procedure Execute; override;
   end;
 
-  TDequeConsumerThread = class(TThread)
-  private
-    FCount: Integer;
-  public
-    constructor Create(ACount: Integer);
+  TDequeConsumerThread = class(TRangeWorker)
     procedure Execute; override;
   end;
-
-constructor TDequeProducerThread.Create(AStart, ACount: Integer);
-begin
-  inherited Create(True);
-  FStart := AStart;
-  FCount := ACount;
-  FreeOnTerminate := False;
-end;
 
 procedure TDequeProducerThread.Execute;
 var I: Integer;
@@ -1192,47 +975,28 @@ begin
     GDeque.PushBack(GIntegers[I]);
 end;
 
-constructor TDequeConsumerThread.Create(ACount: Integer);
-begin
-  inherited Create(True);
-  FCount := ACount;
-  FreeOnTerminate := False;
-end;
-
 procedure TDequeConsumerThread.Execute;
 var I, V: Integer;
 begin
   for I := 0 to FCount - 1 do
   begin
     while not GDeque.TryPopFront(V) do
+    begin
+      if Terminated then
+        Exit;
       Sleep(0);
+    end;
   end;
 end;
 
 procedure DequeMTProducerConsumer;
-var
-  Producers: array[0..THREAD_COUNT div 2 - 1] of TDequeProducerThread;
-  Consumers: array[0..THREAD_COUNT div 2 - 1] of TDequeConsumerThread;
-  HalfThreads, PerProducer, PerConsumer, I: Integer;
 begin
-  HalfThreads := THREAD_COUNT div 2;
-  PerProducer  := GItemCount div HalfThreads;
-  PerConsumer  := GItemCount div HalfThreads;
-
-  GDeque := TIntDeque.Create;
+  EmptyDeque;
   try
-    for I := 0 to HalfThreads - 1 do
-      Producers[I] := TDequeProducerThread.Create(I * PerProducer, PerProducer);
-    for I := 0 to HalfThreads - 1 do
-      Consumers[I] := TDequeConsumerThread.Create(PerConsumer);
-
-    for I := 0 to HalfThreads - 1 do Producers[I].Start;
-    for I := 0 to HalfThreads - 1 do Consumers[I].Start;
-    for I := 0 to HalfThreads - 1 do begin Producers[I].WaitFor; Producers[I].Free; end;
-    for I := 0 to HalfThreads - 1 do begin Consumers[I].WaitFor; Consumers[I].Free; end;
+    RunWorkers(TDequeProducerThread, TDequeConsumerThread);
+    CheckCount(GDeque.Count, 0);
   finally
-    GDeque.Free;
-    GDeque := nil;
+    FreeDeque;
   end;
 end;
 
@@ -1253,69 +1017,109 @@ begin
 
   { ---- List ---- }
   Separator('TThreadSafeList<Integer>  —  single-threaded');
-  RunScenario(@ListAdd,            Avg, Best); PrintResult('List', 'Add',             GItemCount,     Avg, Best);
-  RunScenario(@ListContains,       Avg, Best); PrintResult('List', 'Contains (1%)',   GContainsCount, Avg, Best);
-  RunScenario(@ListReadSequential, Avg, Best); PrintResult('List', 'Read sequential', GItemCount,     Avg, Best);
-  RunScenario(@ListReadRandom,     Avg, Best); PrintResult('List', 'Read random',     GItemCount,     Avg, Best);
-  RunScenario(@ListSort,           Avg, Best); PrintResult('List', 'Sort',            GItemCount,     Avg, Best);
-  RunScenario(@ListIterate,        Avg, Best); PrintResult('List', 'Iterate',         GItemCount,     Avg, Best);
-  RunScenario(@ListDelete,         Avg, Best); PrintResult('List', 'Delete (all)',    GItemCount,     Avg, Best);
+  RunScenario(@ListAdd, Avg, Best, @EmptyList, @FreeList);
+  PrintResult('List', 'Add',             GItemCount,     Avg, Best);
+  RunScenario(@ListContains, Avg, Best, @FilledList, @FreeList);
+  PrintResult('List', 'Contains (1%)',   GContainsCount, Avg, Best);
+  RunScenario(@ListReadSequential, Avg, Best, @FilledList, @FreeList);
+  PrintResult('List', 'Read sequential', GItemCount,     Avg, Best);
+  RunScenario(@ListReadRandom, Avg, Best, @FilledList, @FreeList);
+  PrintResult('List', 'Read random',     GItemCount,     Avg, Best);
+  RunScenario(@ListSort, Avg, Best, @FilledList, @FreeList);
+  PrintResult('List', 'Sort',            GItemCount,     Avg, Best);
+  RunScenario(@ListIterate, Avg, Best, @FilledList, @FreeList);
+  PrintResult('List', 'Iterate',         GItemCount,     Avg, Best);
+  RunScenario(@ListDelete, Avg, Best, @FilledList, @FreeList);
+  PrintResult('List', 'Delete (all)',    GItemCount,     Avg, Best);
 
   Separator('TThreadSafeList  —  MT ' + T + ' items / ' + IntToStr(THREAD_COUNT) + ' threads');
-  RunScenario(@ListMTAdd, Avg, Best); PrintResult('List', 'MT Add', GItemCount, Avg, Best);
+  RunScenario(@ListMTAdd, Avg, Best);
+  PrintResult('List', 'MT Add', GItemCount, Avg, Best);
 
   { ---- Dictionary ---- }
   Separator('TThreadSafeDictionary  —  single-threaded');
-  RunScenario(@DictAdd,            Avg, Best); PrintResult('Dictionary', 'Add (~10 char keys)',  GItemCount, Avg, Best);
+  RunScenario(@DictAdd, Avg, Best, @EmptyDict, @FreeDict);
+  PrintResult('Dictionary', 'Add (~10 char keys)',  GItemCount, Avg, Best);
   RunScenario(@DictAddRange, Avg, Best, @SetupDictAddRange, @TeardownDictAddRange);
   PrintResult('Dictionary', 'AddRange (collection)', GItemCount, Avg, Best);
-  RunScenario(@DictAddOrSet,       Avg, Best); PrintResult('Dictionary', 'AddOrSetValue (new)',   GItemCount, Avg, Best);
-  RunScenario(@DictTryGet,         Avg, Best); PrintResult('Dictionary', 'TryGetValue',          GItemCount, Avg, Best);
-  RunScenario(@DictReadSequential, Avg, Best); PrintResult('Dictionary', 'Read sequential',      GItemCount, Avg, Best);
-  RunScenario(@DictReadRandom,     Avg, Best); PrintResult('Dictionary', 'Read random',          GItemCount, Avg, Best);
-  RunScenario(@DictShortStringAdd, Avg, Best); PrintResult('Dictionary', 'Add (8 char keys)',    GItemCount, Avg, Best);
-  RunScenario(@DictShortStringRead,Avg, Best); PrintResult('Dictionary', 'Read (8 char keys)',   GItemCount, Avg, Best);
-  RunScenario(@DictLongStringAdd,  Avg, Best); PrintResult('Dictionary', 'Add (200 char keys)',  GItemCount, Avg, Best);
-  RunScenario(@DictLongStringRead, Avg, Best); PrintResult('Dictionary', 'Read (200 char keys)', GItemCount, Avg, Best);
-  RunScenario(@DictIterate,        Avg, Best); PrintResult('Dictionary', 'Iterate',              GItemCount, Avg, Best);
-  RunScenario(@DictRemove,         Avg, Best); PrintResult('Dictionary', 'Remove',               GItemCount, Avg, Best);
+  RunScenario(@DictAddOrSet, Avg, Best, @EmptyDict, @FreeDict);
+  PrintResult('Dictionary', 'AddOrSetValue (new)',   GItemCount, Avg, Best);
+  RunScenario(@DictTryGet, Avg, Best, @FilledDict, @FreeDict);
+  PrintResult('Dictionary', 'TryGetValue',          GItemCount, Avg, Best);
+  RunScenario(@DictReadSequential, Avg, Best, @FilledDict, @FreeDict);
+  PrintResult('Dictionary', 'Read sequential',      GItemCount, Avg, Best);
+  RunScenario(@DictReadRandom, Avg, Best, @FilledDict, @FreeDict);
+  PrintResult('Dictionary', 'Read random',          GItemCount, Avg, Best);
+  RunScenario(@DictShortStringAdd, Avg, Best, @EmptyDict, @FreeDict);
+  PrintResult('Dictionary', 'Add (8 char keys)',    GItemCount, Avg, Best);
+  RunScenario(@DictShortStringRead, Avg, Best, @ShortDict, @FreeDict);
+  PrintResult('Dictionary', 'Read (8 char keys)',   GItemCount, Avg, Best);
+  RunScenario(@DictLongStringAdd, Avg, Best, @EmptyDict, @FreeDict);
+  PrintResult('Dictionary', 'Add (200 char keys)',  GItemCount, Avg, Best);
+  RunScenario(@DictLongStringRead, Avg, Best, @LongDict, @FreeDict);
+  PrintResult('Dictionary', 'Read (200 char keys)', GItemCount, Avg, Best);
+  RunScenario(@DictIterate, Avg, Best, @FilledDict, @FreeDict);
+  PrintResult('Dictionary', 'Iterate',              GItemCount, Avg, Best);
+  RunScenario(@DictRemove, Avg, Best, @FilledDict, @FreeDict);
+  PrintResult('Dictionary', 'Remove',               GItemCount, Avg, Best);
 
   Separator('TThreadSafeDictionary  —  MT ' + T + ' items / ' + IntToStr(THREAD_COUNT) + ' threads');
-  RunScenario(@DictMTAdd,   Avg, Best); PrintResult('Dictionary', 'MT Add',        GItemCount, Avg, Best);
-  RunScenario(@DictMTMixed, Avg, Best); PrintResult('Dictionary', 'MT Add+TryGet', GItemCount, Avg, Best);
+  RunScenario(@DictMTAdd,   Avg, Best);
+  PrintResult('Dictionary', 'MT Add',        GItemCount, Avg, Best);
+  RunScenario(@DictMTMixed, Avg, Best);
+  PrintResult('Dictionary', 'MT Add+TryGet', GItemCount, Avg, Best);
 
   { ---- HashSet ---- }
   Separator('TThreadSafeHashSet<Integer>  —  single-threaded');
-  RunScenario(@SetAdd,             Avg, Best); PrintResult('HashSet', 'Add (int)',           GItemCount, Avg, Best);
-  RunScenario(@SetAddRange,        Avg, Best); PrintResult('HashSet', 'AddRange (array)',    GItemCount, Avg, Best);
+  RunScenario(@SetAdd, Avg, Best, @EmptySet, @FreeSet);
+  PrintResult('HashSet', 'Add (int)',           GItemCount, Avg, Best);
+  RunScenario(@SetAddRange, Avg, Best, @EmptySet, @FreeSet);
+  PrintResult('HashSet', 'AddRange (array)',    GItemCount, Avg, Best);
   RunScenario(@SetIntersectHalf, Avg, Best, @SetupSetIntersect, @TeardownSetIntersect);
   PrintResult('HashSet', 'Intersect (50%)', GItemCount, Avg, Best);
-  RunScenario(@SetContains,        Avg, Best); PrintResult('HashSet', 'Contains (int)',       GItemCount, Avg, Best);
-  RunScenario(@SetReadRandom,      Avg, Best); PrintResult('HashSet', 'Contains random',      GItemCount, Avg, Best);
-  RunScenario(@SetIterate,         Avg, Best); PrintResult('HashSet', 'Iterate',              GItemCount, Avg, Best);
-  RunScenario(@SetRemove,          Avg, Best); PrintResult('HashSet', 'Remove',               GItemCount, Avg, Best);
+  RunScenario(@SetContains, Avg, Best, @FilledSet, @FreeSet);
+  PrintResult('HashSet', 'Contains (int)',       GItemCount, Avg, Best);
+  RunScenario(@SetReadRandom, Avg, Best, @FilledSet, @FreeSet);
+  PrintResult('HashSet', 'Contains random',      GItemCount, Avg, Best);
+  RunScenario(@SetIterate, Avg, Best, @FilledSet, @FreeSet);
+  PrintResult('HashSet', 'Iterate',              GItemCount, Avg, Best);
+  RunScenario(@SetRemove, Avg, Best, @FilledSet, @FreeSet);
+  PrintResult('HashSet', 'Remove',               GItemCount, Avg, Best);
 
   Separator('TThreadSafeHashSet<string>  —  single-threaded');
-  RunScenario(@SetShortStringAdd,      Avg, Best); PrintResult('HashSet', 'Add (8 char)',        GItemCount, Avg, Best);
-  RunScenario(@SetShortStringContains, Avg, Best); PrintResult('HashSet', 'Contains (8 char)',   GItemCount, Avg, Best);
-  RunScenario(@SetLongStringAdd,       Avg, Best); PrintResult('HashSet', 'Add (200 char)',       GItemCount, Avg, Best);
-  RunScenario(@SetLongStringContains,  Avg, Best); PrintResult('HashSet', 'Contains (200 char)',  GItemCount, Avg, Best);
+  RunScenario(@SetShortStringAdd, Avg, Best, @EmptyStrSet, @FreeStrSet);
+  PrintResult('HashSet', 'Add (8 char)',        GItemCount, Avg, Best);
+  RunScenario(@SetShortStringContains, Avg, Best, @ShortStrSet, @FreeStrSet);
+  PrintResult('HashSet', 'Contains (8 char)',   GItemCount, Avg, Best);
+  RunScenario(@SetLongStringAdd, Avg, Best, @EmptyStrSet, @FreeStrSet);
+  PrintResult('HashSet', 'Add (200 char)',       GItemCount, Avg, Best);
+  RunScenario(@SetLongStringContains, Avg, Best, @LongStrSet, @FreeStrSet);
+  PrintResult('HashSet', 'Contains (200 char)',  GItemCount, Avg, Best);
 
   Separator('TThreadSafeHashSet  —  MT ' + T + ' items / ' + IntToStr(THREAD_COUNT) + ' threads');
-  RunScenario(@SetMTAdd,   Avg, Best); PrintResult('HashSet', 'MT Add',          GItemCount, Avg, Best);
-  RunScenario(@SetMTMixed, Avg, Best); PrintResult('HashSet', 'MT Add+Contains', GItemCount, Avg, Best);
+  RunScenario(@SetMTAdd,   Avg, Best);
+  PrintResult('HashSet', 'MT Add',          GItemCount, Avg, Best);
+  RunScenario(@SetMTMixed, Avg, Best);
+  PrintResult('HashSet', 'MT Add+Contains', GItemCount, Avg, Best);
 
   { ---- Deque ---- }
   Separator('TThreadSafeDeque<Integer>  —  single-threaded');
-  RunScenario(@DequePushBack,  Avg, Best); PrintResult('Deque', 'PushBack',  GItemCount, Avg, Best);
-  RunScenario(@DequePushFront, Avg, Best); PrintResult('Deque', 'PushFront', GItemCount, Avg, Best);
-  RunScenario(@DequePopFront,  Avg, Best); PrintResult('Deque', 'PopFront',  GItemCount, Avg, Best);
-  RunScenario(@DequePopBack,   Avg, Best); PrintResult('Deque', 'PopBack',   GItemCount, Avg, Best);
-  RunScenario(@DequeIterate,   Avg, Best); PrintResult('Deque', 'Iterate',   GItemCount, Avg, Best);
+  RunScenario(@DequePushBack, Avg, Best, @EmptyDeque, @FreeDeque);
+  PrintResult('Deque', 'PushBack',  GItemCount, Avg, Best);
+  RunScenario(@DequePushFront, Avg, Best, @EmptyDeque, @FreeDeque);
+  PrintResult('Deque', 'PushFront', GItemCount, Avg, Best);
+  RunScenario(@DequePopFront, Avg, Best, @FilledDeque, @FreeDeque);
+  PrintResult('Deque', 'PopFront',  GItemCount, Avg, Best);
+  RunScenario(@DequePopBack, Avg, Best, @FilledDeque, @FreeDeque);
+  PrintResult('Deque', 'PopBack',   GItemCount, Avg, Best);
+  RunScenario(@DequeIterate, Avg, Best, @FilledDeque, @FreeDeque);
+  PrintResult('Deque', 'Iterate',   GItemCount, Avg, Best);
 
   Separator('TThreadSafeDeque  —  MT ' + T + ' items / ' + IntToStr(THREAD_COUNT) + ' threads');
-  RunScenario(@DequeMTPush,             Avg, Best); PrintResult('Deque', 'MT PushBack',          GItemCount, Avg, Best);
-  RunScenario(@DequeMTProducerConsumer, Avg, Best); PrintResult('Deque', 'MT Producer/Consumer',  GItemCount, Avg, Best);
+  RunScenario(@DequeMTPush,             Avg, Best);
+  PrintResult('Deque', 'MT PushBack',          GItemCount, Avg, Best);
+  RunScenario(@DequeMTProducerConsumer, Avg, Best);
+  PrintResult('Deque', 'MT Producer/Consumer',  2 * GItemCount, Avg, Best);
 end;
 
 { ============================================================
@@ -1371,7 +1175,10 @@ begin
 
   AssignFile(GCsvFile, CsvFilename);
   Rewrite(GCsvFile);
-  WriteLn(GCsvFile, 'timestamp,collection,scenario,items,avg_us,best_us,ops_per_sec');
+  Write(GCsvFile, 'timestamp,collection,scenario,items,operations,avg_us,best_us,ops_per_sec');
+  for I := 1 to RUNS do
+    Write(GCsvFile, ',sample_', I, '_us');
+  WriteLn(GCsvFile);
 
   WriteLn('ThreadSafeCollections-FP Benchmark');
   WriteLn('====================================');
