@@ -38,18 +38,20 @@ def main() -> None:
     with tempfile.TemporaryDirectory(prefix="tsc-") as folder:
         work = Path(folder)
         old = export(work, "v0.8.10", "src")
-        stable = export(work, "v0.9.0", "src")
-        candidate = export(work, "HEAD", "src", "package/lazarus")
+        baseline = export(work, "v0.9.0", "src")
+        candidate = export(work, "v1.0.0-rc.1", "src")
+        current = export(work, "HEAD", "src", "package/lazarus")
         migration = (ROOT / "tests/UpgradeHash.lpr").read_bytes()
         exercise(work, "legacy-hash", migration, old / "src", "-B", "-dLEGACY")
-        exercise(work, "explicit-length", migration, candidate / "src", "-B")
+        exercise(work, "explicit-length", migration, current / "src", "-B")
 
         # Read the caller from the tag so a local edit cannot hide a break.
         client = git("show", "v0.9.0:tests/PublicApi.lpr")
-        exercise(work, "stable-source", client, stable / "src", "-B")
-        exercise(work, "upgrade-source", client, candidate / "src", "-B")
+        exercise(work, "baseline-source", client, baseline / "src", "-B")
+        exercise(work, "candidate-source", client, candidate / "src", "-B")
+        exercise(work, "upgrade-source", client, current / "src", "-B")
 
-        package = candidate / "package/lazarus"
+        package = current / "package/lazarus"
         lazbuild = shutil.which("lazbuild") or r"C:\lazarus\lazbuild.exe"
         subprocess.run([lazbuild, "--build-all", "ThreadSafeCollections.lpk"],
                        cwd=package, check=True, timeout=180)

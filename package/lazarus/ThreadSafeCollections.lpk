@@ -15,9 +15,9 @@
         <CustomOptions Value="-FcUTF8"/>
       </Other>
     </CompilerOptions>
-    <Description Value="# 🔒 ThreadSafeCollections-FP v1.0.0-rc.1
+    <Description Value="# 🔒 ThreadSafeCollections-FP v1.0.0
 
-A thread-safe generic collections library for Free Pascal, designed for learning and experimentation."/>
+Thread-safe generic lists, deques, dictionaries and hash sets for Free Pascal."/>
     <License Value="MIT License
 
 Copyright (c) 2025 ikelaiah
