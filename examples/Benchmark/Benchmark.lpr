@@ -156,7 +156,7 @@ var
   I: Integer;
 begin
   if AvgUs > 0 then
-    OpsPerSec := Round(Operations * 1000000.0 / AvgUs)
+    OpsPerSec := (Int64(Operations) * 1000000 + AvgUs div 2) div AvgUs
   else
     OpsPerSec := 0;
   WriteLn(Format('  %-14s  %-32s  %7d ops  avg %7d us  best %7d us  %12d ops/s',

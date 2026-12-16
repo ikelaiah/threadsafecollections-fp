@@ -90,7 +90,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--exe", type=Path, required=True, help="Compiled Benchmark executable")
     exe = parser.parse_args().exe.resolve(strict=True)
-    for size in (7, 1):  # Uneven split, then fewer items than workers.
+    for size in (7, 1, 1000):  # Uneven split, fewer items than workers, then high rates.
         check_run(exe, size, valid=True)
     for size in (0, -1, 1_000_001):
         check_run(exe, size, valid=False)
