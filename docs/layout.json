@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "release": "0.8.11",
+  "release": "0.9.0",
   "site_title": "ThreadSafeCollections-FP documentation",
   "description": "Practical ThreadSafeCollections-FP documentation for concurrent Free Pascal collections.",
   "required_pages": [
@@ -18,7 +18,9 @@
     "guides/thread-safety-and-iteration.md",
     "guides/hashing.md",
     "guides/recipes.md",
+    "guides/performance.md",
     "reference/api-overview.md",
+    "reference/api-freeze.md",
     "reference/config.md",
     "reference/contracts-and-limitations.md",
     "reference/feature-matrix.md",
@@ -35,6 +37,7 @@
     "history/RELEASE-NOTES-v0.8.9.md",
     "history/RELEASE-NOTES-v0.8.10.md",
     "history/RELEASE-NOTES-v0.8.11.md",
+    "history/RELEASE-NOTES-v0.9.0.md",
     "history/PR_v0.8.1.md",
     "history/PR_v0.8.5.md",
     "history/PR_v0.8.6.md",
@@ -43,6 +46,7 @@
     "history/PR_v0.8.9.md",
     "history/PR_v0.8.10.md",
     "history/PR_v0.8.11.md",
+    "history/PR_v0.9.0.md",
     "history/HashSet-Constructor-Evolution.md",
     "history/Debugging-Tale.md",
     "history/MAINTAINABILITY_IMPROVEMENTS.md"
@@ -70,6 +74,7 @@
         { "path": "guides/hashing.md", "title": "Hashing" },
         { "path": "guides/thread-safety-and-iteration.md", "title": "Thread-Safety & Iteration" },
         { "path": "guides/recipes.md", "title": "Recipes" },
+        { "path": "guides/performance.md", "title": "Performance" },
         { "path": "project/building.md", "title": "Building & Verification" }
       ]
     },
@@ -77,6 +82,7 @@
       "title": "Reference",
       "pages": [
         { "path": "reference/api-overview.md", "title": "API Overview" },
+        { "path": "reference/api-freeze.md", "title": "API Freeze" },
         { "path": "reference/config.md", "title": "Configuration" },
         { "path": "reference/contracts-and-limitations.md", "title": "Contracts & Limitations" },
         { "path": "reference/feature-matrix.md", "title": "Feature Matrix" }
@@ -96,6 +102,7 @@
     "history/RELEASE-NOTES-v0.8.9.md",
     "history/RELEASE-NOTES-v0.8.10.md",
     "history/RELEASE-NOTES-v0.8.11.md",
+    "history/RELEASE-NOTES-v0.9.0.md",
     "history/PR_v0.8.1.md",
     "history/PR_v0.8.5.md",
     "history/PR_v0.8.6.md",
@@ -104,6 +111,7 @@
     "history/PR_v0.8.9.md",
     "history/PR_v0.8.10.md",
     "history/PR_v0.8.11.md",
+    "history/PR_v0.9.0.md",
     "history/HashSet-Constructor-Evolution.md",
     "history/Debugging-Tale.md",
     "history/MAINTAINABILITY_IMPROVEMENTS.md"

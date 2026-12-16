@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="https://github.com/ikelaiah/threadsafecollections-fp/actions/workflows/ci.yml"><img alt="CI example builds" src="https://github.com/ikelaiah/threadsafecollections-fp/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="CHANGELOG.md"><img alt="Version 0.8.11" src="https://img.shields.io/badge/version-0.8.11-8B5CF6.svg"></a>
+  <a href="CHANGELOG.md"><img alt="Version 0.9.0" src="https://img.shields.io/badge/version-0.9.0-8B5CF6.svg"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-1E3A8A.svg"></a>
   <a href="#supported-and-verified-environments"><img alt="Free Pascal 3.2.2 verified" src="https://img.shields.io/badge/Free%20Pascal-3.2.2%20verified-3B82F6.svg"></a>
   <a href="#supported-and-verified-environments"><img alt="Example builds: Windows and Linux" src="https://img.shields.io/badge/example%20builds-Windows%20%7C%20Linux-F59E0B.svg"></a>
@@ -260,16 +260,20 @@ the last item between those two calls.
 
 ## Supported and verified environments
 
-| Environment | What is verified |
-|---|---|
-| Windows x86-64, FPC 3.2.2 | FPCUnit suite with HeapTrc, documented examples, and both all-example scripts |
-| Windows x86-64, Lazarus 4.8 | Command-line build of the Lazarus package and the package smoke consumer |
-| Windows CI (`windows-latest`), FPC bundled with Lazarus 4.0.0 | All tracked examples compile and the full FPCUnit suite, including the concurrency, deadlock, and stress suites, runs through the PowerShell test script |
-| Linux CI (`ubuntu-latest`) | All tracked examples compile with the distribution FPC package, the full FPCUnit suite runs, the Lazarus package builds with `lazbuild`, and the documentation checks pass |
-| macOS and other FPC targets | Out of scope for now; the maintained focus is Windows x86-64 and Linux |
+The [v0.9.0 source API freeze](docs/reference/api-freeze.md) covers all four
+native collections on **Free Pascal 3.2.2 for Windows and Linux x86-64**.
+CI runs on Windows Server 2025 with Lazarus 4.0 and Ubuntu 26.04.1 with
+Lazarus 4.4. The Windows 11 package build also runs with Lazarus 4.8.
+See the [support matrix](docs/reference/contracts-and-limitations.md#supported-and-verified-environments)
+for the exact scope. Lazarus is optional for direct compiler builds.
 
-The source is written for FPC's `objfpc` mode. A platform being supported by
-FPC does not by itself mean this repository has tested that platform.
+The [performance guide](docs/guides/performance.md) reports 42 workloads at
+three sizes. Reproduce the measurements or compare a change with the
+checked-in Windows baseline using Python 3.10+, Git and FPC.
+
+```text
+python tools/benchmark.py build-temp/my-run --compare benchmarks/v0.9.0
+```
 
 ## Build, test, benchmark, and generated docs
 

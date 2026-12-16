@@ -1,0 +1,150 @@
+# Performance baseline
+
+This is the **v0.9.0 Windows x86-64 reference run**. It covers 42 workloads
+at three input sizes. Use the results to select a workload that resembles
+your application, then repeat it on the machine you care about.
+
+[Raw samples](../../benchmarks/v0.9.0/samples.csv) ·
+[Build and machine details](../../benchmarks/v0.9.0/environment.json) ·
+[Benchmark source](../../examples/Benchmark/Benchmark.lpr)
+
+## Reading the results
+
+For 100,000 integers, inserting an array into a hash set in one call took
+**3.72 ms**. Calling `Add` per item took **10.30 ms**. The array was ready
+before both timers started. If the input already exists as an array,
+`AddRange` is worth trying.
+
+```text
+HashSet · 100,000 integers · elapsed milliseconds
+AddRange   ███████                 3.72
+Add        █████████████████████  10.30
+```
+
+A list search illustrates why workload size matters. At 10,000 elements
+the benchmark makes 100 successful linear searches. At 100,000 it makes
+1,000 searches over a list ten times as long. The whole batch grew from
+3.15 ms to 331 ms. For frequent membership tests, also measure a hash set.
+
+**Expect variation.** The three launches for 100,000 random dictionary reads
+ranged from 31.7 to 115.9 ms. Their median was 38.3 ms. Repeat a suspicious
+result on an idle machine before drawing a conclusion.
+
+## Reproduce and compare
+
+Check out the [measured revision](https://github.com/ikelaiah/threadsafecollections-fp/commit/a23402333ebb570601018254a27d2c24d9643ed8)
+for the exact inputs, or run the following in the v0.9.0 checkout for
+a comparison. Use Python 3.10 or later, Git and FPC on PATH. Choose a
+new output directory for each run.
+
+```text
+python tools/benchmark.py build-temp/my-run --compare benchmarks/v0.9.0
+```
+
+The runner compiles a fresh executable, checks each CSV, saves
+`samples.csv` and `environment.json`, then compares all 126 rows.
+A positive percentage means the new run took longer. Check warnings
+about different hardware, compiler settings and workload source before
+comparing results. To verify the published data without timing anything,
+run `python tools/check_baseline.py`.
+
+| Setting | Reference value |
+|---|---|
+| Host | Windows 11 build 26300, Intel Core i7-11800H, 8 cores and 16 logical processors |
+| Compiler | Free Pascal 3.2.2, x86_64-win64, `-B -MObjFPC -Sh -O3 -XX -Fusrc` |
+| Input | 1,000, 10,000 and 100,000 items, shuffle seed 42 |
+| Scheduling | Default affinity, four workers for MT workloads |
+| Timer | Windows performance counter, elapsed microseconds |
+| Sampling | Three fresh launches per size, five samples per scenario per launch |
+
+## What the timer includes
+
+- **Single thread.** Input generation, initial collection construction,
+  preloading and teardown happen outside the timer. Reads include a
+  result check. Iteration advances the enumerator without processing
+  values. Dictionary iteration includes its snapshot.
+- **Multiple threads (MT).** Elapsed time includes collection construction,
+  worker startup, contention, joins, count checks and teardown. Mixed
+  workloads insert even positions and look up missing odd positions.
+  The producer/consumer case uses two of each and counts both successful
+  pushes and pops.
+- **Counting.** `items` is the input size. `operations` is the number of
+  logical items processed, including one per element for bulk calls and
+  sorting. List Contains uses at least one search or 1% of the input,
+  rounded down. Producer/consumer counts twice the input.
+- **Statistics.** Drop each launch's fastest and slowest sample and take
+  the integer mean of the other three. The tables report the median of
+  those three launch means. The CSV rate is operations per second for
+  that launch, rounded to the nearest integer. A zero duration and rate
+  indicate a measurement below timer resolution.
+
+Earlier CSVs used different timing boundaries and counts. Start a fresh
+comparison series with this version. CI checks accounting and sample
+arithmetic without imposing speed thresholds on shared runners.
+
+## All workloads
+
+Each cell is **elapsed microseconds for the entire batch**. Smaller values
+mean less time. Compare the same row and input size between runs.
+
+### List
+
+| Scenario | 1,000 | 10,000 | 100,000 |
+|---|---:|---:|---:|
+| Add | 50 | 420 | 4,298 |
+| Contains (1%) | 27 | 3,147 | 331,133 |
+| Read sequential | 39 | 390 | 3,932 |
+| Read random | 39 | 394 | 4,437 |
+| Sort | 128 | 1,673 | 20,296 |
+| Iterate | 4 | 34 | 370 |
+| Delete (all) | 40 | 401 | 4,191 |
+| MT Add | 1,610 | 1,693 | 26,986 |
+
+### Dictionary
+
+| Scenario | 1,000 | 10,000 | 100,000 |
+|---|---:|---:|---:|
+| Add (~10 char keys) | 134 | 1,266 | 18,257 |
+| AddRange (collection) | 128 | 1,650 | 31,283 |
+| AddOrSetValue (new) | 103 | 1,363 | 18,150 |
+| TryGetValue | 64 | 702 | 11,309 |
+| Read sequential | 63 | 685 | 10,880 |
+| Read random | 66 | 906 | 38,321 |
+| Add (8 char keys) | 107 | 1,146 | 18,685 |
+| Read (8 char keys) | 61 | 677 | 9,879 |
+| Add (200 char keys) | 160 | 1,758 | 25,370 |
+| Read (200 char keys) | 114 | 1,357 | 18,424 |
+| Iterate | 61 | 854 | 16,930 |
+| Remove | 952 | 9,228 | 100,215 |
+| MT Add | 1,607 | 5,345 | 58,797 |
+| MT Add+TryGet | 1,353 | 4,955 | 43,981 |
+
+### HashSet
+
+| Scenario | 1,000 | 10,000 | 100,000 |
+|---|---:|---:|---:|
+| Add (int) | 189 | 848 | 10,299 |
+| AddRange (array) | 17 | 167 | 3,724 |
+| Intersect (50%) | 37 | 378 | 6,910 |
+| Contains (int) | 44 | 443 | 5,252 |
+| Contains random | 44 | 445 | 7,651 |
+| Iterate | 10 | 71 | 1,420 |
+| Remove | 50 | 498 | 6,177 |
+| Add (8 char) | 105 | 1,162 | 17,548 |
+| Contains (8 char) | 55 | 615 | 9,198 |
+| Add (200 char) | 159 | 1,694 | 25,405 |
+| Contains (200 char) | 116 | 1,319 | 17,333 |
+| MT Add | 1,430 | 4,202 | 39,503 |
+| MT Add+Contains | 1,405 | 3,971 | 34,170 |
+
+### Deque
+
+| Scenario | 1,000 | 10,000 | 100,000 |
+|---|---:|---:|---:|
+| PushBack | 150 | 491 | 4,894 |
+| PushFront | 42 | 428 | 4,615 |
+| PopFront | 42 | 429 | 4,260 |
+| PopBack | 43 | 429 | 4,235 |
+| Iterate | 4 | 38 | 384 |
+| MT PushBack | 1,311 | 2,273 | 26,300 |
+| MT Producer/Consumer | 1,326 | 9,213 | 60,638 |

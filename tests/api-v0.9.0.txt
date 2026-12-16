@@ -1,0 +1,323 @@
+[HashFunctions.pas]
+function XXHash32(const Key: string): Cardinal;
+function FNV1aHash(const Key: string): Cardinal;
+function MultiplicativeHash(Key: Cardinal): Cardinal;
+function DefaultHash(const Key: Int64): Cardinal; overload;
+function DefaultHash(const Key: QWord): Cardinal; overload;
+function DefaultHash(const Key: Real): Cardinal; overload;
+function DefaultHash(const Key; ByteCount: SizeUInt): Cardinal; overload;
+
+[ThreadSafeCollections.Deque.pas]
+generic TThreadSafeDeque<T> = class(TInterfacedObject, specialize IThreadSafeDeque<T>)
+  DEFAULT_INITIAL_CAPACITY = 16;
+  TEnumerator = class
+    constructor Create(ADeque: TThreadSafeDeque);
+    destructor Destroy; override;
+    function MoveNext: Boolean;
+    property Current: T read GetCurrent;
+  end;
+  constructor Create;
+  constructor Create(AInitialCapacity: Integer);
+  destructor Destroy; override;
+  procedure PushFront(const AItem: T);
+  procedure PushBack(const AItem: T);
+  function PopFront: T;
+  function TryPopFront(out AValue: T): Boolean;
+  function PopBack: T;
+  function TryPopBack(out AValue: T): Boolean;
+  function PeekFront: T;
+  function TryPeekFront(out AValue: T): Boolean;
+  function PeekBack: T;
+  function TryPeekBack(out AValue: T): Boolean;
+  procedure Clear;
+  property Count: Integer read GetCount;
+  function GetEnumerator: TEnumerator;
+  function Lock: ILockToken;
+  function IsEmpty: Boolean;
+  function ToArray: specialize TArray<T>;
+  procedure CopyTo(var AArray: array of T; AStartIndex: Integer = 0);
+  procedure PushRangeBack(const AItems: array of T);
+  procedure PushRangeFront(const AItems: array of T);
+end;
+
+[ThreadSafeCollections.Dictionary.pas]
+EKeyNotFoundException = class(Exception);
+generic TDictionaryEntry<TKey, TValue> = record
+  Key: TKey;
+  Value: TValue;
+  Hash: cardinal;
+  Next: ^TDictionaryEntry;
+end;
+generic THashFunction<T> = function(const Key: T): Cardinal;
+generic TEqualityComparison<T> = function(const Left, Right: T): Boolean;
+generic TThreadSafeDictionary<TKey, TValue> = class(TInterfacedObject, specialize IThreadSafeDictionary<TKey, TValue>)
+  TEnumerator = class
+    constructor Create(ADictionary: TThreadSafeDictionary);
+    destructor Destroy; override;
+    function MoveNext: Boolean;
+    property Current: specialize TPair<TKey, TValue> read GetCurrent;
+  end;
+  INITIAL_BUCKET_COUNT = 16;
+  constructor Create;
+  constructor Create(InitialCapacity: integer);
+  constructor Create(const AHashFunc: specialize THashFunction<TKey>; const AEqualityComparer: specialize TEqualityComparison<TKey>);
+  constructor Create(InitialCapacity: integer; const AHashFunc: specialize THashFunction<TKey>; const AEqualityComparer: specialize TEqualityComparison<TKey>);
+  destructor Destroy; override;
+  procedure Add(const Key: TKey; const Value: TValue);
+  function GetItem(const Key: TKey): TValue;
+  function TryGetValue(const Key: TKey; out Value: TValue): boolean;
+  function Remove(const Key: TKey): boolean;
+  procedure AddOrSetValue(const Key: TKey; const Value: TValue);
+  function First(out Key: TKey; out Value: TValue): boolean;
+  function Last(out Key: TKey; out Value: TValue): boolean;
+  procedure Clear;
+  property Count: Integer read GetCount;
+  procedure ResizeBuckets(NewSize: integer);
+  function GetBucketCount: integer;
+  property BucketCount: integer read GetBucketCount;
+  property Items[const Key: TKey]: TValue read GetItem write AddOrSetValue; default;
+  function GetEnumerator: TEnumerator;
+  function Lock: ILockToken;
+  function ContainsKey(const Key: TKey): Boolean;
+  function GetKeys: specialize TKeyArray<TKey>;
+  function GetValues: specialize TValueArray<TValue>;
+  procedure TrimExcess;
+  function TryAdd(const Key: TKey; const Value: TValue): Boolean;
+  procedure AddRange(const ADictionary: specialize IThreadSafeDictionary<TKey, TValue>); overload;
+  procedure AddRange(const AArray: specialize TPairArray<TKey, TValue>); overload;
+  function ToArray: specialize TPairArray<TKey, TValue>;
+  function ContainsValue(const Value: TValue): Boolean;
+end;
+
+[ThreadSafeCollections.HashSet.pas]
+generic TEqualityComparer<T> = function(const A, B: T): Boolean;
+generic THashSetEqualityComparer<T> = function(const A, B: T): Boolean;
+generic THashFunction<T> = function(const Value: T): Cardinal;
+generic TThreadSafeHashSet<T> = class(TInterfacedObject, specialize IThreadSafeHashSet<T>)
+  TEnumerator = class
+    constructor Create(ASet: TThreadSafeHashSet);
+    destructor Destroy; override;
+    function GetCurrent: T;
+    function MoveNext: Boolean;
+    property Current: T read GetCurrent;
+  end;
+  INITIAL_BUCKET_COUNT = 16;
+  constructor Create(AEqualityComparer: specialize THashSetEqualityComparer<T>; AHashFunction: specialize THashFunction<T>; AInitialCapacity: Integer = INITIAL_BUCKET_COUNT);
+  destructor Destroy; override;
+  function Add(const Item: T): Boolean;
+  function Remove(const Item: T): Boolean;
+  function Contains(const Item: T): Boolean;
+  procedure Clear;
+  property Count: Integer read GetCount;
+  function GetEnumerator: TEnumerator;
+  function Lock: ILockToken;
+  function IsEmpty: Boolean;
+  function ToArray: specialize TArray<T>;
+  procedure AddRange(const Items: array of T);
+  procedure AddRange(const Collection: specialize IThreadSafeHashSet<T>);
+  function RemoveRange(const Items: array of T): Integer;
+  function RemoveRange(const Collection: specialize IThreadSafeHashSet<T>): Integer;
+  function TryGetValue(const Item: T; out Value: T): Boolean;
+  procedure IntersectWith(const Collection: specialize IThreadSafeHashSet<T>);
+  procedure UnionWith(const Collection: specialize IThreadSafeHashSet<T>);
+  procedure ExceptWith(const Collection: specialize IThreadSafeHashSet<T>);
+  function Overlaps(const Collection: specialize IThreadSafeHashSet<T>): Boolean;
+  function SetEquals(const Collection: specialize IThreadSafeHashSet<T>): Boolean;
+end;
+TThreadSafeHashSetInteger = class(specialize TThreadSafeHashSet<Integer>)
+  constructor Create(AInitialCapacity: Integer = INITIAL_BUCKET_COUNT); overload;
+end;
+TThreadSafeHashSetString = class(specialize TThreadSafeHashSet<string>)
+  constructor Create(AInitialCapacity: Integer = INITIAL_BUCKET_COUNT); overload;
+  constructor Create(AHashFunction: specialize THashFunction<string>; AInitialCapacity: Integer = INITIAL_BUCKET_COUNT); overload;
+end;
+TThreadSafeHashSetBoolean = class(specialize TThreadSafeHashSet<Boolean>)
+  constructor Create(AInitialCapacity: Integer = INITIAL_BUCKET_COUNT); overload;
+end;
+TThreadSafeHashSetReal = class(specialize TThreadSafeHashSet<Real>)
+  constructor Create(AInitialCapacity: Integer = INITIAL_BUCKET_COUNT); overload;
+end;
+function IntegerEquals(const A, B: Integer): Boolean;
+function StringEquals(const A, B: string): Boolean;
+function BooleanEquals(const A, B: Boolean): Boolean;
+function RealEquals(const A, B: Real): Boolean;
+function IntegerHash(const Value: Integer): Cardinal;
+function StringHash(const Value: string): Cardinal;
+function BooleanHash(const Value: Boolean): Cardinal;
+function RealHash(const Value: Real): Cardinal;
+
+[ThreadSafeCollections.Interfaces.pas]
+generic TKeyArray<T> = array of T;
+generic TValueArray<T> = array of T;
+generic TPairArray<TKey, TValue> = array of specialize TPair<TKey, TValue>;
+ILockToken = interface
+  ['{A8F9D6B3-C2E4-4F5D-9E8A-1B7D3F2C8A0D}']
+  procedure Release;
+end;
+generic IThreadSafeCollection<T> = interface
+  ['{D7E5C4B2-A1F3-4E2D-8B9C-0D6E5F4A3B2C}']
+  function GetCount: Integer;
+  function IsEmpty: Boolean;
+  procedure Clear;
+  function Lock: ILockToken;
+  property Count: Integer read GetCount;
+end;
+generic IThreadSafeList<T> = interface(specialize IThreadSafeCollection<T>)
+  ['{B1A2C3D4-E5F6-4A3B-8C7D-9E0F1A2B3C4D}']
+  function Add(const Item: T): Integer;
+  procedure Delete(Index: Integer);
+  function IndexOf(const Item: T): Integer;
+  function First: T;
+  function Last: T;
+  procedure Sort(Ascending: Boolean = True);
+  function IsSorted: Boolean;
+  procedure Replace(Index: Integer; const Item: T);
+  function GetItem(Index: Integer): T;
+  procedure SetItem(Index: Integer; const Value: T);
+  function GetCapacity: Integer;
+  procedure SetCapacity(const Value: Integer);
+  function ToArray: specialize TArray<T>;
+  procedure FromArray(const Values: array of T);
+  procedure AddRange(const Values: array of T); overload;
+  procedure AddRange(const Collection: specialize IThreadSafeList<T>); overload;
+  procedure InsertRange(Index: Integer; const Values: array of T); overload;
+  procedure InsertRange(Index: Integer; const Collection: specialize IThreadSafeList<T>); overload;
+  procedure DeleteRange(AIndex, ACount: Integer);
+  function Contains(const Value: T): Boolean;
+  function IndexOfItem(const Item: T; StartIndex: Integer): Integer; overload;
+  function IndexOfItem(const Item: T; StartIndex, ACount: Integer): Integer; overload;
+  function LastIndexOf(const Item: T): Integer; overload;
+  function LastIndexOf(const Item: T; StartIndex: Integer): Integer; overload;
+  function LastIndexOf(const Item: T; StartIndex, ACount: Integer): Integer; overload;
+  procedure Insert(Index: Integer; const Item: T);
+  procedure Exchange(Index1, Index2: Integer);
+  procedure MoveItem(CurIndex, NewIndex: Integer);
+  procedure Reverse;
+  function Extract(const Item: T): T;
+  function ExtractAt(Index: Integer): T;
+  procedure TrimExcess;
+  property Items[Index: Integer]: T read GetItem write SetItem; default;
+  property Capacity: Integer read GetCapacity write SetCapacity;
+end;
+generic IThreadSafeDeque<T> = interface(specialize IThreadSafeCollection<T>)
+  ['{E4F5D6C7-B8A9-4321-9876-5432DCBA0987}']
+  procedure PushFront(const Item: T);
+  procedure PushBack(const Item: T);
+  function PopFront: T;
+  function PopBack: T;
+  function TryPopFront(out Value: T): Boolean;
+  function TryPopBack(out Value: T): Boolean;
+  function PeekFront: T;
+  function PeekBack: T;
+  function TryPeekFront(out Value: T): Boolean;
+  function TryPeekBack(out Value: T): Boolean;
+  procedure PushRangeFront(const Items: array of T);
+  procedure PushRangeBack(const Items: array of T);
+end;
+generic IThreadSafeHashSet<T> = interface(specialize IThreadSafeCollection<T>)
+  ['{C7B6A5D4-E3F2-4189-9876-543210FEDCBA}']
+  function Add(const Item: T): Boolean;
+  function Remove(const Item: T): Boolean;
+  function Contains(const Item: T): Boolean;
+  function ToArray: specialize TArray<T>;
+  procedure AddRange(const Items: array of T); overload;
+  procedure AddRange(const Collection: specialize IThreadSafeHashSet<T>); overload;
+  function RemoveRange(const Items: array of T): Integer; overload;
+  function RemoveRange(const Collection: specialize IThreadSafeHashSet<T>): Integer; overload;
+  function TryGetValue(const Item: T; out Value: T): Boolean;
+  procedure IntersectWith(const Collection: specialize IThreadSafeHashSet<T>);
+  procedure UnionWith(const Collection: specialize IThreadSafeHashSet<T>);
+  procedure ExceptWith(const Collection: specialize IThreadSafeHashSet<T>);
+  function Overlaps(const Collection: specialize IThreadSafeHashSet<T>): Boolean;
+  function SetEquals(const Collection: specialize IThreadSafeHashSet<T>): Boolean;
+end;
+generic IThreadSafeDictionary<TKey, TValue> = interface
+  ['{F1E2D3C4-B5A6-4789-8901-23456789ABCD}']
+  procedure Add(const Key: TKey; const Value: TValue);
+  function Remove(const Key: TKey): Boolean;
+  function TryGetValue(const Key: TKey; out Value: TValue): Boolean;
+  procedure AddOrSetValue(const Key: TKey; const Value: TValue);
+  function ContainsKey(const Key: TKey): Boolean;
+  function GetItem(const Key: TKey): TValue;
+  procedure SetItem(const Key: TKey; const Value: TValue);
+  function GetCount: Integer;
+  procedure Clear;
+  function Lock: ILockToken;
+  function GetKeys: specialize TKeyArray<TKey>;
+  function GetValues: specialize TValueArray<TValue>;
+  procedure TrimExcess;
+  function TryAdd(const Key: TKey; const Value: TValue): Boolean;
+  procedure AddRange(const ADictionary: specialize IThreadSafeDictionary<TKey, TValue>); overload;
+  procedure AddRange(const AArray: specialize TPairArray<TKey, TValue>); overload;
+  function ToArray: specialize TPairArray<TKey, TValue>;
+  function ContainsValue(const Value: TValue): Boolean;
+  property Items[const Key: TKey]: TValue read GetItem write SetItem; default;
+  property Count: Integer read GetCount;
+end;
+TRecursiveCriticalSection = class
+  constructor Create;
+  destructor Destroy; override;
+  procedure Acquire;
+  procedure Release;
+end;
+TLockToken = class(TInterfacedObject, ILockToken)
+  constructor Create(ALock: TRecursiveCriticalSection);
+  destructor Destroy; override;
+  procedure Release;
+end;
+function RoundedCollectionCapacity(Required: Int64): Integer;
+
+[ThreadSafeCollections.List.pas]
+generic TComparer<T> = function(const A, B: T): Integer;
+generic TItemArray<T> = array of T;
+generic TThreadSafeList<T> = class(TInterfacedObject, specialize IThreadSafeList<T>)
+  DEFAULT_INITIAL_CAPACITY = 16;
+  constructor Create(AComparer: specialize TComparer<T>);
+  constructor Create(AComparer: specialize TComparer<T>; AInitialCapacity: Integer);
+  destructor Destroy; override;
+  function Add(const Item: T): Integer;
+  procedure Delete(Index: Integer);
+  function IndexOf(const Item: T): Integer;
+  function First: T;
+  function Last: T;
+  procedure Sort(Ascending: Boolean = True);
+  function IsSorted: Boolean;
+  procedure Replace(Index: Integer; const Item: T);
+  procedure Clear;
+  function IsEmpty: Boolean;
+  property Items[Index: Integer]: T read GetItem write SetItem; default;
+  property Count: Integer read GetCount;
+  TEnumerator = class
+    constructor Create(AList: specialize TThreadSafeList<T>);
+    destructor Destroy; override;
+    function MoveNext: Boolean;
+    property Current: T read GetCurrent;
+  end;
+  function GetEnumerator: TEnumerator;
+  function Lock: ILockToken;
+  property Capacity: Integer read GetCapacity write SetCapacity;
+  function ToArray: specialize TArray<T>;
+  procedure FromArray(const Values: array of T);
+  procedure AddRange(const Values: array of T); overload;
+  procedure AddRange(const Collection: specialize IThreadSafeList<T>); overload;
+  procedure InsertRange(Index: Integer; const Values: array of T); overload;
+  procedure InsertRange(Index: Integer; const Collection: specialize IThreadSafeList<T>); overload;
+  procedure DeleteRange(AIndex, ACount: Integer);
+  function Contains(const Value: T): Boolean;
+  function IndexOfItem(const Item: T; StartIndex: Integer): Integer; overload;
+  function IndexOfItem(const Item: T; StartIndex, ACount: Integer): Integer; overload;
+  function LastIndexOf(const Item: T): Integer; overload;
+  function LastIndexOf(const Item: T; StartIndex: Integer): Integer; overload;
+  function LastIndexOf(const Item: T; StartIndex, ACount: Integer): Integer; overload;
+  procedure Insert(Index: Integer; const Item: T);
+  procedure Exchange(Index1, Index2: Integer);
+  procedure MoveItem(CurIndex, NewIndex: Integer);
+  procedure Reverse;
+  function Extract(const Item: T): T;
+  function ExtractAt(Index: Integer): T;
+  procedure TrimExcess;
+end;
+function IntegerComparer(const A, B: Integer): Integer;
+function StringComparer(const A, B: string): Integer;
+function BooleanComparer(const A, B: Boolean): Integer;
+function RealComparer(const A, B: Real): Integer;

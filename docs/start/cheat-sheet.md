@@ -8,7 +8,7 @@
 >
 > Regenerate from the repository root with: `pwsh -File ./tools/generate-cheatsheet.ps1`
 
-Package version: `0.8.11`
+Package version: `0.9.0`
 
 ## Source Inputs
 
@@ -138,8 +138,8 @@ Package version: `0.8.11`
 | O(n+m) where n and m are set sizes | `procedure IntersectWith(const Collection: specialize IThreadSafeHashSet<T>);` |
 | O(m) where m is other set size | `procedure UnionWith(const Collection: specialize IThreadSafeHashSet<T>);` |
 | O(m) where m is other set size | `procedure ExceptWith(const Collection: specialize IThreadSafeHashSet<T>);` |
-| O(min(n,m)) where n and m are set sizes | `function Overlaps(const Collection: specialize IThreadSafeHashSet<T>): Boolean;` |
-| O(n) where n is set size | `function SetEquals(const Collection: specialize IThreadSafeHashSet<T>): Boolean;` |
+| O(m) average including the snapshot of the other set | `function Overlaps(const Collection: specialize IThreadSafeHashSet<T>): Boolean;` |
+| O(n) average time and O(n) extra space | `function SetEquals(const Collection: specialize IThreadSafeHashSet<T>): Boolean;` |
 
 ## Constructors
 
@@ -166,7 +166,15 @@ Package version: `0.8.11`
 - `constructor Create(AInitialCapacity: Integer = INITIAL_BUCKET_COUNT); overload;`
 - `constructor Create(AHashFunction: specialize THashFunction<string>; AInitialCapacity: Integer = INITIAL_BUCKET_COUNT); overload;`
 
-## Concrete-Only Dictionary API
+## Concrete Collection Members
+
+All four concrete classes expose `GetEnumerator` for `for..in`. See the [API freeze](../reference/api-freeze.md) for the scope of compatibility.
+
+### Deque members outside IThreadSafeDeque
+
+- `function ToArray: specialize TArray<T>;`
+- `procedure CopyTo(var AArray: array of T; AStartIndex: Integer = 0);`
+
 
 ### Dictionary concrete members not present in IThreadSafeDictionary
 

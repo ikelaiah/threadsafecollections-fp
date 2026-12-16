@@ -22,6 +22,16 @@ are welcome.
    [`tools/DOCUMENTATION.md`](tools/DOCUMENTATION.md) and run the documentation
    checks and builder before submitting.
 
+## Source compatibility and performance
+
+Run `python tools/check_api.py` and `python tools/test_api.py` before
+changing the public surface. Review the [freeze](docs/reference/api-freeze.md)
+before accepting any declaration diff. Keep the v0.9.0 client compilable.
+
+Run `python tools/check_baseline.py` to verify the archived data. Use the
+[performance guide](docs/guides/performance.md) to measure changes in a
+fresh directory. Preserve the reference samples.
+
 ## Documentation changes
 
 The repository uses a docs-as-code workflow. The Markdown under `docs/` builds

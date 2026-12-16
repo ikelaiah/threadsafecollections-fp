@@ -10,6 +10,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-16
+
+### Added
+
+- Froze the [native public API](docs/reference/api-freeze.md) with the
+  declarations from v0.8.11. CI checks a declaration snapshot and compiles
+  a caller of all four families on Windows and Linux.
+- Published a [Windows performance baseline](docs/guides/performance.md)
+  with 1,890 raw timings, machine and compiler metadata, and a repeatable
+  comparison command.
+- Recorded the [support matrix](docs/reference/contracts-and-limitations.md#supported-and-verified-environments)
+  and added toolchain reporting to the package checks.
+
+### Fixed
+
+- Benchmark workers now cover uneven input sizes and report failures.
+  Single-thread timings exclude fixture setup and teardown. Producer/consumer
+  throughput counts both pushes and pops. Rates use 64-bit arithmetic.
+- Documented concrete deque methods and corrected the complexity of
+  `Overlaps` to include the source snapshot.
+
+### Changed
+
+- Benchmark CSV readers should use column names. The file now separates
+  input size from logical operations and includes all five timing samples.
+  Start a new comparison series with this release.
+
 ## [0.8.11] - 2026-12-16
 
 ### Fixed

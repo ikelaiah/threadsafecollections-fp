@@ -1,0 +1,72 @@
+"""Exercise the public API snapshot independently of the frozen file."""
+import os
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+from check_api import ROOT, declarations
+
+
+class FreezeTest(unittest.TestCase):
+    def test_consumer(self):
+        with tempfile.TemporaryDirectory() as work:
+            subprocess.run(["fpc", "-B", "-Cr", "-Co", "-Fusrc", f"-FU{work}", f"-FE{work}",
+                            "tests/PublicApi.lpr"], cwd=ROOT, check=True)
+            exe = Path(work) / ("PublicApi.exe" if os.name == "nt" else "PublicApi")
+            subprocess.run([str(exe)], check=True, timeout=30)
+
+    def test_documents_and_private_details_are_ignored(self):
+        source = """unit Test; interface
+          type
+          TBox = class
+          private
+             function Hidden: Integer;
+          public
+             procedure Put(const A: Integer = 0);
+          end;
+          implementation
+          end."""
+        self.assertEqual(declarations(source), declarations(
+            source.replace("Hidden", "Internal").replace("procedure", "// note\n procedure")))
+        self.assertNotEqual(declarations(source), declarations(source.replace("= 0", "= 1")))
+        self.assertNotEqual(declarations(source), declarations(source.replace("public", "private")))
+
+    def test_interface_identity_and_order_are_preserved(self):
+        source = """unit Test; interface
+        type
+        IBox = interface
+          ['{A8F9D6B3-C2E4-4F5D-9E8A-1B7D3F2C8A0D}']
+          procedure A;
+          procedure B;
+        end;
+        implementation
+        end."""
+        self.assertNotEqual(declarations(source), declarations(source.replace("A8F9", "B8F9")))
+        self.assertNotEqual(declarations(source), declarations(
+            source.replace("procedure A;\n          procedure B;", "procedure B;\n          procedure A;")))
+
+    def test_nested_enumerator_retains_outer_visibility(self):
+        source = """unit Test; interface
+        type
+          TBox = class
+          private
+            type
+              TEnumerator = class
+              public
+                function MoveNext: Boolean;
+              end;
+            procedure Hidden;
+          public
+            function GetEnumerator: TEnumerator;
+          end;
+        implementation
+        end."""
+        api = declarations(source)
+        self.assertIn("MoveNext", api)
+        self.assertIn("GetEnumerator", api)
+        self.assertNotIn("Hidden", api)
+
+
+if __name__ == "__main__":
+    unittest.main()

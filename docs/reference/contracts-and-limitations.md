@@ -79,16 +79,27 @@ bucket arrays of the standard library collections.
 
 ## Supported and verified environments
 
-| Environment | What is verified |
-|---|---|
-| Windows x86-64, FPC 3.2.2 | FPCUnit suite with HeapTrc, documented examples, and both all-example scripts |
-| Windows x86-64, Lazarus 4.8 | Command-line build of the Lazarus package and the package smoke consumer |
-| Windows CI (`windows-latest`), FPC bundled with Lazarus 4.0.0 | All tracked examples compile and the full FPCUnit suite, including the concurrency, deadlock, and stress suites, runs through the PowerShell test script |
-| Linux CI (`ubuntu-latest`) | All tracked examples compile with the distribution FPC package, the full FPCUnit suite runs, the Lazarus package builds with `lazbuild`, and the documentation checks pass |
-| macOS and other FPC targets | Out of scope for now; the maintained focus is Windows x86-64 and Linux |
+v0.9.0 supports the native collections in Free Pascal 3.2.2, `objfpc` mode
+with long strings, on Windows and Linux x86-64. The Lazarus column applies
+only to the optional package build. A direct `-Fu` build needs FPC with
+`fcl-base` and `rtl-generics`.
 
-The source is written for FPC's `objfpc` mode. A platform being supported by
-FPC does not by itself mean this repository has tested that platform.
+| Verified host | Target | Free Pascal | Lazarus | Evidence |
+|---|---|---|---|---|
+| Windows Server 2025 | x86_64-win64 | 3.2.2 | 4.0 (Chocolatey 4.0.0) | Windows CI |
+| Ubuntu 26.04.1 LTS | x86_64-linux | 3.2.2 | 4.4 | Linux CI |
+| Windows 11 build 26300 | x86_64-win64 | 3.2.2 | 4.8 | Local package consumer, API client, tests and [timings](../guides/performance.md) |
+
+Both CI targets compile all 16 examples, run seven documented outputs,
+check the frozen API client and benchmark accounting, run the FPCUnit
+suite with HeapTrc and build a Lazarus package consumer. Linux also checks
+the documentation and the published benchmark tables.
+
+The [CI runs](https://github.com/ikelaiah/threadsafecollections-fp/actions/workflows/ci.yml)
+identify the host image under **Set up job**. Each package job prints its
+FPC version, target and Lazarus version. Runner aliases can move. Review
+the matrix against these logs on each release. Other operating systems,
+32-bit and ARM targets, Delphi and other compiler versions remain unverified.
 
 ## Known limitations
 

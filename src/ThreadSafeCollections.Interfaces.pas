@@ -225,10 +225,10 @@ type
     /// <complexity>O(m) where m is other set size</complexity>
     procedure ExceptWith(const Collection: specialize IThreadSafeHashSet<T>);
     /// <summary>Checks if sets share any elements</summary>
-    /// <complexity>O(min(n,m)) where n and m are set sizes</complexity>
+    /// <complexity>O(m) average including the snapshot of the other set</complexity>
     function Overlaps(const Collection: specialize IThreadSafeHashSet<T>): Boolean;
     /// <summary>Checks equal counts and one-to-one matches accepted by both comparers</summary>
-    /// <complexity>O(n) where n is set size</complexity>
+    /// <complexity>O(n) average time and O(n) extra space</complexity>
     function SetEquals(const Collection: specialize IThreadSafeHashSet<T>): Boolean;
   end;
 

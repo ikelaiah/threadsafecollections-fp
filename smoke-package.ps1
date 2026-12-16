@@ -35,6 +35,8 @@ else {
     $LazbuildExecutable = $Lazbuild.FullName
 }
 $Compiler = Get-Command fpc -ErrorAction Stop
+Write-Host "Windows $([Environment]::OSVersion.Version) • FPC $(& $Compiler.Source -iV) • $(& $Compiler.Source -iTP)-$(& $Compiler.Source -iTO)"
+Write-Host "Lazarus $(& $LazbuildExecutable --version)"
 
 [xml]$Package = Get-Content -LiteralPath $PackageFile -Raw
 $VersionNode = $Package.SelectSingleNode('/CONFIG/Package/Version')

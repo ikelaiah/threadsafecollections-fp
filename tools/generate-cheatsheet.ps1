@@ -324,7 +324,14 @@ Add-DeclarationList $lines 'Deque constructors' (Select-Constructors $dequeState
 Add-DeclarationList $lines 'Dictionary constructors' (Select-Constructors $dictionaryStatements)
 Add-DeclarationList $lines 'HashSet constructors' (Select-Constructors $hashSetStatements)
 
-$lines.Add('## Concrete-Only Dictionary API')
+$lines.Add('## Concrete Collection Members')
+$lines.Add('')
+$lines.Add('All four concrete classes expose `GetEnumerator` for `for..in`. See the [API freeze](../reference/api-freeze.md) for the scope of compatibility.')
+$lines.Add('')
+Add-DeclarationList $lines 'Deque members outside IThreadSafeDeque' (Select-DeclarationsByName -Statements $dequeStatements -Names @(
+  'ToArray',
+  'CopyTo'
+))
 $lines.Add('')
 $dictionaryExtras = Select-DeclarationsByName -Statements $dictionaryStatements -Names @(
   'First',

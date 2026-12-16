@@ -1,11 +1,13 @@
 # Start Here
 
-This is the documentation home for ThreadSafeCollections-FP 0.8.11, released on
-16 December 2026. [See what changed](../history/RELEASE-NOTES-v0.8.11.md).
+This is the documentation home for ThreadSafeCollections-FP 0.9.0. [See what changed](../history/RELEASE-NOTES-v0.9.0.md).
 
 [Project README](../../README.md) · [Quick Start](quick-start.md) ·
 [API cheat sheet](cheat-sheet.md) · [Roadmap](../../ROADMAP.md) ·
 [Changelog](../../CHANGELOG.md)
+
+[API freeze](../reference/api-freeze.md) · [Performance baseline](../guides/performance.md) ·
+[Support matrix](../reference/contracts-and-limitations.md#supported-and-verified-environments)
 
 ## Choose a path
 
@@ -77,6 +79,7 @@ Release notes:
 - [v0.8.9](../history/RELEASE-NOTES-v0.8.9.md)
 - [v0.8.10](../history/RELEASE-NOTES-v0.8.10.md)
 - [v0.8.11](../history/RELEASE-NOTES-v0.8.11.md)
+- [v0.9.0](../history/RELEASE-NOTES-v0.9.0.md)
 
 Development and design records:
 
@@ -88,6 +91,7 @@ Development and design records:
 - [v0.8.9 pull-request summary](../history/PR_v0.8.9.md)
 - [v0.8.10 change summary](../history/PR_v0.8.10.md)
 - [v0.8.11 change summary](../history/PR_v0.8.11.md)
+- [v0.9.0 change summary](../history/PR_v0.9.0.md)
 - [Maintainability improvements](../history/MAINTAINABILITY_IMPROVEMENTS.md)
 - [Debugging tale](../history/Debugging-Tale.md)
 - [Hash-set constructor evolution](../history/HashSet-Constructor-Evolution.md)
@@ -95,6 +99,7 @@ Development and design records:
 Test snapshots:
 
 - [v0.8.11 regression results and earlier test runs](../../tests/LatestTestOutput.md)
+- [v0.9.0 regression results and earlier test runs](../../tests/LatestTestOutput.md)
 - [December 2025 raw test output](../../tests/251220-test-output.txt)
 
 To assess the current checkout, run the tests yourself using

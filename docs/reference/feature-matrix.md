@@ -8,8 +8,8 @@ the [API Overview](api-overview.md) and the generated
 | Feature | List | Deque | Dictionary | Hash Set |
 |---|---|---|---|---|
 | Element type | one (`T`) | one (`T`) | key + value | one (`T`, unique) |
-| Required configuration | comparer | none | none (custom hash for other keys) | equality + hash |
-| Constructor | `Create(Comparer)` | `Create` / `Create(Capacity)` | `Create` / `Create(Capacity)` / `Create(Hash, Equals)` | `Create(Equality, Hash)` or specialized |
+| Required configuration | comparer | none | none (optional custom callbacks) | equality + hash |
+| Constructor | `Create(Comparer)` or `Create(Comparer, Capacity)` | `Create` / `Create(Capacity)` | `Create` / `Create(Capacity)` / `Create(Hash, Equals)` | `Create(Equality, Hash)` or specialized |
 | Indexed access | `Items[I]`, default | no | `Items[Key]` | no |
 | Order guarantee | insertion order retained | positional (front/back) | none (hash order) | none (hash order) |
 | Random access | O(1) | O(1) to an end | O(1) average by key | membership only |
@@ -19,7 +19,7 @@ the [API Overview](api-overview.md) and the generated
 | Set algebra | — | — | — | `IntersectWith`, `UnionWith`, `ExceptWith`, `Overlaps`, `SetEquals` |
 | `Try*` variants | no | `TryPopFront/Back`, `TryPeekFront/Back` | `TryGetValue`, `TryAdd` | `TryGetValue` |
 | Capacity control | `Capacity`, `TrimExcess` | initial capacity | `ResizeBuckets`, `TrimExcess` | initial capacity |
-| Array conversion | `ToArray`, `FromArray` | `ToArray`, `CopyTo` | `ToArray` (pairs), `GetKeys`, `GetValues` | `ToArray` |
+| Array conversion | `ToArray`, `FromArray` | `ToArray`, `CopyTo` on the concrete class | `ToArray` (pairs), `GetKeys`, `GetValues` | `ToArray` |
 | Specialized classes | — | — | — | Integer, String, Boolean, Real |
 | Interface form | `IThreadSafeList<T>` | `IThreadSafeDeque<T>` | `IThreadSafeDictionary<TKey, TValue>` | `IThreadSafeHashSet<T>` |
 

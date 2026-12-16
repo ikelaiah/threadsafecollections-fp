@@ -9,24 +9,25 @@ for the exact guarantees.
 
 | Unit | Contents |
 |---|---|
-| `ThreadSafeCollections.List` | `TThreadSafeList<T>`, `IThreadSafeList<T>`, built-in comparers |
-| `ThreadSafeCollections.Deque` | `TThreadSafeDeque<T>`, `IThreadSafeDeque<T>` |
-| `ThreadSafeCollections.Dictionary` | `TThreadSafeDictionary<TKey, TValue>`, `IThreadSafeDictionary<TKey, TValue>` |
-| `ThreadSafeCollections.HashSet` | `TThreadSafeHashSet<T>` and specialized forms, `IThreadSafeHashSet<T>`, helper types |
-| `ThreadSafeCollections.Interfaces` | `ILockToken` and the shared `IThreadSafeCollection<T>` interface |
+| `ThreadSafeCollections.List` | `TThreadSafeList<T>`, callback type and built-in comparers |
+| `ThreadSafeCollections.Deque` | `TThreadSafeDeque<T>` |
+| `ThreadSafeCollections.Dictionary` | `TThreadSafeDictionary<TKey, TValue>` |
+| `ThreadSafeCollections.HashSet` | `TThreadSafeHashSet<T>` and specialized forms, callback types and helpers |
+| `ThreadSafeCollections.Interfaces` | `ILockToken`, the shared collection interface, all four collection interfaces and snapshot aliases |
 | `ThreadSafeCollections.ErrorMessages` | shared error-message constants |
 | `HashFunctions` | hash primitives: `XXHash32`, `FNV1aHash`, `MultiplicativeHash`, `DefaultHash` |
 
-The generated [Cheat Sheet](../start/cheat-sheet.md) lists every public
-declaration with its complexity annotation.
+See the [API freeze](api-freeze.md) for the compatibility policy and
+complete declaration snapshot. The generated [cheat sheet](../start/cheat-sheet.md)
+lists interface methods, complexity, constructors and selected concrete members.
 
 ## Public generic types
 
 | Type | Element | Requires | Construct |
 |---|---|---|---|
-| `specialize TThreadSafeList<T>` | Elements | a comparer `specialize TComparer<T>` | `TThreadSafeList<Integer>.Create(@IntegerComparer)` |
-| `specialize TThreadSafeDeque<T>` | Elements | nothing | `TThreadSafeDeque<Integer>.Create` |
-| `specialize TThreadSafeDictionary<TKey, TValue>` | Key/value pairs | nothing by default; hash/equality functions for custom keys | `TThreadSafeDictionary<string, integer>.Create` |
+| `specialize TThreadSafeList<T>` | Elements | a comparer `specialize TComparer<T>` | `specialize TThreadSafeList<Integer>.Create(@IntegerComparer)` |
+| `specialize TThreadSafeDeque<T>` | Elements | nothing | `specialize TThreadSafeDeque<Integer>.Create` |
+| `specialize TThreadSafeDictionary<TKey, TValue>` | Key/value pairs | optional matching hash and equality callbacks | `specialize TThreadSafeDictionary<string, integer>.Create` |
 | `specialize TThreadSafeHashSet<T>` | Unique elements | equality and hash functions | `TThreadSafeHashSetInteger.Create` |
 
 Generic classes implement matching interface forms, so a concrete instance can

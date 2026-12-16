@@ -43,6 +43,12 @@ if ! command -v fpc >/dev/null 2>&1; then
   exit 1
 fi
 
+if [[ -r /etc/os-release ]]; then
+  grep '^PRETTY_NAME=' /etc/os-release
+fi
+echo "FPC $(fpc -iV) • $(fpc -iTP)-$(fpc -iTO)"
+echo "Lazarus $(lazbuild --version)"
+
 version="$(sed -n 's/.*<Version Minor="\([0-9][0-9]*\)" Release="\([0-9][0-9]*\)".*/0.\1.\2/p' "$package_file" | head -n 1)"
 if [[ "$version" != "$expected_version" ]]; then
   echo "FAIL: package version is '$version', expected '$expected_version'." >&2

@@ -34,37 +34,41 @@ SCENARIOS = {
 
 
 def check_csv(path: Path, size: int) -> None:
-    remaining = {(family, name) for family, names in SCENARIOS.items() for name in names}
-    exceptions = {
-        ("List", "Contains (1%)"): max(1, size // 100),
-        ("Deque", "MT Producer/Consumer"): 2 * size,
-    }
     with path.open(encoding="utf-8-sig", newline="") as stream:
         rows = csv.DictReader(stream)
         required = {"collection", "scenario", "items", "operations", "avg_us", "best_us", "ops_per_sec"}
         missing = required.difference(rows.fieldnames or ())
         if missing:
             raise AssertionError(f"Missing CSV columns: {sorted(missing)}")
-        for row in rows:
-            key = row["collection"], row["scenario"]
-            if key not in remaining:
-                raise AssertionError(f"Unexpected or duplicate scenario: {key}")
-            remaining.remove(key)
-            operations = exceptions.get(key, size)
-            if int(row["items"]) != size or int(row["operations"]) != operations:
-                raise AssertionError(f"Expected {size} items and {operations} operations: {row}")
-            average, best, rate = (int(row[field]) for field in ("avg_us", "best_us", "ops_per_sec"))
-            samples = sorted(int(row[f"sample_{index}_us"]) for index in range(1, 6))
-            if best != samples[0] or average != sum(samples[1:-1]) // 3:
-                raise AssertionError(f"Best or trimmed mean disagrees with samples: {row}")
-            if not 0 <= best <= average or rate < 0:
-                raise AssertionError(f"Invalid timing or throughput: {row}")
-            # Allow either direction of rounding at exactly half an operation.
-            if average == 0:
-                if rate != 0:
-                    raise AssertionError(f"Expected zero rate below timer resolution: {row}")
-            elif 2 * abs(rate * average - operations * 1_000_000) > average:
-                raise AssertionError(f"Throughput disagrees with operation count: {row}")
+        check_rows(rows, size)
+
+
+def check_rows(rows, size: int) -> None:
+    remaining = {(family, name) for family, names in SCENARIOS.items() for name in names}
+    exceptions = {
+        ("List", "Contains (1%)"): max(1, size // 100),
+        ("Deque", "MT Producer/Consumer"): 2 * size,
+    }
+    for row in rows:
+        key = row["collection"], row["scenario"]
+        if key not in remaining:
+            raise AssertionError(f"Unexpected or duplicate scenario: {key}")
+        remaining.remove(key)
+        operations = exceptions.get(key, size)
+        if int(row["items"]) != size or int(row["operations"]) != operations:
+            raise AssertionError(f"Expected {size} items and {operations} operations: {row}")
+        average, best, rate = (int(row[field]) for field in ("avg_us", "best_us", "ops_per_sec"))
+        samples = sorted(int(row[f"sample_{index}_us"]) for index in range(1, 6))
+        if best != samples[0] or average != sum(samples[1:-1]) // 3:
+            raise AssertionError(f"Best or trimmed mean disagrees with samples: {row}")
+        if not 0 <= best <= average or rate < 0:
+            raise AssertionError(f"Invalid timing or throughput: {row}")
+        # Allow either direction of rounding at exactly half an operation.
+        if average == 0:
+            if rate != 0:
+                raise AssertionError(f"Expected zero rate below timer resolution: {row}")
+        elif 2 * abs(rate * average - operations * 1_000_000) > average:
+            raise AssertionError(f"Throughput disagrees with operation count: {row}")
     if remaining:
         raise AssertionError(f"Missing benchmark scenarios: {sorted(remaining)}")
 

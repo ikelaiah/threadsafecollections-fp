@@ -1,0 +1,74 @@
+# Public API freeze
+
+**v0.9.0 freezes the native Free Pascal source API for the 1.0 release
+candidate.** Applications using the four collection families in v0.8.11
+can recompile without changing collection calls. The benchmark CSV format
+changed separately. See the [performance guide](../guides/performance.md).
+
+## Which declarations can I rely on?
+
+| Surface | What the freeze covers |
+|---|---|
+| Collections | List, Deque, Dictionary and HashSet generic classes, constructors, overloads, properties and the four specialized hash sets |
+| Interfaces | `ILockToken`, `IThreadSafeCollection<T>` and all four typed collection interfaces, including GUIDs, ancestors and method order |
+| Helpers | Callback signatures, array and pair aliases, built-in comparers and hash helpers including all four `DefaultHash` overloads |
+| Iteration | Concrete `GetEnumerator`, `MoveNext`, `Current` and the [documented lifetime and locking rules](../guides/thread-safety-and-iteration.md) |
+| Failures | [Documented exception classes and edge cases](contracts-and-limitations.md#exception-and-edge-contracts), including missing keys and empty collections |
+
+The [declaration snapshot](../../tests/api-v0.9.0.txt) lists the names and
+signatures by unit. The [cheat sheet](../start/cheat-sheet.md) groups common
+operations by interface. For an example of code compiled against both
+surfaces, see the [compatibility client](../../tests/PublicApi.lpr).
+
+## Choosing a type for your variable
+
+Use an interface to share ownership through reference counting. Keep a
+concrete reference for the operations below. If both refer to one instance,
+keep the interface alive while you use the concrete reference and let the
+interface release it.
+
+| You need | Declare or retain |
+|---|---|
+| Indexed list and dictionary access, batch updates or a lock token | The matching interface or concrete collection |
+| A `for..in` loop | The concrete collection for each of the four families |
+| Deque `ToArray` or `CopyTo` | `TThreadSafeDeque<T>` |
+| Dictionary `First`, `Last`, `ResizeBuckets`, `GetBucketCount` or `BucketCount` | `TThreadSafeDictionary<TKey, TValue>` for diagnostics |
+
+Use `THashSetEqualityComparer<T>` in new code. The legacy HashSet
+`TEqualityComparer<T>` alias remains available through 1.0. It shares a
+name with the RTL comparer class, so qualify the unit in mixed code.
+The list callback `TComparer<T>` comes from `ThreadSafeCollections.List`.
+
+## Boundaries
+
+The snapshot also records advanced and incidental exports so changes
+receive review. Dictionary bucket diagnostics, `TDictionaryEntry`,
+`RoundedCollectionCapacity`, `TRecursiveCriticalSection` and the concrete
+`TLockToken` implementation are outside the 1.0 core guarantee.
+
+Recompile when switching compiler or library versions. The freeze makes no
+binary compatibility promise for compiled units or private storage. Hash
+values, bucket order, growth policy, exact error text and benchmark timings
+may change. Read `Current` only after `MoveNext` returns `True`.
+
+## How changes are reviewed
+
+Run both commands from the repository root with Python 3 and FPC on PATH.
+
+```text
+python tools/check_api.py
+python tools/test_api.py
+```
+
+The first command shows a diff against the reviewed declarations. The second
+compiles and runs a client that exercises all four families, typed and buffer
+hashes, lock tokens, overloads, properties and enumeration. CI runs both on
+Windows and Linux. The scanner follows this project's Pascal declaration
+style. The client and FPCUnit tests check binding and behavior independently.
+
+During the freeze, defer new features to 1.1. A required correctness change
+that affects callers needs an explicit compatibility review, migration
+instructions and regression coverage before updating the snapshot. Keep the
+original caller fixture to expose source breaks. From 1.0, compatible fixes
+use patch releases, compatible additions use minor releases and incompatible
+public changes require a major release.

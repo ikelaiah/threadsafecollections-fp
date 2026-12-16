@@ -151,7 +151,7 @@ Deque, and HashSet; and snapshot enumeration for Dictionary.
 - package metadata was brought to 0.8.7 and the misdated v0.8.6 release
   record was corrected.
 
-## Current baseline — 0.8.11
+## Current baseline — 0.9.0
 
 The four native collections have 193 FPCUnit tests. Windows and Linux CI
 run the suite with leak checks, compile the examples, verify beginner
@@ -162,20 +162,27 @@ output and build a Lazarus package consumer.
 | [0.8.9](docs/history/RELEASE-NOTES-v0.8.9.md) | Re-entrant lock tokens, consistent exceptions and documented construction rules |
 | [0.8.10](docs/history/RELEASE-NOTES-v0.8.10.md) | Safer list edits, deque lifetimes and capacity checks, with verified versioned manuals |
 | [0.8.11](docs/history/RELEASE-NOTES-v0.8.11.md) | Type-aware dictionary hashing, full-precision floating-point keys and symmetric set equality |
+| [0.9.0](docs/history/RELEASE-NOTES-v0.9.0.md) | Frozen native source API, measured Windows baseline and verified support matrix |
+
+### What v0.9.0 establishes
+
+- The [source contract](docs/reference/api-freeze.md) matches v0.8.11.
+  CI checks declarations and a compiled caller on Windows and Linux.
+- The [performance baseline](docs/guides/performance.md) covers 42 scenarios
+  at three sizes with reproducible inputs, raw timings and a comparison tool.
+- The [support matrix](docs/reference/contracts-and-limitations.md#supported-and-verified-environments)
+  records the exact compiler, Lazarus, OS and architecture combinations.
 
 ### Remaining work before 1.0
 
-- **Review the public API.** Record the supported classes, interfaces,
-  helpers and deprecations. Add compile checks for representative callers,
-  including users of the new `DefaultHash` overloads.
-- **Publish a performance baseline.** Verify operation counts for uneven
-  thread splits. Record the commit, hardware, compiler flags, OS, seed,
-  workload and thread count alongside the results.
-- **Finish the support matrix.** Record the exact FPC, Lazarus, OS and
-  architecture combinations exercised by the release builds.
-- **Run a release candidate through the [release gates](#release-gates).**
-  Check installation from a clean checkout, review the migration guide
-  and rerun the stress, deadlock, leak and example checks.
+1. Build a release candidate from a clean checkout. Follow both the direct
+   FPC and Lazarus installation instructions as a new consumer.
+2. Validate the upgrade path, including existing callers of the pre-0.8.11
+   untyped hash helper. Recheck the freeze and documented behavior.
+3. Rerun the [release gates](#release-gates), including extended stress
+   and leak checks. Investigate material performance changes on comparable
+   hardware and publish the evidence with the candidate.
+4. Resolve release-blocking defects before declaring 1.0.0.
 
 Atomic workflow helpers remain planned for 1.1. Additional platforms and
 collection families can follow once their scope and test coverage are clear.
@@ -188,9 +195,9 @@ collection families can follow once their scope and test coverage are clear.
 | 0.8.8 | Concurrency hardening | Races, deadlocks, iteration, resize, and lifetime behavior are exercised |
 | 0.8.9 | API consistency and 1.0 preparation | **Delivered** (2026-08-24); pre-1.0 inconsistencies resolved, `Lock()` finalized, contracts documented |
 | 0.8.10 | Correctness and documentation | **Delivered** — bounds, ownership, callback and manual publishing fixes |
-| 0.8.11 | Hashing and set equality | **Current** — key distribution, real values and mixed comparers |
-| 0.9.0 | Proposed API freeze | Review compatibility, publish benchmark evidence and finish the support matrix |
-| 1.0.0-rc.1 | Proposed release candidate | Verify the release gates from a clean checkout |
+| 0.8.11 | Hashing and set equality | **Delivered** — key distribution, real values and mixed comparers |
+| 0.9.0 | API freeze | **Current** — source contract, reproducible baseline and support matrix |
+| 1.0.0-rc.1 | Release candidate | **Next** — verify the release gates from a clean checkout |
 | 1.0.0 | Stable native core | Four well-tested collection families with documented, frozen contracts |
 | 1.1.0 | Atomic concurrent workflows | Compound operations eliminate common check-then-act races |
 | 1.2.0 | Read scalability | Measured parallel-read and contention improvements |

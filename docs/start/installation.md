@@ -2,8 +2,9 @@
 
 ## Requirements
 
-- **Free Pascal Compiler.** FPC 3.2.2 is the version used for the maintained
-  local test snapshot.
+- **Free Pascal Compiler.** Use FPC 3.2.2 on Windows or Linux x86-64.
+  Check the [support matrix](../reference/contracts-and-limitations.md#supported-and-verified-environments)
+  for the tested operating systems and Lazarus versions.
 - A Free Pascal installation containing `SyncObjs` (from `fcl-base`) and
   `Generics.Collections` (from `rtl-generics`). Both are standard units included
   in the tested FPC 3.2.2 distribution; they are not third-party dependencies.
