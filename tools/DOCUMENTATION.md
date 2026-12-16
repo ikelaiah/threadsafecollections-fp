@@ -31,8 +31,12 @@ output, otherwise `tools/check_docs.py` and `tools/test_docs_examples.py` fail:
 
 ## Add a version
 
-Add `release` and `source_ref` to `docs/versions.json`. The default build
-previews the current checkout and reads older versions from their tags.
+Add `release` and `source_ref` to `docs/versions.json`. Set `docs/layout.json`
+to the same release. For a prerelease, set `candidate` in the catalogue
+and keep `current` on the latest stable manual. The default build previews
+the candidate from the checkout and reads the other manuals from tags.
+The offline ZIP carries the candidate version. At stable promotion remove
+`candidate` and update `current`.
 The release workflow passes `--released` to read all versions from tags.
 The builder supports the flat Markdown tree used by v0.8.8 through its
 legacy navigation fallback.
@@ -40,7 +44,7 @@ legacy navigation fallback.
 ## Local verification
 
 ```text
-pwsh -NoProfile -File ./tools/check-release-metadata.ps1 -ExpectedVersion 0.9.0
+pwsh -NoProfile -File ./tools/check-release-metadata.ps1 -ExpectedVersion 1.0.0-rc.1
 pwsh -NoProfile -File ./tools/check-docs.ps1
 python tools/test_docs_examples.py
 python tools/test_build_docs.py
@@ -62,4 +66,4 @@ The CI workflow checks changes on push. Publishing a GitHub release starts
 After it passes, `documentation.yml` runs from the default branch, builds
 each manual from its tag and deploys to the protected Pages environment.
 Running the documentation workflow manually on `main` publishes that
-checkout as the current manual. Use the local commands above for a private preview.
+checkout as the candidate or current manual. Use the local commands above for a private preview.

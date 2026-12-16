@@ -10,6 +10,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.0-rc.1] - 2026-12-17
+
+### Added
+
+- [Upgrade guide](docs/start/upgrading.md) with separate source and Lazarus
+  builds, a runnable hash migration and steps to switch back.
+- Windows and Linux checks that run the unchanged v0.9.0 client against
+  clean exports and isolated Lazarus units. The legacy check reproduces
+  v0.8.10 byte hashing before verifying the explicit length.
+- Extended verification with 95 additional executions, 12 seeds, per-process
+  timeouts and saved heap reports. A single seed can be replayed locally.
+- [Release gate review](docs/history/RELEASE-NOTES-v1.0.0-rc.1.md) and
+  [repeat measurements](docs/guides/performance.md#candidate-recheck).
+
+### Changed
+
+- Candidate manuals can ship alongside the default v0.9.0 manual.
+  Release checks distinguish the Git prerelease label from the numeric
+  Lazarus package version. Linux smoke checks now read the major version.
+- The library sources and frozen v0.9.0 API are unchanged.
+
 ## [0.9.0] - 2026-12-16
 
 ### Added

@@ -293,6 +293,11 @@ $lines.Add('>')
 $lines.Add('> Regenerate from the repository root with: `pwsh -File ./tools/generate-cheatsheet.ps1`')
 $lines.Add('')
 $lines.Add('Package version: `' + (Get-PackageVersion) + '`')
+$release = (Get-Content (Join-Path $RepoRoot 'docs/layout.json') -Raw | ConvertFrom-Json).release
+if ($release -match '-rc\.') {
+  $lines.Add('')
+  $lines.Add('Release candidate `v' + $release + '`')
+}
 $lines.Add('')
 $lines.Add('## Source Inputs')
 $lines.Add('')

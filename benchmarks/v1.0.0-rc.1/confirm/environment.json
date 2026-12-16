@@ -1,0 +1,30 @@
+{
+  "started_utc": "2026-12-16T19:40:01+00:00",
+  "commit": "80da6b7c0453d6c06901bf22d21696b1d43b641d",
+  "modified_inputs": [],
+  "source": "examples/Benchmark/Benchmark.lpr",
+  "source_sha256": "ca1860cafeed1af3f807bf9840aaec06156e074d47631d59cfced2fe58511b55",
+  "os": "Windows-11-10.0.26300-SP0",
+  "cpu": "11th Gen Intel(R) Core(TM) i7-11800H @ 2.30GHz",
+  "logical_cpus": 16,
+  "compiler": "3.2.2",
+  "target": "x86_64-win64",
+  "flags": [
+    "-B",
+    "-MObjFPC",
+    "-Sh",
+    "-O3",
+    "-XX",
+    "-Fusrc"
+  ],
+  "sizes": [
+    1000,
+    10000,
+    100000
+  ],
+  "launches_per_size": 3,
+  "samples_per_launch": 5,
+  "seed": 42,
+  "workers": 4,
+  "affinity": "unrestricted"
+}

@@ -253,7 +253,7 @@ class BuildDocsTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             site_root = Path(directory) / "site"
             versions = ROOT / "docs" / "versions.json"
-            current = json.loads(versions.read_text(encoding="utf-8"))["current"]
+            current = json.loads((ROOT / "docs/layout.json").read_text(encoding="utf-8"))["release"]
             build_site(ROOT / "docs", site_root / current, site_root, versions)
 
             generated = "\n".join(

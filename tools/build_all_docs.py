@@ -23,7 +23,10 @@ def load_versions(path: Path) -> tuple[str, list[dict[str, str]]]:
         ]
         if current not in {entry["release"] for entry in versions}:
             raise ValueError("current release is absent from versions")
-        return current, versions
+        checkout_release = str(metadata.get("candidate", current))
+        if checkout_release not in {entry["release"] for entry in versions}:
+            raise ValueError("candidate release is absent from versions")
+        return checkout_release, versions
     except (OSError, KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
         raise ValueError(f"invalid version metadata {path}: {exc}") from exc
 
@@ -42,14 +45,14 @@ def build_all(
 ) -> int:
     """Build all declared versions, optionally previewing the current checkout.
 
-    Development builds may use the checkout for the declared current release so
+    Development builds may use the checkout for the candidate or current release so
     untagged documentation can be previewed. Released builds must set
     ``development_current`` to ``False`` so every version, including current,
     is read from its immutable ``source_ref``.
     """
     root = root.resolve()
     versions_path = root / "docs" / "versions.json"
-    current, versions = load_versions(versions_path)
+    checkout_release, versions = load_versions(versions_path)
     page_count = 0
     with tempfile.TemporaryDirectory(prefix="threadsafecollections-fp-docs-") as temporary:
         checkout_root = Path(temporary)
@@ -57,7 +60,7 @@ def build_all(
             release = entry["release"]
             source_root = root
             worktree = None
-            if not development_current or release != current:
+            if not development_current or release != checkout_release:
                 worktree = checkout_root / release
                 run_git(root, ["worktree", "add", "--detach", str(worktree), entry["source_ref"]])
                 source_root = worktree
@@ -75,8 +78,8 @@ def build_all(
                     shutil.rmtree(worktree, ignore_errors=True)
     # The offline version switcher needs every target, even on a clean build.
     if offline_dir is not None:
-        archive = offline_dir / f"threadsafecollections-fp-docs-{current}.zip"
-        write_offline_archive(site_root, archive, current)
+        archive = offline_dir / f"threadsafecollections-fp-docs-{checkout_release}.zip"
+        write_offline_archive(site_root, archive, checkout_release)
     print(f"Built {len(versions)} documentation release path(s), {page_count} page(s) total")
     return len(versions)
 
@@ -90,7 +93,7 @@ def main() -> int:
     build_mode.add_argument(
         "--development-current",
         action="store_true",
-        help="Build the declared current version from this checkout (the default); historical versions use source_ref tags.",
+        help="Build the candidate or current version from this checkout (the default); historical versions use source_ref tags.",
     )
     build_mode.add_argument(
         "--released",

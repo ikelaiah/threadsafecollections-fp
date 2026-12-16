@@ -1,12 +1,13 @@
 {
   "schema_version": 2,
-  "release": "0.9.0",
+  "release": "1.0.0-rc.1",
   "site_title": "ThreadSafeCollections-FP documentation",
   "description": "Practical ThreadSafeCollections-FP documentation for concurrent Free Pascal collections.",
   "required_pages": [
     "index.md",
     "start/index.md",
     "start/installation.md",
+    "start/upgrading.md",
     "start/quick-start.md",
     "start/learning-path.md",
     "start/cheat-sheet.md",
@@ -38,6 +39,7 @@
     "history/RELEASE-NOTES-v0.8.10.md",
     "history/RELEASE-NOTES-v0.8.11.md",
     "history/RELEASE-NOTES-v0.9.0.md",
+    "history/RELEASE-NOTES-v1.0.0-rc.1.md",
     "history/PR_v0.8.1.md",
     "history/PR_v0.8.5.md",
     "history/PR_v0.8.6.md",
@@ -47,6 +49,7 @@
     "history/PR_v0.8.10.md",
     "history/PR_v0.8.11.md",
     "history/PR_v0.9.0.md",
+    "history/PR_v1.0.0-rc.1.md",
     "history/HashSet-Constructor-Evolution.md",
     "history/Debugging-Tale.md",
     "history/MAINTAINABILITY_IMPROVEMENTS.md"
@@ -58,6 +61,7 @@
         { "path": "index.md", "title": "Introduction" },
         { "path": "start/index.md", "title": "Start Here" },
         { "path": "start/installation.md", "title": "Installation" },
+        { "path": "start/upgrading.md", "title": "Try the release candidate" },
         { "path": "start/quick-start.md", "title": "Quick Start" },
         { "path": "start/learning-path.md", "title": "Learning Path" },
         { "path": "start/cheat-sheet.md", "title": "Cheat Sheet" }
@@ -103,6 +107,7 @@
     "history/RELEASE-NOTES-v0.8.10.md",
     "history/RELEASE-NOTES-v0.8.11.md",
     "history/RELEASE-NOTES-v0.9.0.md",
+    "history/RELEASE-NOTES-v1.0.0-rc.1.md",
     "history/PR_v0.8.1.md",
     "history/PR_v0.8.5.md",
     "history/PR_v0.8.6.md",
@@ -112,6 +117,7 @@
     "history/PR_v0.8.10.md",
     "history/PR_v0.8.11.md",
     "history/PR_v0.9.0.md",
+    "history/PR_v1.0.0-rc.1.md",
     "history/HashSet-Constructor-Evolution.md",
     "history/Debugging-Tale.md",
     "history/MAINTAINABILITY_IMPROVEMENTS.md"
@@ -123,14 +129,14 @@
     { "title": "Contributing", "project_path": "CONTRIBUTING.md" }
   ],
   "homepage": {
-    "tagline": "Thread-safe generic lists, deques, dictionaries, and hash sets for Free Pascal.",
+    "tagline": "Release candidate 1.0.0-rc.1 · Thread-safe lists, deques, dictionaries and hash sets for Free Pascal.",
     "banner": {
       "project_path": "docs/assets/threadsafe-collections-fp-logo.svg",
       "alt": "ThreadSafeCollections-FP concurrent collections for Free Pascal banner"
     },
     "actions": [
       { "label": "Get Started", "path": "start/quick-start.md" },
-      { "label": "Browse Recipes", "path": "guides/recipes.md" },
+      { "label": "Try v1.0.0-rc.1", "path": "start/upgrading.md" },
       { "label": "API Reference", "path": "reference/api-overview.md" }
     ],
     "cards": [

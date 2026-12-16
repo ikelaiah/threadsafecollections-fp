@@ -1,5 +1,21 @@
 # Test results
 
+## v1.0.0-rc.1 · Release candidate
+
+**17 December 2026** · Windows 11 x86-64 · FPC 3.2.2 · Lazarus 4.8
+
+```text
+PASS  193 tests | 0 errors | 0 failures | 0 unfreed blocks
+PASS  11 concurrency + 12 deadlock + 72 seeded executions
+PASS  14 extended processes | 0 unfreed blocks in each
+PASS  5 upgrade checks and the Lazarus package smoke consumer
+```
+
+The 95 additional executions repeat selected tests. See the
+[upgrade guide](../docs/start/upgrading.md) for commands and seed replay.
+The [CI jobs](https://github.com/ikelaiah/threadsafecollections-fp/actions/workflows/ci.yml)
+publish separate logs for Windows and Linux.
+
 ## v0.8.11 · Hashing and set equality
 
 **11 focused tests passed** · 16 December 2026 · Win64 · Free Pascal 3.2.2

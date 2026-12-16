@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 286" width="680" height="286" role="img" aria-labelledby="title desc">
+  <title id="title">Two ways to rebuild the same client</title>
+  <desc id="desc">Choose either the source directory with a separate FPC output folder or the Lazarus package with its own compiled units. Rebuild your application and rerun the same tests.</desc>
+  <style>
+    text { font: 16px 'Segoe UI', sans-serif; fill: #28184c; text-anchor: middle }
+    .heading { font-size: 21px; font-weight: 700 }
+    .label { font-weight: 600 }
+    .code { font: 15px Consolas, monospace }
+    .line { fill: none; stroke: #625580; stroke-width: 2 }
+  </style>
+  <rect width="680" height="286" rx="10" fill="#faf9fe"/>
+  <text x="340" y="36" class="heading">Choose one path for your build</text>
+  <rect x="24" y="61" width="296" height="106" rx="9" fill="#ede7fd"/>
+  <rect x="360" y="61" width="296" height="106" rx="9" fill="#d8f5ef"/>
+  <text x="172" y="89" class="label">Free Pascal</text>
+  <text x="172" y="119" class="code">-Fusrc   -FUbuild-temp/client</text>
+  <text x="172" y="147">Keep units outside src/</text>
+  <text x="508" y="89" class="label">Lazarus</text>
+  <text x="508" y="119" class="code">ThreadSafeCollections.lpk</text>
+  <text x="508" y="147">Use the package units</text>
+  <path d="M172 167v15q0 8 8 8h320q8 0 8-8v-15M340 190v23m-6-7 6 7 6-7" class="line"/>
+  <rect x="86" y="220" width="508" height="44" rx="8" fill="#422478"/>
+  <text x="340" y="248" class="label" style="fill:white">Rebuild your application and rerun its tests</text>
+</svg>

@@ -1,5 +1,7 @@
 # Installation
 
+Already using the library? [Check the upgrade steps for your version](upgrading.md).
+
 ## Requirements
 
 - **Free Pascal Compiler.** Use FPC 3.2.2 on Windows or Linux x86-64.
@@ -21,10 +23,12 @@ There are no required third-party Pascal packages.
 ## Use the source units directly
 
 Add this repository's `src` directory to your compiler's unit search path.
-From the repository root, `-Fusrc` does that for a command-line build:
+From the repository root, create a fresh `build-temp/client` directory
+and send compiled units there with `-FU`. Leaving them in `src` can cause
+Lazarus to report an ambiguous unit when you build the package.
 
 ```text
-fpc -Fusrc path/to/YourProgram.lpr
+fpc -B -Fusrc -FUbuild-temp/client -FEbuild-temp/client path/to/YourProgram.lpr
 ```
 
 In Lazarus, add `src` to **Project Options > Compiler Options > Paths > Other

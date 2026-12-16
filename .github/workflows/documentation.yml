@@ -46,7 +46,7 @@ jobs:
 
       - name: Read documentation release
         id: version
-        run: echo "release=$(python -c 'import json; print(json.load(open("docs/versions.json"))["current"])')" >> "$GITHUB_OUTPUT"
+        run: echo "release=$(python -c 'import json; print(json.load(open("docs/layout.json"))["release"])')" >> "$GITHUB_OUTPUT"
 
       - name: Build versioned documentation
         run: |

@@ -17,10 +17,14 @@ jobs:
       - name: Match the release tag to the package and manual
         shell: pwsh
         env:
+          PRERELEASE: ${{ github.event.release.prerelease }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
-          $catalog = Get-Content docs/versions.json -Raw | ConvertFrom-Json
-          if ($env:RELEASE_TAG -cne "v$($catalog.current)") {
-            throw "Release $env:RELEASE_TAG does not match the current manual."
+          $layout = Get-Content docs/layout.json -Raw | ConvertFrom-Json
+          if (($env:PRERELEASE -eq 'true') -ne ($layout.release -match '-rc\.\d+$')) {
+            throw "The prerelease flag does not match the manual."
           }
-          ./tools/check-release-metadata.ps1 -ExpectedVersion $catalog.current
+          if ($env:RELEASE_TAG -cne "v$($layout.release)") {
+            throw "Release $env:RELEASE_TAG does not match the release manual."
+          }
+          ./tools/check-release-metadata.ps1 -ExpectedVersion $layout.release

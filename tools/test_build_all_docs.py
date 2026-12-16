@@ -77,6 +77,33 @@ class BuildAllDocsTests(unittest.TestCase):
             self.assertTrue((root / "site" / "1.9.1" / "index.html").is_file())
             self.assertTrue((root / "artifacts" / "threadsafecollections-fp-docs-1.9.1.zip").is_file())
 
+    def test_candidate_preview_keeps_stable_landing_and_tagged_manual(self) -> None:
+        stable, candidate = "0.9.0", "1.0.0-rc.1"
+        versions = [{"release": x, "source_ref": "v" + x} for x in (candidate, stable)]
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.git(root, "init")
+            self.git(root, "config", "user.email", "docs@example.invalid")
+            self.git(root, "config", "user.name", "Documentation tests")
+            self.write_release_source(root, "Stable body", stable, versions, stable)
+            self.git(root, "add", "docs")
+            self.git(root, "commit", "-m", "Stable manual")
+            self.git(root, "tag", "v" + stable)
+            self.write_release_source(root, "Preview body", candidate, versions, stable)
+            catalog = root / "docs" / "versions.json"
+            data = json.loads(catalog.read_text())
+            data["candidate"] = candidate
+            catalog.write_text(json.dumps(data))
+            site = root / "site"
+            build_all(root, site, root / "artifacts")
+            self.assertIn("0.9.0/index.html", (site / "index.html").read_text(encoding="utf-8"))
+            self.assertIn("Stable body", (site / stable / "index.html").read_text(encoding="utf-8"))
+            preview = (site / candidate / "index.html").read_text(encoding="utf-8")
+            self.assertIn("Preview body", preview)
+            self.assertIn("v0.9.0 (current)", preview)
+            self.assertNotIn("v1.0.0-rc.1 (current)", preview)
+            self.assertTrue((root / "artifacts" / f"threadsafecollections-fp-docs-{candidate}.zip").is_file())
+
     def test_released_mode_builds_every_version_sharing_one_catalogue(self) -> None:
         versions = [
             {"release": "1.9.1", "source_ref": "v1.9.1"},

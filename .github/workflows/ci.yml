@@ -112,6 +112,9 @@ jobs:
       - name: Compile and run the FPCUnit suite with HeapTrc
         run: bash ./run-tests.sh
 
+      - name: Repeat concurrency, deadlock and seeded stress suites
+        run: python tools/test_stress.py && python tools/run_stress.py
+
       - name: Upload test output
         if: always()
         uses: actions/upload-artifact@v7
@@ -120,6 +123,7 @@ jobs:
           path: |
             build-temp/tests/bin/test-output.txt
             build-temp/tests/bin/heaptrc.log
+            build-temp/tests/bin/stress/
           if-no-files-found: ignore
           retention-days: 7
 
@@ -150,6 +154,9 @@ jobs:
         shell: pwsh
         run: .\run-tests.ps1
 
+      - name: Repeat concurrency, deadlock and seeded stress suites
+        run: python tools/test_stress.py && python tools/run_stress.py
+
       - name: Upload test output
         if: always()
         uses: actions/upload-artifact@v7
@@ -158,6 +165,7 @@ jobs:
           path: |
             build-temp/tests/bin/test-output.txt
             build-temp/tests/bin/heaptrc.log
+            build-temp/tests/bin/stress/
           if-no-files-found: ignore
           retention-days: 7
 
@@ -169,6 +177,8 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
 
       - name: Install Lazarus and Free Pascal
         run: |
@@ -176,7 +186,10 @@ jobs:
           sudo apt-get install --yes lazarus fpc
 
       - name: Build the Lazarus package and run the tiny consumer
-        run: bash ./smoke-package.sh 0.9.0
+        run: bash ./smoke-package.sh 1.0.0
+
+      - name: Verify clean installs and upgrades from tagged sources
+        run: python tools/check_upgrade.py
 
   package-smoke-windows:
     name: Package / Windows / lazbuild
@@ -186,6 +199,8 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
 
       - name: Install Lazarus and Free Pascal
         shell: pwsh
@@ -203,7 +218,10 @@ jobs:
 
       - name: Build the Lazarus package and run the tiny consumer
         shell: pwsh
-        run: .\smoke-package.ps1 -ExpectedVersion 0.9.0
+        run: .\smoke-package.ps1 -ExpectedVersion 1.0.0
+
+      - name: Verify clean installs and upgrades from tagged sources
+        run: python tools/check_upgrade.py
 
   docs-checks:
     name: Documentation / Checks
@@ -216,7 +234,7 @@ jobs:
 
       - name: Check release metadata consistency
         shell: pwsh
-        run: pwsh -NoProfile -File ./tools/check-release-metadata.ps1 -ExpectedVersion 0.9.0
+        run: pwsh -NoProfile -File ./tools/check-release-metadata.ps1 -ExpectedVersion 1.0.0-rc.1
 
       - name: Check links, fences, example paths, and stale cheat sheet
         shell: pwsh

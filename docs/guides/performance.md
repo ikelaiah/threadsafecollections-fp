@@ -30,6 +30,39 @@ the benchmark makes 100 successful linear searches. At 100,000 it makes
 ranged from 31.7 to 115.9 ms. Their median was 38.3 ms. Repeat a suspicious
 result on an idle machine before drawing a conclusion.
 
+## Candidate recheck
+
+We repeated all 126 comparisons three times on the same Windows host with
+the original compiler, flags, seed and workload sizes. That adds 5,670 raw
+timings. Each cell below is the median of three launch averages in
+**microseconds**. Lower means less elapsed time.
+
+| Workload | v0.9.0 | First | Repeat | Confirm |
+|---|---:|---:|---:|---:|
+| Dictionary · sequential reads · 100,000 | 10,880 | 18,913 | 10,276 | 10,529 |
+| Dictionary · 8-character keys · 100,000 | 9,879 | 16,287 | 10,720 | 10,476 |
+| Dictionary · TryGetValue · 100,000 | 11,309 | 17,029 | 10,506 | 10,499 |
+| List · concurrent Add · 10,000 | 1,693 | 2,584 | 1,624 | 1,624 |
+| Deque · concurrent PushBack · 10,000 | 2,273 | 2,544 | 3,105 | 2,359 |
+
+Sequential reads took 74% longer on the first pass. Within that pass,
+individual launch averages ranged from 10,205 to 19,341 µs. Both repeat
+medians were below the baseline. Concurrent deque pushes varied too,
+returning to within 4% of the baseline on the final run.
+
+The first pass used the v0.9.0 tag and the next two used the candidate
+package commit. Both have identical library and benchmark sources. Only
+two complexity comments differ from the original measured revision.
+No workload ran more than 7% slower in **all three** passes. The large
+differences did not persist. Repeat your workload on a controlled host
+before drawing conclusions about smaller differences.
+
+| Run | Timings | Machine and build |
+|---|---|---|
+| First | [Samples](../../benchmarks/v1.0.0-rc.1/first/samples.csv) | [Environment](../../benchmarks/v1.0.0-rc.1/first/environment.json) |
+| Repeat | [Samples](../../benchmarks/v1.0.0-rc.1/repeat/samples.csv) | [Environment](../../benchmarks/v1.0.0-rc.1/repeat/environment.json) |
+| Confirm | [Samples](../../benchmarks/v1.0.0-rc.1/confirm/samples.csv) | [Environment](../../benchmarks/v1.0.0-rc.1/confirm/environment.json) |
+
 ## Reproduce and compare
 
 Check out the [measured revision](https://github.com/ikelaiah/threadsafecollections-fp/commit/a23402333ebb570601018254a27d2c24d9643ed8)

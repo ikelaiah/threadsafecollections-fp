@@ -92,7 +92,7 @@ def load_config(versions_path: Path, release: str | None = None) -> SiteConfig:
         versions = data["versions"]
         if not isinstance(versions, list) or not versions:
             raise ValueError("versions must be a non-empty list")
-        selected_release = release or current
+        selected_release = release or data.get("candidate") or current
         entry = next((item for item in versions if item["release"] == selected_release), None)
         if entry is None:
             raise ValueError(f"release {selected_release!r} is not declared")

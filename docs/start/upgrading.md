@@ -1,0 +1,103 @@
+# Try the release candidate
+
+**If you use v0.9.0, rebuild your application without changing its collection calls.**
+The candidate keeps the [frozen source API](../reference/api-freeze.md).
+Keep your existing build so you can run the same workload on both versions.
+
+## Choose your starting point
+
+| Starting point | First step | What to check |
+|---|---|---|
+| New project | Follow the [five-minute example](quick-start.md) | The first `10` moves from index 0 to 3 when you reverse the sort. |
+| v0.9.0 | Rebuild in an empty output directory | Run your existing tests and compare application results. |
+| v0.8.11 | Recompile the same collection calls | If you parse benchmark results, check the [CSV changes](../guides/performance.md). |
+| v0.8.10 or earlier | Review direct calls to `DefaultHash` below | Also review [set equality and numeric keys](../history/RELEASE-NOTES-v0.8.11.md). |
+
+## Build side by side
+
+Clone the candidate into its own directory. These commands keep your current
+checkout untouched and retain the tags needed for the upgrade check.
+
+```console
+git clone --branch v1.0.0-rc.1 https://github.com/ikelaiah/threadsafecollections-fp.git tsc-rc1
+cd tsc-rc1
+```
+
+Choose **one** route for your application. Both use FPC 3.2.2 on
+[Windows or Linux x86-64](../reference/contracts-and-limitations.md#supported-and-verified-environments).
+
+![Choose FPC with a separate unit directory or Lazarus package units, then rebuild the application and rerun its tests.](../assets/upgrade.svg)
+
+- **FPC** — point `-Fu` at this checkout's `src`. Set `-FU` to a new
+  directory for compiled units. [Installation](installation.md) has the command.
+- **Lazarus** — open `package/lazarus/ThreadSafeCollections.lpk`, rebuild
+  the package and add it to the project requirements. Lazarus displays a
+  numeric version of `1.0.0`. Check the description for `v1.0.0-rc.1`.
+
+If Lazarus reports an ambiguous unit, check for a stale `.ppu` in `src`
+and for old versions in the search path. Rebuild from a clean checkout.
+To roll back, restore the previous source path or package and rebuild in
+a fresh directory. Compiled units are specific to the build.
+
+## Migrate an untyped hash call
+
+In v0.8.10, the untyped helper could not tell how many bytes the caller
+had supplied. For the three bytes below it hashed an empty buffer.
+Pass the length while the compiler still knows the array type.
+
+```pascal
+const
+  Key: array[0..2] of Byte = (97, 98, 99);  { ASCII abc }
+begin
+  if DefaultHash(Key, SizeOf(Key)) <> FNV1aHash('abc') then Halt(1);
+end.
+```
+
+[Runnable migration test](../../tests/UpgradeHash.lpr)
+
+Use the one-argument overloads for `Int64`, `QWord` and `Real`. For text,
+hash the contents with a string helper such as `FNV1aHash`. A managed
+string variable holds a reference, so its `SizeOf` is not the text length.
+Only pass a byte count you know is readable. For custom keys, equal values
+must still produce equal hashes.
+
+## Reproduce the checks
+
+Use a full Git clone with the release tags, Python 3.10 or later and FPC.
+The upgrade check also needs Lazarus. It exports committed sources from
+`HEAD` and the tags, so uncommitted library edits stay out of the result.
+
+```text
+python tools/check_upgrade.py
+python tools/check_api.py
+```
+
+Look for five passes. The first two reproduce the old hash and test the
+migration. The next three run the same v0.9.0 client against v0.9.0 source,
+candidate source and an isolated copy of the compiled Lazarus units.
+
+Build and run the [full suite](../project/building.md#running-the-tests)
+with `.\run-tests.ps1` on Windows or `bash ./run-tests.sh` on Linux.
+Then run the extended checks. The second command replays one seed.
+
+```text
+python tools/run_stress.py
+python tools/run_stress.py --seed 7919
+```
+
+| Check | Executions | What a pass tells you |
+|---|---:|---|
+| Full suite | 193 | No errors, failures or unfreed blocks |
+| Concurrent operations | 11 | Workers finish and the checked results agree |
+| Deadlock tests | 12 | The tested lock sequences complete |
+| Six stress cases × 12 seeds | 72 | Each process reports the requested seed and a clean heap |
+
+**288 executions per platform** includes intentional repeats. Each extended
+process has a four-minute timeout. Seeds repeat the generated input, while
+thread scheduling can change. The poor-hash case uses a fixed workload.
+
+If a check fails, keep the report and matching heap log from
+`build-temp/tests/bin/stress/`. Include the seed, OS, compiler and failing
+test name in a [report](https://github.com/ikelaiah/threadsafecollections-fp/issues).
+See the [gate review](../history/RELEASE-NOTES-v1.0.0-rc.1.md) for what
+remains before the stable release.

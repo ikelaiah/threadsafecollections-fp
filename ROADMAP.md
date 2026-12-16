@@ -151,7 +151,7 @@ Deque, and HashSet; and snapshot enumeration for Dictionary.
 - package metadata was brought to 0.8.7 and the misdated v0.8.6 release
   record was corrected.
 
-## Current baseline — 0.9.0
+## Current candidate — 1.0.0-rc.1
 
 The four native collections have 193 FPCUnit tests. Windows and Linux CI
 run the suite with leak checks, compile the examples, verify beginner
@@ -163,6 +163,7 @@ output and build a Lazarus package consumer.
 | [0.8.10](docs/history/RELEASE-NOTES-v0.8.10.md) | Safer list edits, deque lifetimes and capacity checks, with verified versioned manuals |
 | [0.8.11](docs/history/RELEASE-NOTES-v0.8.11.md) | Type-aware dictionary hashing, full-precision floating-point keys and symmetric set equality |
 | [0.9.0](docs/history/RELEASE-NOTES-v0.9.0.md) | Frozen native source API, measured Windows baseline and verified support matrix |
+| [1.0.0-rc.1](docs/history/RELEASE-NOTES-v1.0.0-rc.1.md) | Clean installs, tagged upgrades, extended stress and repeat measurements |
 
 ### What v0.9.0 establishes
 
@@ -173,16 +174,25 @@ output and build a Lazarus package consumer.
 - The [support matrix](docs/reference/contracts-and-limitations.md#supported-and-verified-environments)
   records the exact compiler, Lazarus, OS and architecture combinations.
 
+### Candidate review
+
+The [upgrade guide](docs/start/upgrading.md) covers clean source and
+Lazarus builds, the unchanged v0.9.0 caller and the legacy byte-buffer
+migration. Both CI targets run 95 additional concurrency checks with heap
+reports after the full suite. The [timing review](docs/guides/performance.md#candidate-recheck)
+compares three runs with the original baseline.
+
 ### Remaining work before 1.0
 
-1. Build a release candidate from a clean checkout. Follow both the direct
-   FPC and Lazarus installation instructions as a new consumer.
-2. Validate the upgrade path, including existing callers of the pre-0.8.11
-   untyped hash helper. Recheck the freeze and documented behavior.
-3. Rerun the [release gates](#release-gates), including extended stress
-   and leak checks. Investigate material performance changes on comparable
-   hardware and publish the evidence with the candidate.
-4. Resolve release-blocking defects before declaring 1.0.0.
+1. Review reports from real applications using the candidate, especially
+   mixed package paths, custom keys and concurrent iteration. Resolve every
+   critical or high correctness, deadlock, corruption or leak issue.
+2. Check any repeatable slowdown on a controlled host. Keep the raw runs
+   and distinguish machine variation from changes in the library.
+3. Rerun the [release gates](#release-gates) on the final revision. Check
+   the supported hosts, frozen declarations, examples and heap reports.
+4. On stable approval, remove the candidate flag from the documentation
+   catalogue, set the default to 1.0.0 and verify the tagged manuals.
 
 Atomic workflow helpers remain planned for 1.1. Additional platforms and
 collection families can follow once their scope and test coverage are clear.
@@ -196,8 +206,8 @@ collection families can follow once their scope and test coverage are clear.
 | 0.8.9 | API consistency and 1.0 preparation | **Delivered** (2026-08-24); pre-1.0 inconsistencies resolved, `Lock()` finalized, contracts documented |
 | 0.8.10 | Correctness and documentation | **Delivered** — bounds, ownership, callback and manual publishing fixes |
 | 0.8.11 | Hashing and set equality | **Delivered** — key distribution, real values and mixed comparers |
-| 0.9.0 | API freeze | **Current** — source contract, reproducible baseline and support matrix |
-| 1.0.0-rc.1 | Release candidate | **Next** — verify the release gates from a clean checkout |
+| 0.9.0 | API freeze | **Delivered** — source contract, reproducible baseline and support matrix |
+| 1.0.0-rc.1 | Release candidate | **Current** — clean builds, upgrade checks and extended stress |
 | 1.0.0 | Stable native core | Four well-tested collection families with documented, frozen contracts |
 | 1.1.0 | Atomic concurrent workflows | Compound operations eliminate common check-then-act races |
 | 1.2.0 | Read scalability | Measured parallel-read and contention improvements |

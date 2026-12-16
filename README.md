@@ -10,13 +10,17 @@
 
 <p align="center">
   <a href="https://github.com/ikelaiah/threadsafecollections-fp/actions/workflows/ci.yml"><img alt="CI example builds" src="https://github.com/ikelaiah/threadsafecollections-fp/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="CHANGELOG.md"><img alt="Version 0.9.0" src="https://img.shields.io/badge/version-0.9.0-8B5CF6.svg"></a>
+  <a href="CHANGELOG.md"><img alt="Version 1.0.0-rc.1" src="https://img.shields.io/badge/version-1.0.0--rc.1-8B5CF6.svg"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-1E3A8A.svg"></a>
   <a href="#supported-and-verified-environments"><img alt="Free Pascal 3.2.2 verified" src="https://img.shields.io/badge/Free%20Pascal-3.2.2%20verified-3B82F6.svg"></a>
   <a href="#supported-and-verified-environments"><img alt="Example builds: Windows and Linux" src="https://img.shields.io/badge/example%20builds-Windows%20%7C%20Linux-F59E0B.svg"></a>
   <a href="https://ikelaiah.github.io/threadsafecollections-fp/"><img alt="Docs site" src="https://img.shields.io/badge/docs-site-10B981.svg"></a>
   <a href="https://ikelaiah.github.io/fp-toolkit/"><img alt="Part of FP Toolkit" src="https://img.shields.io/badge/part%20of-FP%20Toolkit-1D3EC2.svg"></a>
 </p>
+
+**Testing v1.0.0-rc.1?** [Upgrade an existing application](docs/start/upgrading.md)
+or [read the candidate manual](https://ikelaiah.github.io/threadsafecollections-fp/1.0.0-rc.1/).
+The default manual and latest regular release remain v0.9.0.
 
 Choose a collection by the operation your program needs most. Each instance
 has its own lock and uses the standard Free Pascal units.
@@ -116,10 +120,12 @@ There are no required third-party Pascal packages.
 ### Use the source units directly
 
 Add this repository's `src` directory to your compiler's unit search path.
-From the repository root, `-Fusrc` does that for a command-line build:
+From the repository root, create a fresh `build-temp/client` directory
+and send compiled units there with `-FU`. Leaving them in `src` can cause
+Lazarus to report an ambiguous unit when you build the package.
 
 ```text
-fpc -Fusrc path/to/YourProgram.lpr
+fpc -B -Fusrc -FUbuild-temp/client -FEbuild-temp/client path/to/YourProgram.lpr
 ```
 
 In Lazarus, add `src` to **Project Options > Compiler Options > Paths > Other

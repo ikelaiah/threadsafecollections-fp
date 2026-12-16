@@ -11,7 +11,7 @@ and keep all generated files under `build-temp/`.
 Clone the repository:
 
 ```console
-git clone https://github.com/ikelaiah/threadsafecollections-fp.git
+git clone --branch v1.0.0-rc.1 https://github.com/ikelaiah/threadsafecollections-fp.git
 cd threadsafecollections-fp
 ```
 

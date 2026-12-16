@@ -12,13 +12,13 @@ BASELINE = ROOT / "benchmarks/v0.9.0"
 GUIDE = ROOT / "docs/guides/performance.md"
 
 
-def tables() -> str:
-    info = json.loads((BASELINE / "environment.json").read_text())
+def validate_samples(folder):
+    info = json.loads((folder / "environment.json").read_text())
     if (info["modified_inputs"] or info["launches_per_size"] != REPEATS or
             tuple(info["sizes"]) != SIZES or info["samples_per_launch"] != 5):
         raise ValueError("Expected a clean build and the published sampling schedule")
     runs = defaultdict(list)
-    with (BASELINE / "samples.csv").open(newline="") as stream:
+    with (folder / "samples.csv").open(newline="") as stream:
         for row in csv.DictReader(stream):
             runs[int(row["launch"]), int(row["items"])].append(row)
     for launch in range(1, REPEATS + 1):
@@ -27,7 +27,11 @@ def tables() -> str:
     if runs:
         raise ValueError("Unexpected benchmark launches or sizes")
 
-    times = aggregate(BASELINE)
+    return aggregate(folder)
+
+
+def tables() -> str:
+    times = validate_samples(BASELINE)
     lines = []
     for family, scenarios in SCENARIOS.items():
         lines.extend([f"### {family}", "", "| Scenario | 1,000 | 10,000 | 100,000 |",
@@ -40,6 +44,8 @@ def tables() -> str:
 
 
 if __name__ == "__main__":
+    for run in ("first", "repeat", "confirm"):
+        validate_samples(ROOT / "benchmarks/v1.0.0-rc.1" / run)
     rendered = tables()
     if sys.argv[1:] == ["--print"]:
         print(rendered)

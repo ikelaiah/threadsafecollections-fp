@@ -27,7 +27,7 @@ def exercise(work: Path, name: str, client: bytes, units: Path, *flags: str) -> 
     output = work / name
     output.mkdir()
     (output / "Client.lpr").write_bytes(client)
-    subprocess.run(["fpc", "-Cr", "-Co", *flags, f"-Fu{units}", "Client.lpr"],
+    subprocess.run(["fpc", "-Cr", "-Co", "-FU.", *flags, f"-Fu{units}", "Client.lpr"],
                    cwd=output, check=True, timeout=120)
     binary = output / ("Client.exe" if os.name == "nt" else "Client")
     subprocess.run([binary], cwd=output, check=True, timeout=30)

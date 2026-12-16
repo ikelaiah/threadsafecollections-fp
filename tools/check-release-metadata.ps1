@@ -33,8 +33,13 @@ function Test-Match {
 
 $Readme = Join-Path $RepoRoot 'README.md'
 $ReadmeText = Get-Content -LiteralPath $Readme -Raw
-$BadgeMatch = [regex]::Match($ReadmeText, 'version-(\d+\.\d+\.\d+)')
-if (-not $BadgeMatch.Success -or $BadgeMatch.Groups[1].Value -ne $ExpectedVersion) {
+if ($ExpectedVersion -notmatch '^\d+\.\d+\.\d+(?:-rc\.\d+)?$') {
+    throw "Expected a release or release candidate version."
+}
+$NumericVersion = $ExpectedVersion -replace '-rc\.\d+$', ''
+$IsCandidate = $ExpectedVersion -ne $NumericVersion
+$BadgeVersion = $ExpectedVersion.Replace('-', '--')
+if (-not $ReadmeText.Contains("badge/version-$BadgeVersion-")) {
     Add-Issue 'README.md : version badge does not match the expected version'
 }
 
@@ -44,15 +49,26 @@ $VersionNode = $Package.SelectSingleNode('/CONFIG/Package/Version')
 $Major = $VersionNode.GetAttribute('Major')
 if ($Major -eq '') { $Major = '0' }
 $PackageVersion = "$Major.$($VersionNode.GetAttribute('Minor')).$($VersionNode.GetAttribute('Release'))"
-if ($PackageVersion -ne $ExpectedVersion) {
-    Add-Issue "$PackageFile : package version '$PackageVersion' does not match '$ExpectedVersion'"
+if (-not $Package.CONFIG.Package.Description.Value.Contains("v$ExpectedVersion")) {
+    Add-Issue 'Lazarus package description is missing the release label'
+}
+if ($PackageVersion -ne $NumericVersion) {
+    Add-Issue "$PackageFile : package version '$PackageVersion' does not match '$NumericVersion'"
 }
 
 $DocsHome = Join-Path $DocsRoot 'start/index.md'
 $Catalog = Get-Content -LiteralPath (Join-Path $DocsRoot 'versions.json') -Raw | ConvertFrom-Json
 $Layout = Get-Content -LiteralPath (Join-Path $DocsRoot 'layout.json') -Raw | ConvertFrom-Json
 $CurrentEntries = @($Catalog.versions | Where-Object { $_.release -eq $ExpectedVersion })
-if ($Catalog.current -ne $ExpectedVersion -or $Layout.release -ne $ExpectedVersion) {
+$CheckoutVersion = $Catalog.current
+if ($Catalog.PSObject.Properties['candidate']) {
+    $CheckoutVersion = $Catalog.candidate
+    if (-not $IsCandidate) { Add-Issue 'Remove candidate when promoting a stable release' }
+}
+if ($Catalog.current -notmatch '^\d+\.\d+\.\d+$' -or $Catalog.current -notin $Catalog.versions.release) {
+    Add-Issue 'The default manual must be a listed stable release'
+}
+if ($CheckoutVersion -ne $ExpectedVersion -or $Layout.release -ne $ExpectedVersion) {
     Add-Issue 'docs/versions.json and docs/layout.json must identify the expected release'
 }
 if ($CurrentEntries.Count -ne 1 -or $CurrentEntries[0].source_ref -cne "v$ExpectedVersion") {
@@ -80,7 +96,10 @@ else {
 
 $CheatSheet = Join-Path $DocsRoot 'start/cheat-sheet.md'
 Test-Match $CheatSheet 'generated cheat sheet does not report the expected package version' `
-    ('Package version: `' + [regex]::Escape($ExpectedVersion) + '`')
+    ('Package version: `' + [regex]::Escape($NumericVersion) + '`')
+if ($IsCandidate) {
+    Test-Match $CheatSheet 'missing release candidate label' ([regex]::Escape($ExpectedVersion))
+}
 
 if ($Issues.Count -gt 0) {
     Write-Host "Release metadata checks for v$ExpectedVersion found problems:"
