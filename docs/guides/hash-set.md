@@ -224,7 +224,25 @@ During a `for..in` loop, other threads accessing the same set wait until enumera
 
 `IntersectWith` snapshots the other collection with `ToArray` before acquiring this set's lock. That avoids the ABBA lock-order deadlock that would happen if two threads called `A.IntersectWith(B)` and `B.IntersectWith(A)`. It builds an array-backed hash index over that snapshot using this set's hash and equality functions, then performs average O(n+m) membership filtering without calling the source collection while the destination lock is held.
 
-`AddRange`, `RemoveRange`, `ExceptWith`, `Overlaps`, and `SetEquals` also use `ToArray` snapshots of the other collection.
+`AddRange`, `RemoveRange`, `ExceptWith` and `Overlaps` also snapshot the
+other collection. Membership checks use the receiving set’s rules.
+
+### Comparing sets with different comparers
+
+`A.SetEquals(B)` requires equal counts and one-to-one matches. Both
+comparers must accept each pair. A nil argument returns `False`.
+
+| A ignores case | B respects case | Result in either direction |
+|---|---|---|
+| `a`, `b` | `a`, `b` | True |
+| `a`, `b` | `A`, `b` | False. B distinguishes `a` from `A`. |
+| `a`, `b` | `a`, `A` | False. Neither spelling matches `b`. |
+
+The method snapshots A, then locks B while checking its count and finding
+the stored value for each member of A. It releases B before checking those
+pairs with A’s comparer. Each set contributes a consistent view, taken at
+a different time. Concurrent writes can change the answer between calls.
+Use external synchronization when both views must describe the same instant.
 
 ## Hashing
 
@@ -233,7 +251,10 @@ Specialized hash functions:
 - `Integer`: multiplicative hash
 - `string`: `XXHash32`
 - `Boolean`: multiplicative hash of the Boolean value
-- `Real`: fixed-point conversion hash
+- `Real` uses the full value without decimal rounding. Positive and negative
+  zero represent one member, as do all NaNs. Positive and negative infinity
+  remain distinct. For example, both `1.0` and `1.0000001` can be stored and
+  retrieved, and hashing `1.0e20` needs no integer conversion.
 
 The generic `TThreadSafeHashSet<T>` does not auto-select a hash function for arbitrary `T`; callers provide one.
 
@@ -266,7 +287,7 @@ The set does not shrink automatically after removals.
 | `UnionWith` | Delegates to `AddRange(Collection)` |
 | `ExceptWith` | O(m) average after source snapshot |
 | `Overlaps` | O(m) average after source snapshot |
-| `SetEquals` | O(m) average after source snapshot |
+| `SetEquals` | O(n) average time and O(n) temporary space for n members of the receiver |
 
 ## Usage Examples
 

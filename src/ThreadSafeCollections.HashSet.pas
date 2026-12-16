@@ -469,7 +469,7 @@ type
       SetEquals:
         Determines whether the current set contains exactly the same elements as another collection.
         
-        This function verifies that both sets have the same size and contain the same elements.
+        Both sets must agree on each matched pair, even with different comparers.
         
         Parameters:
           - Collection: The IThreadSafeHashSet to compare with
@@ -553,6 +553,8 @@ function RealHash(const Value: Real): Cardinal;
 
 implementation
 
+uses Math;
+
 { TEntryAllocator implementation }
 
 procedure TThreadSafeHashSet.TEntryAllocator.Init;
@@ -631,6 +633,10 @@ end;
 
 function RealEquals(const A, B: Real): Boolean;
 begin
+  if IsNan(A) then
+    Exit(IsNan(B));
+  if IsNan(B) then
+    Exit(False);
   Result := A = B;
 end;
 
@@ -654,12 +660,8 @@ begin
 end;
 
 function RealHash(const Value: Real): Cardinal;
-var
-  IntValue: Int64;
 begin
-  // Convert to fixed-point (6 decimal places) then hash
-  IntValue := Int64(Trunc(Value * 1000000));
-  Result := DefaultHash(IntValue);
+  Result := DefaultHash(Value);
 end;
 
 constructor TThreadSafeHashSet.Create(AEqualityComparer: specialize THashSetEqualityComparer<T>;
@@ -1220,23 +1222,45 @@ end;
 
 function TThreadSafeHashSet.SetEquals(const Collection: specialize IThreadSafeHashSet<T>): Boolean;
 var
-  OtherArray: _TArray;
+  Items, Matches: _TArray;
   I: Integer;
+
+  function FindMatches: Boolean;
+  var
+    OtherLock: ILockToken;
+    J: Integer;
+  begin
+    // Read the count and the stored representatives under one lock.
+    // Its lifetime ends here, before invoking this set's comparer.
+    OtherLock := Collection.Lock;
+    if Length(Items) <> Collection.Count then
+      Exit(False);
+    SetLength(Matches, Length(Items));
+    for J := 0 to High(Items) do
+      if not Collection.TryGetValue(Items[J], Matches[J]) then
+        Exit(False);
+    Result := True;
+  end;
+
 begin
-  Result := False;
-  
   if Collection = nil then
-    Exit;
-    
-  if Count <> Collection.Count then
-    Exit;
-    
-  OtherArray := Collection.ToArray;
-  for I := 0 to Length(OtherArray) - 1 do
-    if not Contains(OtherArray[I]) then
-      Exit;
-      
-  Result := True;
+    Exit(False);
+
+  Items := ToArray;
+  if not FindMatches then
+    Exit(False);
+
+  // The other comparer accepted each pair. Requiring ours to agree also
+  // prevents two distinct items from matching the same representative.
+  FLock.Acquire;
+  try
+    for I := 0 to High(Items) do
+      if not FEqualityComparer(Items[I], Matches[I]) then
+        Exit(False);
+    Result := True;
+  finally
+    FLock.Release;
+  end;
 end;
 
 end.

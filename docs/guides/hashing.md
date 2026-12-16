@@ -81,14 +81,43 @@ to a bucket. List and Deque are ordered collections and never hash anything.
 |---|---|---|
 | Dictionary | `string` | XXHash32 |
 | Dictionary | `integer` | MultiplicativeHash |
-| Dictionary | other key types | custom hash if supplied, otherwise DefaultHash (FNV-1a on raw bytes) |
+| Dictionary | floating-point keys | Normalized zeros and NaNs, otherwise FNV-1a over the value |
+| Dictionary | other key types | RTL default equality comparer’s `GetHashCode` |
 | HashSet | `string` | XXHash32 |
 | HashSet | `integer` | MultiplicativeHash |
 | HashSet | `Boolean` | MultiplicativeHash of the Boolean value |
-| HashSet | `Real` | fixed-point conversion hash |
+| HashSet | `Real` | FNV-1a over the normalized `Real` value |
 | HashSet | custom generic `T` | caller-supplied hash function |
 
 ---
+
+A supplied dictionary hash callback overrides the defaults in the table.
+
+## Choosing a hash for a custom key
+
+Start with equality. If two values compare equal, every lookup must send
+them to the same bucket. The [dictionary example](dictionary.md#construction)
+uses the same two name fields for comparison and hashing.
+
+`DefaultHash` accepts an `Int64`, a `QWord` or a `Real`. For a fixed byte
+array, pass the number of bytes explicitly. The byte count must fit the
+buffer. This example hashes all 16 bytes of an identifier.
+
+```pascal
+type
+  TIdentifier = array[0..15] of Byte;
+
+function HashIdentifier(const Key: TIdentifier): Cardinal;
+begin
+  Result := DefaultHash(Key, SizeOf(Key));
+end;
+```
+
+In v0.8.10 the untyped parameter lost its size. When upgrading an old
+`DefaultHash(Key)` call, use the byte-count form only when equality compares
+every byte. A string variable can hold a pointer, and records can include
+padding. Hash their logical contents instead. Keep original keys when
+saving data because hash values and bucket order can change across versions.
 
 ## How XXHash32 works — the three stages
 
@@ -112,8 +141,8 @@ After each chunk the accumulator looks completely different from what it was bef
 
 ### Stage 2 — Fold in the length
 
-Add the original string length into the accumulator. This helps distinguish
-inputs with related byte patterns, but it cannot make collisions impossible.
+The four-lane path adds the original length before processing the tail.
+The short-string path skips this step. Neither path guarantees unique hashes.
 
 ### Stage 3 — Finalisation (avalanche)
 

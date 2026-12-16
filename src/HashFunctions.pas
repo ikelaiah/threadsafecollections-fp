@@ -19,9 +19,8 @@ unit HashFunctions;
   - Very fast single multiplication
   
   DefaultHash
-  - Fallback for other types
-  - Uses FNV-1a algorithm on raw bytes
-  - Reasonable performance for unknown types
+  - FNV-1a for 64-bit integers, Real values and explicit byte ranges
+  - Use the byte-count form only for keys with bytewise equality
 }
 
 interface
@@ -30,9 +29,15 @@ interface
 function XXHash32(const Key: string): Cardinal;
 function FNV1aHash(const Key: string): Cardinal;
 function MultiplicativeHash(Key: Cardinal): Cardinal;
-function DefaultHash(const Key): Cardinal;
+function DefaultHash(const Key: Int64): Cardinal; overload;
+function DefaultHash(const Key: QWord): Cardinal; overload;
+function DefaultHash(const Key: Real): Cardinal; overload;
+// Key must reference at least ByteCount readable bytes.
+function DefaultHash(const Key; ByteCount: SizeUInt): Cardinal; overload;
 
 implementation
+
+uses Math;
 
 // All hash functions use intentional modular (wrap-around) 32-bit arithmetic.
 // Disable range checking for this entire unit so FPC does not raise ERangeError
@@ -190,21 +195,45 @@ begin
   Result := Key * GOLDEN_RATIO;
 end;
 
-function DefaultHash(const Key): Cardinal;
+function DefaultHash(const Key; ByteCount: SizeUInt): Cardinal;
 var
   Data: PByte;
-  Size: Integer;
-  I: Integer;
 begin
+  // An untyped const carries no size. The caller supplies the byte count
+  // while the type is still known, including for the typed overloads below.
   Result := FNV_OFFSET_BASIS;
   Data := @Key;
-  Size := SizeOf(Key);
-
-  for I := 0 to Size - 1 do
+  while ByteCount > 0 do
   begin
-    Result := Result xor Data[I];
-    Result := Result * FNV_PRIME;
+    Result := (Result xor Data^) * FNV_PRIME;
+    Inc(Data);
+    Dec(ByteCount);
   end;
+end;
+
+function DefaultHash(const Key: Int64): Cardinal;
+begin
+  Result := DefaultHash(Key, SizeOf(Key));
+end;
+
+function DefaultHash(const Key: QWord): Cardinal;
+begin
+  Result := DefaultHash(Key, SizeOf(Key));
+end;
+
+function DefaultHash(const Key: Real): Cardinal;
+var
+  Normalized: Real;
+begin
+  // RealEquals groups signed zeros and treats every NaN as one member.
+  // Keep the full representation of all other values, including infinities.
+  if IsNan(Key) then
+    Normalized := NaN
+  else if Key = 0 then
+    Normalized := 0
+  else
+    Normalized := Key;
+  Result := DefaultHash(Normalized, SizeOf(Normalized));
 end;
 
 {$POP}

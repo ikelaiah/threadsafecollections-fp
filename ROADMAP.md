@@ -151,47 +151,34 @@ Deque, and HashSet; and snapshot enumeration for Dictionary.
 - package metadata was brought to 0.8.7 and the misdated v0.8.6 release
   record was corrected.
 
-## Current baseline — 0.8.9
+## Current baseline — 0.8.11
 
-0.8.9 delivered the API consistency and 1.0 preparation milestone. The FPCUnit
-suite grew from 146 to 175 tests:
+The four native collections have 193 FPCUnit tests. Windows and Linux CI
+run the suite with leak checks, compile the examples, verify beginner
+output and build a Lazarus package consumer.
 
-- `Lock()` is finalized: every collection uses a re-entrant lock
-  (`TRecursiveCriticalSection`), so the owning thread can safely combine a
-  manual token with public calls and nest tokens, while other threads remain
-  excluded. The previously Windows-only re-entry regression now runs on every
-  platform, and new tests cover re-entrant public calls, nested tokens,
-  compound check-then-update, and lock-holding iteration with public calls.
-- Exception contracts are normalized to standard FPC classes
-  (`EArgumentOutOfRangeException`, `EListError`, `EKeyNotFoundException`,
-  `EArgumentException`, `EInvalidOperation`) and pinned by regression tests.
-- Construction is normalized and documented: generic HashSet construction
-  rejects nil callbacks, Dictionary nil callbacks keep their built-in defaults,
-  capacity clamps/rounding are tested, and Dictionary `Count` is a read-only
-  property like the other collections.
-- The HashSet comparer surface for 1.0 is `THashSetEqualityComparer<T>`; the
-  legacy `TEqualityComparer<T>` alias is retained and deprecated for new code,
-  and mixed-generics tests prove the RTL and both collection units coexist.
-- Dictionary concrete-only members (`First`, `Last`, `BucketCount`,
-  `ResizeBuckets`) are documented as intentional diagnostics/advanced API that
-  are not part of the interface surface.
-- Stale version strings and the "Delphi's TDictionary interface" claim were
-  removed from the Dictionary source header and doc comments corrected.
-- The docs-as-code site, versioned GitHub Pages publishing, documentation
-  build/validation tooling, verified recipe examples, and the homepage-banner
-  fix are recorded in the changelog and release notes.
-- Windows CI now runs the Lazarus package-smoke job (`smoke-package.ps1`);
-  examples and FPCUnit suites remain automatically verified on Windows and
-  Linux.
+| Release | What changed |
+|---|---|
+| [0.8.9](docs/history/RELEASE-NOTES-v0.8.9.md) | Re-entrant lock tokens, consistent exceptions and documented construction rules |
+| [0.8.10](docs/history/RELEASE-NOTES-v0.8.10.md) | Safer list edits, deque lifetimes and capacity checks, with verified versioned manuals |
+| [0.8.11](docs/history/RELEASE-NOTES-v0.8.11.md) | Type-aware dictionary hashing, full-precision floating-point keys and symmetric set equality |
 
-Remaining weaknesses, addressed by later milestones:
+### Remaining work before 1.0
 
-- benchmarks remain local-only and point-in-time rather than
-  regression-controlled (candidates for the 1.0 release gates);
-- the v1.1 atomic-workflow surface (get-or-add, add-or-update, scoped access)
-  remains post-1.0; and
-- macOS and other targets are out of scope for now; the maintained focus is
-  Windows x86-64 and Linux.
+- **Review the public API.** Record the supported classes, interfaces,
+  helpers and deprecations. Add compile checks for representative callers,
+  including users of the new `DefaultHash` overloads.
+- **Publish a performance baseline.** Verify operation counts for uneven
+  thread splits. Record the commit, hardware, compiler flags, OS, seed,
+  workload and thread count alongside the results.
+- **Finish the support matrix.** Record the exact FPC, Lazarus, OS and
+  architecture combinations exercised by the release builds.
+- **Run a release candidate through the [release gates](#release-gates).**
+  Check installation from a clean checkout, review the migration guide
+  and rerun the stress, deadlock, leak and example checks.
+
+Atomic workflow helpers remain planned for 1.1. Additional platforms and
+collection families can follow once their scope and test coverage are clear.
 
 ## Milestones at a glance
 
@@ -200,8 +187,11 @@ Remaining weaknesses, addressed by later milestones:
 | 0.8.7 | CI and verification | Existing correctness claims become automated checks |
 | 0.8.8 | Concurrency hardening | Races, deadlocks, iteration, resize, and lifetime behavior are exercised |
 | 0.8.9 | API consistency and 1.0 preparation | **Delivered** (2026-08-24); pre-1.0 inconsistencies resolved, `Lock()` finalized, contracts documented |
-| 1.0.0 | Stable native core | **Next milestone** — four well-tested collection families with documented, frozen contracts |
-| 1.0.0 | Stable native core | Four well-tested collection families with documented contracts |
+| 0.8.10 | Correctness and documentation | **Delivered** — bounds, ownership, callback and manual publishing fixes |
+| 0.8.11 | Hashing and set equality | **Current** — key distribution, real values and mixed comparers |
+| 0.9.0 | Proposed API freeze | Review compatibility, publish benchmark evidence and finish the support matrix |
+| 1.0.0-rc.1 | Proposed release candidate | Verify the release gates from a clean checkout |
+| 1.0.0 | Stable native core | Four well-tested collection families with documented, frozen contracts |
 | 1.1.0 | Atomic concurrent workflows | Compound operations eliminate common check-then-act races |
 | 1.2.0 | Read scalability | Measured parallel-read and contention improvements |
 | 1.3–1.4 | Conditional compatibility breadth | Ordered/advanced families only after the compatibility gate |
@@ -237,7 +227,6 @@ Remaining weaknesses, addressed by later milestones:
 ## 0.8.8 — Concurrency hardening
 
 > **Delivered in v0.8.8 (2026-08-17).** See the
-> [current baseline](#current-baseline--089) and the
 > [v0.8.8 release notes](docs/history/RELEASE-NOTES-v0.8.8.md) for what was hardened.
 
 - Add deterministic, barrier/event-coordinated tests for List, Deque,
@@ -265,7 +254,6 @@ Remaining weaknesses, addressed by later milestones:
 ## 0.8.9 — API consistency and 1.0 preparation
 
 > **Delivered in v0.8.9 (2026-08-24).** See the
-> [current baseline](#current-baseline--089) and the
 > [v0.8.9 release notes](docs/history/RELEASE-NOTES-v0.8.9.md) for what was
 > finalized.
 
@@ -276,8 +264,8 @@ Remaining weaknesses, addressed by later milestones:
 - Specify and test duplicate keys, missing keys, indexes, empty deque operations,
   capacities, callback exceptions, partial bulk failures, and allocation failures
   where practical.
-- Finalize the safe use, redesign, or deprecation of `Lock()` so it cannot be
-  mistaken for a safe re-entrant multi-operation API.
+- Document how the owning thread can use `Lock()` for a sequence of public
+  calls on one collection, including nested tokens and release order.
 - Document purpose, complexity, atomicity, blocking, iterator implications,
   ownership, and exceptions for public core methods.
 - Review the candidate 1.0 public surface, final pre-1.0 deprecations, direct

@@ -68,7 +68,7 @@ constructor Create(
 
 Default bucket count is 16. Capacity is rounded to a power of two and is at least 4.
 
-For `string` and `integer` keys, the default constructor selects a built-in hash path. Default key equality uses `Generics.Defaults.TEqualityComparer<TKey>.Default`, so managed keys such as separately allocated equal strings compare semantically. For custom key types, provide both a hash function and an equality comparer when the RTL default is not the desired contract.
+For `string` and `integer` keys, the default constructor selects a built-in hash path. Most keys use `Generics.Defaults.TEqualityComparer<TKey>.Default` for equality. Floating-point keys follow the [numeric rules below](#hashing). For custom key types, provide both a hash function and an equality comparer when the RTL default is not the desired contract.
 
 ```pascal
 type
@@ -144,21 +144,25 @@ function Lock: ILockToken;
 
 ## Hashing
 
-The current key-dispatch cache is:
+A custom hash callback takes precedence for every key type. Otherwise the
+dictionary uses `XXHash32` for `string`, `MultiplicativeHash` for `Integer`,
+a numeric hash for floating-point keys and the RTL default equality
+comparer’s `GetHashCode` for other keys.
 
-```pascal
-TKeyKind = (kkString, kkInteger, kkOther);
-```
+For `Single`, `Double` (including `Real`) and `Extended`, the default
+callbacks treat positive and negative zero as one key and all NaNs as
+one key. Positive and negative infinity are distinct. Other values keep
+their original precision. Updating `-0.0` therefore changes the value you
+read back at `0.0`.
 
-- `string`: `XXHash32`
-- `integer`: `MultiplicativeHash`
-- other key types: custom hash if provided, otherwise `DefaultHash`
+For example, `Int64` keys that differ only in their high 32 bits can now
+spread across buckets. Two separately allocated `UnicodeString` values
+with the same text still find the same entry.
 
-`XXHash32` uses a 4-lane path for strings of at least 16 bytes and a single-lane path for shorter strings.
-
-`DefaultHash` hashes the raw in-memory bytes of `TKey`. For records with padding,
-managed fields, pointers, or a logical equality rule, provide explicit hash and
-equality functions that agree with one another.
+**Equal keys must hash alike.** If you compare names case-insensitively,
+apply the same case folding before hashing. For records with padding,
+managed fields or fields you ignore during comparison, supply callbacks
+that use the same logical fields. See the [record example](#construction).
 
 ## Thread Safety
 

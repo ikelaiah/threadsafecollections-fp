@@ -55,6 +55,9 @@ See [Lock Tokens (RAII)](../guides/lock-tokens.md) and the
 - An empty source adds nothing. Set intersection with a nil source clears
   the receiving set. List, dictionary and set bulk transfers snapshot the
   source before applying changes.
+- [Set equality](../guides/hash-set.md#comparing-sets-with-different-comparers)
+  requires both comparers to accept every match. The built-in real set groups
+  signed zeros together and treats all NaNs as one member.
 - Successful earlier changes survive a callback failure. See
   [list comparer exceptions](../guides/list.md#if-a-comparer-raises)
   for the behavior of in-place sorting.

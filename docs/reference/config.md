@@ -29,14 +29,14 @@ and preallocates the circular buffer. Growth doubles the buffer when it fills.
 
 ## Dictionary: hash and equality
 
-The default constructor works for `string` and `Integer` keys. The dictionary
-dispatches on the key type:
+When you omit the hash callback, the dictionary selects a hash by key type.
 
 | Key kind | Hash used |
 |---|---|
 | `string` | `XXHash32` |
 | `Integer` | `MultiplicativeHash` |
-| anything else | `DefaultHash` (FNV-1a over raw key bytes) |
+| `Single`, `Double`, `Extended` | Value bytes with signed zero and NaN normalization |
+| anything else | `TEqualityComparer<TKey>.Default.GetHashCode` |
 
 For custom or compound keys, provide both callbacks:
 
@@ -79,7 +79,7 @@ matching hash/equality helpers automatically:
 | `TThreadSafeHashSetInteger` | `Integer` | `MultiplicativeHash` |
 | `TThreadSafeHashSetString` | `string` | `XXHash32` |
 | `TThreadSafeHashSetBoolean` | `Boolean` | derived from the ordinal value |
-| `TThreadSafeHashSetReal` | `Real` | fixed-point `RealHash` |
+| `TThreadSafeHashSetReal` | `Real` | `RealHash` with signed zero and NaN normalization |
 
 `TThreadSafeHashSetString` also accepts an alternate hash function, e.g.
 `@FNV1aHash`.

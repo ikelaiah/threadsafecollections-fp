@@ -8,7 +8,7 @@
 >
 > Regenerate from the repository root with: `pwsh -File ./tools/generate-cheatsheet.ps1`
 
-Package version: `0.8.10`
+Package version: `0.8.11`
 
 ## Source Inputs
 
@@ -204,7 +204,10 @@ Package version: `0.8.10`
 - `function XXHash32(const Key: string): Cardinal;`
 - `function FNV1aHash(const Key: string): Cardinal;`
 - `function MultiplicativeHash(Key: Cardinal): Cardinal;`
-- `function DefaultHash(const Key): Cardinal;`
+- `function DefaultHash(const Key: Int64): Cardinal; overload;`
+- `function DefaultHash(const Key: QWord): Cardinal; overload;`
+- `function DefaultHash(const Key: Real): Cardinal; overload;`
+- `function DefaultHash(const Key; ByteCount: SizeUInt): Cardinal; overload;`
 
 ## Locking Notes
 
@@ -217,6 +220,6 @@ Package version: `0.8.10`
 ## Behaviour Notes
 
 - `TThreadSafeList` uses direction-aware binary search for `IndexOf` and `Contains` after either ascending or descending `Sort`.
-- Dictionary default key equality and `ContainsValue` use RTL type-aware default equality comparers.
+- Dictionary keys use RTL default equality except for floating-point keys. Real sets and floating-point dictionary keys group signed zeros together and treat all NaNs as one value. `ContainsValue` uses RTL equality.
 - Dictionary and HashSet collection bulk overloads snapshot the source before mutating the destination, avoiding nested source locks on POSIX.
 - `TThreadSafeDeque.PushRangeFront` prepends values in input order, so the last input item becomes the front item.

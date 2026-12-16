@@ -1,5 +1,24 @@
 # Test results
 
+## v0.8.11 · Hashing and set equality
+
+**11 focused tests passed** · 16 December 2026 · Win64 · Free Pascal 3.2.2
+
+```text
+PASS  11 tests | 0 errors | 0 failures | 0 unfreed blocks
+```
+
+| Suite | New tests | Coverage |
+|---|---:|---|
+| [Dictionary](ThreadSafeDictionaryTests.pas) | 5 | Every byte of an Int64, high-bit distribution, Unicode buffers, byte counts and floating-point keys |
+| [Hash set](ThreadSafeHashSetTests.pas) | 5 | Mixed comparers, distribution, precision, signed zero, large values, infinities and NaN |
+| [Deadlock](ThreadSafeCollections.DeadlockTests.pas) | 1 | Comparisons in both directions while each set changes |
+
+The full suite contains 193 tests. The [release CI jobs](https://github.com/ikelaiah/threadsafecollections-fp/actions/workflows/ci.yml?query=branch%3Av0.8.11)
+include Windows and Linux results, with test logs and HeapTrc reports.
+
+## v0.8.10 · Full local run
+
 **182 passed across 10 suites** · 16 December 2026 · Win64 · Free Pascal 3.2.2
 
 ```text

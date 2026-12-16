@@ -164,7 +164,7 @@ jobs:
           sudo apt-get install --yes lazarus fpc
 
       - name: Build the Lazarus package and run the tiny consumer
-        run: bash ./smoke-package.sh 0.8.10
+        run: bash ./smoke-package.sh 0.8.11
 
   package-smoke-windows:
     name: Package / Windows / lazbuild
@@ -191,7 +191,7 @@ jobs:
 
       - name: Build the Lazarus package and run the tiny consumer
         shell: pwsh
-        run: .\smoke-package.ps1 -ExpectedVersion 0.8.10
+        run: .\smoke-package.ps1 -ExpectedVersion 0.8.11
 
   docs-checks:
     name: Documentation / Checks
@@ -204,7 +204,7 @@ jobs:
 
       - name: Check release metadata consistency
         shell: pwsh
-        run: pwsh -NoProfile -File ./tools/check-release-metadata.ps1 -ExpectedVersion 0.8.10
+        run: pwsh -NoProfile -File ./tools/check-release-metadata.ps1 -ExpectedVersion 0.8.11
 
       - name: Check links, fences, example paths, and stale cheat sheet
         shell: pwsh

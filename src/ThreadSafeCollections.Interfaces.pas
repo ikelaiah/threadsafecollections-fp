@@ -227,7 +227,7 @@ type
     /// <summary>Checks if sets share any elements</summary>
     /// <complexity>O(min(n,m)) where n and m are set sizes</complexity>
     function Overlaps(const Collection: specialize IThreadSafeHashSet<T>): Boolean;
-    /// <summary>Checks if sets contain exactly same elements</summary>
+    /// <summary>Checks equal counts and one-to-one matches accepted by both comparers</summary>
     /// <complexity>O(n) where n is set size</complexity>
     function SetEquals(const Collection: specialize IThreadSafeHashSet<T>): Boolean;
   end;

@@ -23,10 +23,9 @@
 
   Key lookup behaviour:
   - string keys hash with XXHash32, integer keys with MultiplicativeHash,
-    and every other key type with DefaultHash (FNV-1a over raw bytes)
+    floating-point keys by normalized value and other keys with the RTL comparer
     unless a custom hash function is supplied.
-  - nil hash/equality callbacks select these defaults; supplying one
-    callback requires supplying the other.
+  - Each nil callback selects its own default. Equal keys must hash alike.
 
   NOTE: This implementation shares common hash table patterns with ThreadSafeCollections.HashSet.
         Both use: bucket arrays, GetBucketIndex, Resize, CheckLoadFactor, and entry chaining.
@@ -170,7 +169,7 @@ type
     type
       // Key kind cached at construction to avoid repeated TypeInfo pointer comparisons
       // on every hash operation.
-      TKeyKind = (kkString, kkInteger, kkOther);
+      TKeyKind = (kkString, kkInteger, kkSingle, kkDouble, kkExtended, kkOther);
 
       // Block allocator for TEntry records.
       // Allocates entries in flat blocks of ENTRY_BLOCK_SIZE to avoid per-entry heap
@@ -207,6 +206,8 @@ type
     { 
       Internal methods for hash table operations 
     }
+
+    function FloatValue(const Key: TKey): Extended;
 
     { GetHashValue
       Computes the hash value for a given key
@@ -679,6 +680,7 @@ type
 
 implementation
 
+uses Math;
 
 { TEntryAllocator implementation }
 
@@ -789,6 +791,14 @@ begin
     FKeyKind := kkString
   else if TypeInfo(TKey) = TypeInfo(integer) then
     FKeyKind := kkInteger
+  else if PTypeInfo(TypeInfo(TKey))^.Kind = tkFloat then
+    case GetTypeData(TypeInfo(TKey))^.FloatType of
+      ftSingle:   FKeyKind := kkSingle;
+      ftDouble:   FKeyKind := kkDouble;
+      ftExtended: FKeyKind := kkExtended;
+    else
+      FKeyKind := kkOther; // Currency and Comp have integer representations.
+    end
   else
     FKeyKind := kkOther;
 
@@ -843,7 +853,19 @@ begin
 end;
 
 
+function TThreadSafeDictionary.FloatValue(const Key: TKey): Extended;
+begin
+  case FKeyKind of
+    kkSingle: Result := PSingle(@Key)^;
+    kkDouble: Result := PDouble(@Key)^;
+  else
+    Result := PExtended(@Key)^;
+  end;
+end;
+
 function TThreadSafeDictionary.GetHashValue(const Key: TKey): cardinal;
+var
+  Value: Extended;
 begin
   // Use custom hash function if provided
   if Assigned(FHashFunc) then
@@ -855,8 +877,22 @@ begin
     case FKeyKind of
       kkString:  Result := XXHash32(string((@Key)^));
       kkInteger: Result := MultiplicativeHash(cardinal(integer((@Key)^)));
+      kkSingle, kkDouble, kkExtended:
+        begin
+          // FPC 3.2.2's RTL float hash calls Frexp, which cannot reduce
+          // infinity. Keep the original precision for finite nonzero keys.
+          Value := FloatValue(Key);
+          if IsNan(Value) then
+            Result := $7FC00000
+          else if Value = 0 then
+            Result := 0
+          else
+            Result := DefaultHash(Key, SizeOf(TKey));
+        end;
     else
-      Result := DefaultHash(Key);
+      // Hash managed keys by their contents using the same type information
+      // as CompareKeys, rather than hashing a pointer or an untyped buffer.
+      Result := FDefaultKeyComparer.GetHashCode(Key);
     end;
   end;
 
@@ -1168,9 +1204,21 @@ end;
 
 { Helper function to compare keys safely }
 function TThreadSafeDictionary.CompareKeys(const Left, Right: TKey): Boolean;
+var
+  A, B: Extended;
 begin
   if Assigned(FEqualityComparer) then
     Result := FEqualityComparer(Left, Right)
+  else if FKeyKind in [kkSingle, kkDouble, kkExtended] then
+  begin
+    A := FloatValue(Left);
+    B := FloatValue(Right);
+    if IsNan(A) then
+      Exit(IsNan(B));
+    if IsNan(B) then
+      Exit(False);
+    Result := A = B;
+  end
   else
     Result := FDefaultKeyComparer.Equals(Left, Right);
 end;

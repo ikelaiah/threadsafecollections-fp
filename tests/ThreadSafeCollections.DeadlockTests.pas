@@ -46,6 +46,12 @@ type
     procedure Execute; override;
   end;
 
+  TSetComparisonThread = class(TThread)
+  public
+    Left, Right: specialize IThreadSafeHashSet<Integer>;
+    procedure Execute; override;
+  end;
+
   TListAddWorker = class(TThread)
   private
     FList: TIntegerList;
@@ -132,6 +138,7 @@ type
   published
     procedure TestOppositeLockOrderDictionaryBulk;
     procedure TestOppositeLockOrderHashSetBulk;
+    procedure TestSetEqualsDuringOppositeUpdates;
     procedure TestOppositeLockOrderListBulk;
     procedure TestCrossCollectionSelfSourceBounded;
     procedure TestLockHoldingEnumerationBlocksMutationList;
@@ -470,6 +477,47 @@ begin
   finally
     SetA.Free;
     SetB.Free;
+  end;
+end;
+
+procedure TSetComparisonThread.Execute;
+var
+  I: Integer;
+begin
+  // Each side always has a different permanent member. The extra member
+  // changes between comparisons without making equality possible.
+  for I := 1 to 500 do
+  begin
+    Left.Add(-1);
+    if Left.SetEquals(Right) then
+      raise Exception.Create('Distinct permanent members compared equal');
+    Left.Remove(-1);
+  end;
+end;
+
+procedure TThreadSafeDeadlockTests.TestSetEqualsDuringOppositeUpdates;
+var
+  AB, BA: TSetComparisonThread;
+begin
+  AB := TSetComparisonThread.Create(True);
+  BA := TSetComparisonThread.Create(True);
+  try
+    AB.Left := TIntegerHashSet.Create;
+    AB.Right := TIntegerHashSet.Create;
+    AB.Left.AddRange([1, 2]);
+    AB.Right.AddRange([1, 3]);
+    BA.Left := AB.Right;
+    BA.Right := AB.Left;
+    AB.Start;
+    BA.Start;
+    if not WaitForThreadBounded(AB, 'A.SetEquals(B)') or
+       not WaitForThreadBounded(BA, 'B.SetEquals(A)') then
+      Halt(2);
+    AssertTrue('Forward comparison completed', AB.FatalException = nil);
+    AssertTrue('Reverse comparison completed', BA.FatalException = nil);
+  finally
+    AB.Free;
+    BA.Free;
   end;
 end;
 

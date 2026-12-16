@@ -5,7 +5,7 @@ unit ThreadSafeDictionaryTests;
 interface
 
 uses
-  Classes, SysUtils, fpcunit, testregistry, DateUtils, HashFunctions,
+  Classes, SysUtils, Math, fpcunit, testregistry, DateUtils, HashFunctions,
   ThreadSafeCollections.Dictionary, ThreadSafeCollections.Interfaces, Generics.Collections;
 
 type
@@ -112,6 +112,11 @@ type
     procedure Test36_AddRange;
     procedure Test37_ToArray;
     procedure Test38_ContainsValue;
+    procedure Test39_DefaultHashUsesAllInt64Bytes;
+    procedure Test40_Int64DictionaryHashDistribution;
+    procedure Test41_UnicodeKeysCompareByContent;
+    procedure Test42_DefaultHashByteCount;
+    procedure Test43_FloatingPointDictionaryKeys;
   end;
 
   // Add this type after other test thread types
@@ -1558,6 +1563,125 @@ begin
       on E: Exception do
         WriteLn('Lock failed: ', E.Message);
     end;
+  end;
+end;
+
+procedure TThreadSafeDictionaryTest.Test39_DefaultHashUsesAllInt64Bytes;
+var
+  Key: Int64;
+  ZeroHash: Cardinal;
+  I: Integer;
+begin
+  Key := 0;
+  ZeroHash := DefaultHash(Key);
+  for I := 0 to 7 do
+  begin
+    Key := Int64(1) shl (8 * I);
+    AssertTrue('Changing byte ' + IntToStr(I) + ' should affect the hash',
+      DefaultHash(Key) <> ZeroHash);
+  end;
+end;
+
+var
+  Int64Comparisons: Integer;
+
+function CountInt64Comparisons(const A, B: Int64): Boolean;
+begin
+  Inc(Int64Comparisons);
+  Result := A = B;
+end;
+
+procedure TThreadSafeDictionaryTest.Test40_Int64DictionaryHashDistribution;
+const
+  KeyCount = 1000;
+var
+  Dict: specialize TThreadSafeDictionary<Int64, Integer>;
+  I: Integer;
+begin
+  // Count comparisons instead of timing lookups. A single hash requires
+  // almost half a million comparisons just to insert these distinct keys.
+  Dict := specialize TThreadSafeDictionary<Int64, Integer>.Create(nil, @CountInt64Comparisons);
+  try
+    Int64Comparisons := 0;
+    for I := 1 to KeyCount do
+      Dict.Add(Int64(I) shl 32, I);
+    for I := 1 to KeyCount do
+      AssertEquals('Lookup after growth', I, Dict[Int64(I) shl 32]);
+    AssertTrue('High bits of Int64 keys must contribute to hashing',
+      Int64Comparisons < 4 * KeyCount);
+  finally
+    Dict.Free;
+  end;
+end;
+
+procedure TThreadSafeDictionaryTest.Test41_UnicodeKeysCompareByContent;
+var
+  Dict: specialize TThreadSafeDictionary<UnicodeString, Integer>;
+  Key, CopyOfKey: UnicodeString;
+begin
+  Dict := specialize TThreadSafeDictionary<UnicodeString, Integer>.Create;
+  try
+    Key := 'key' + WideChar($03BB);
+    CopyOfKey := Copy(Key, 1, Length(Key));
+    UniqueString(CopyOfKey);
+    Dict.Add(Key, 42);
+    AssertEquals('Separate string buffers must find the same entry', 42, Dict[CopyOfKey]);
+  finally
+    Dict.Free;
+  end;
+end;
+
+procedure TThreadSafeDictionaryTest.Test42_DefaultHashByteCount;
+const
+  Bytes: array[0..3] of AnsiChar = ('a', 'b', 'c', 'd');
+var
+  UnsignedKey: QWord;
+begin
+  AssertTrue('Zero bytes hash like the empty string',
+    DefaultHash(Bytes, 0) = FNV1aHash(''));
+  AssertTrue('Only the requested prefix contributes',
+    DefaultHash(Bytes, 3) = FNV1aHash('abc'));
+  UnsignedKey := High(QWord);
+  AssertTrue('Unsigned keys use all eight bytes',
+    DefaultHash(UnsignedKey) = DefaultHash(UnsignedKey, SizeOf(UnsignedKey)));
+end;
+
+procedure TThreadSafeDictionaryTest.Test43_FloatingPointDictionaryKeys;
+var
+  Dict: specialize TThreadSafeDictionary<Double, Integer>;
+  Singles: specialize TThreadSafeDictionary<Single, Integer>;
+  ExtendedKeys: specialize TThreadSafeDictionary<Extended, Integer>;
+begin
+  Dict := specialize TThreadSafeDictionary<Double, Integer>.Create;
+  try
+    Dict.Add(0.0, 1);
+    AssertEquals('Signed zeros share one key', 1, Dict[-0.0]);
+    Dict.Add(NaN, 2);
+    AssertEquals('NaN is retrievable', 2, Dict[-NaN]);
+    Dict.Add(Infinity, 3);
+    Dict.Add(NegInfinity, 4);
+    AssertEquals('Positive infinity', 3, Dict[Infinity]);
+    AssertEquals('Negative infinity', 4, Dict[NegInfinity]);
+  finally
+    Dict.Free;
+  end;
+
+  Singles := specialize TThreadSafeDictionary<Single, Integer>.Create;
+  try
+    Singles.Add(Infinity, 5);
+    AssertEquals('Single infinity', 5, Singles[Infinity]);
+  finally
+    Singles.Free;
+  end;
+
+  ExtendedKeys := specialize TThreadSafeDictionary<Extended, Integer>.Create;
+  try
+    ExtendedKeys.Add(1.0e20, 6);
+    ExtendedKeys.Add(NaN, 7);
+    AssertEquals('Extended finite key', 6, ExtendedKeys[1.0e20]);
+    AssertEquals('Extended NaN', 7, ExtendedKeys[NaN]);
+  finally
+    ExtendedKeys.Free;
   end;
 end;
 

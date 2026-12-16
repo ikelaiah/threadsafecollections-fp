@@ -373,7 +373,7 @@ $lines.Add('')
 $lines.Add('## Behaviour Notes')
 $lines.Add('')
 $lines.Add('- `TThreadSafeList` uses direction-aware binary search for `IndexOf` and `Contains` after either ascending or descending `Sort`.')
-$lines.Add('- Dictionary default key equality and `ContainsValue` use RTL type-aware default equality comparers.')
+$lines.Add('- Dictionary keys use RTL default equality except for floating-point keys. Real sets and floating-point dictionary keys group signed zeros together and treat all NaNs as one value. `ContainsValue` uses RTL equality.')
 $lines.Add('- Dictionary and HashSet collection bulk overloads snapshot the source before mutating the destination, avoiding nested source locks on POSIX.')
 $lines.Add('- `TThreadSafeDeque.PushRangeFront` prepends values in input order, so the last input item becomes the front item.')
 

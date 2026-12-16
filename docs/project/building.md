@@ -36,9 +36,9 @@ the package smoke consumer. Current CI runs these jobs:
 | Examples | Windows | `.\build-examples.ps1 -Configuration Release` with the FPC bundled in Lazarus 4.0.0 |
 | Tests | Linux | `./run-tests.sh` with the distribution `fpc` package |
 | Tests | Windows | `.\run-tests.ps1` with the FPC bundled in Lazarus 4.0.0 |
-| Package smoke | Linux | `./smoke-package.sh 0.8.10` with Lazarus and `lazbuild` from `apt` |
-| Package smoke | Windows | `./smoke-package.ps1 -ExpectedVersion 0.8.10` using Lazarus 4.0.0 |
-| Documentation checks | Linux | `pwsh -File ./tools/check-docs.ps1` and `pwsh -File ./tools/check-release-metadata.ps1 -ExpectedVersion 0.8.10` |
+| Package smoke | Linux | `./smoke-package.sh 0.8.11` with Lazarus and `lazbuild` from `apt` |
+| Package smoke | Windows | `./smoke-package.ps1 -ExpectedVersion 0.8.11` using Lazarus 4.0.0 |
+| Documentation checks | Linux | `pwsh -File ./tools/check-docs.ps1` and `pwsh -File ./tools/check-release-metadata.ps1 -ExpectedVersion 0.8.11` |
 
 On `windows-latest`, CI installs Lazarus 4.0.0. The examples and tests use
 its bundled FPC. The package job runs `lazbuild` and the smoke consumer.
@@ -155,7 +155,7 @@ lazbuild --build-all package/lazarus/ThreadSafeCollections.lpk
 
 The package points Lazarus at `src`, writes compiled units below
 `package/lazarus/lib/<target-cpu>-<target-os>/`, and declares the standard FCL
-package as a requirement. The package version in the current checkout is 0.8.10.
+package as a requirement. The package version in the current checkout is 0.8.11.
 
 ### Package smoke build
 
@@ -165,11 +165,11 @@ the version, that every unit in `src/` is listed in the package file, that
 a tiny consumer program compiles against the built package and runs.
 
 ```powershell
-.\smoke-package.ps1 -ExpectedVersion 0.8.10
+.\smoke-package.ps1 -ExpectedVersion 0.8.11
 ```
 
 ```bash
-./smoke-package.sh 0.8.10
+./smoke-package.sh 0.8.11
 ```
 
 The consumer program is `tools/package-smoke-consumer.lpr`; its artifacts stay
@@ -321,7 +321,7 @@ caller's current directory. The script creates a missing output directory.
 Two inexpensive checks run in CI and can be run locally with PowerShell 7:
 
 ```powershell
-pwsh -File ./tools/check-release-metadata.ps1 -ExpectedVersion 0.8.10
+pwsh -File ./tools/check-release-metadata.ps1 -ExpectedVersion 0.8.11
 pwsh -File ./tools/check-docs.ps1
 ```
 
@@ -349,7 +349,7 @@ At minimum:
 3. Regenerate `docs/start/cheat-sheet.md` if source declarations or its generator
    changed.
 4. Run `pwsh -File ./tools/check-docs.ps1` and
-   `pwsh -File ./tools/check-release-metadata.ps1 -ExpectedVersion 0.8.10`.
+   `pwsh -File ./tools/check-release-metadata.ps1 -ExpectedVersion 0.8.11`.
 5. Run `git diff --check`.
 
 Historical results are evidence for that recorded checkout only; they do not

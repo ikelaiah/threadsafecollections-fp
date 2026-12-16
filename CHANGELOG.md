@@ -10,6 +10,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.11] - 2026-12-16
+
+### Fixed
+
+- Dictionary fallback keys such as `Int64` and `UnicodeString` now use
+  the RTL default comparer’s hash. Distinct `Int64` keys previously fell
+  into one collision chain.
+- Real hash sets and floating-point dictionary keys preserve precision,
+  accept large values and infinities, and group signed zeros together.
+  All NaNs represent one key or member.
+- `SetEquals` requires both comparers to accept each match. Opposite
+  comparisons can proceed without holding both set locks at once.
+
+### Changed
+
+- **Direct hash helper calls** now use typed `DefaultHash` overloads for
+  `Int64`, `QWord` and `Real`. The old untyped parameter lost its size.
+  For bytewise keys use `DefaultHash(Key, SizeOf(Key))`. For logical keys,
+  [hash the fields used for equality](docs/guides/hashing.md#choosing-a-hash-for-a-custom-key).
+- Added eleven regression tests, updated the [roadmap](ROADMAP.md) and
+  documented [mixed-comparer examples](docs/guides/hash-set.md#comparing-sets-with-different-comparers).
+
 ## [0.8.10] - 2026-12-16
 
 ### Fixed

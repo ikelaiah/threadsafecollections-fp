@@ -83,6 +83,11 @@ type
     procedure Test19_TryGetValue;           // Safe value retrieval
     procedure Test20_IntersectWithLargeSnapshot; // Linear snapshot-index intersection
     procedure Test21_ComparerAliasesSameBehaviour;   // legacy + new-style comparer names
+    procedure Test22_SetEqualsMixedComparers;
+    procedure Test23_RealHashDistribution;
+    procedure Test24_RealHashPrecisionAndSignedZero;
+    procedure Test25_RealSetLargeValuesAndInfinities;
+    procedure Test26_RealSetNaNIsOneMember;
   end;
 
 { Special hash set class that forces collisions for testing }
@@ -1245,6 +1250,90 @@ begin
   finally
     LegacySet.Free;
   end;
+end;
+
+function FoldedEquals(const A, B: string): Boolean;
+begin
+  Result := LowerCase(A) = LowerCase(B);
+end;
+
+function FoldedHash(const Value: string): Cardinal;
+begin
+  Result := StringHash(LowerCase(Value));
+end;
+
+procedure TThreadSafeHashSetTest.Test22_SetEqualsMixedComparers;
+var
+  Folded, Exact: specialize IThreadSafeHashSet<string>;
+begin
+  Folded := specialize TThreadSafeHashSet<string>.Create(@FoldedEquals, @FoldedHash);
+  Exact := TThreadSafeHashSetString.Create;
+  Folded.AddRange(['a', 'b']);
+  Exact.AddRange(['a', 'A']);
+
+  // Both exact members match the same folded entry, leaving 'b' unmatched.
+  AssertFalse('Two spellings cannot cover two members', Folded.SetEquals(Exact));
+  AssertFalse('Different members must also fail in reverse', Exact.SetEquals(Folded));
+
+  Exact.Remove('A');
+  Exact.Add('b');
+  AssertTrue('Different comparers can agree on identical members', Folded.SetEquals(Exact));
+  AssertTrue('Identical members must also match in reverse', Exact.SetEquals(Folded));
+
+  Exact.Remove('a');
+  Exact.Add('A');
+  AssertFalse('Both comparers must accept each pair', Folded.SetEquals(Exact));
+  AssertFalse('The exact comparer rejects the spelling', Exact.SetEquals(Folded));
+end;
+
+procedure TThreadSafeHashSetTest.Test23_RealHashDistribution;
+var
+  Buckets: set of Byte;
+  I, Used: Integer;
+begin
+  // Power-of-two tables select buckets using the low bits of each hash.
+  Buckets := [];
+  for I := 1 to 1000 do
+    Include(Buckets, Byte(RealHash(I) and $FF));
+  Used := 0;
+  for I := 0 to 255 do
+    if I in Buckets then
+      Inc(Used);
+  AssertTrue('Sequential reals should reach at least half of 256 buckets', Used >= 128);
+end;
+
+procedure TThreadSafeHashSetTest.Test24_RealHashPrecisionAndSignedZero;
+var
+  NegativeZero: Real;
+begin
+  NegativeZero := -0.0;
+  AssertTrue('Equal zeros must hash alike', RealHash(0.0) = RealHash(NegativeZero));
+  AssertTrue('Insert positive zero', FRealSet.Add(0.0));
+  AssertFalse('Negative zero is a duplicate', FRealSet.Add(NegativeZero));
+  AssertTrue('Preserve differences below six decimal places',
+    RealHash(1.0) <> RealHash(1.0000001));
+end;
+
+procedure TThreadSafeHashSetTest.Test25_RealSetLargeValuesAndInfinities;
+var
+  Large: Real;
+begin
+  Large := 1.0e20;
+  AssertTrue('Add a large finite real', FRealSet.Add(Large));
+  AssertTrue('Add positive infinity', FRealSet.Add(Infinity));
+  AssertTrue('Add negative infinity', FRealSet.Add(NegInfinity));
+  AssertTrue('Find the large finite real', FRealSet.Contains(Large));
+  AssertTrue('Find positive infinity', FRealSet.Contains(Infinity));
+  AssertTrue('Find negative infinity', FRealSet.Contains(NegInfinity));
+end;
+
+procedure TThreadSafeHashSetTest.Test26_RealSetNaNIsOneMember;
+begin
+  AssertTrue('Add NaN', FRealSet.Add(NaN));
+  AssertFalse('All NaNs represent one member', FRealSet.Add(-NaN));
+  AssertTrue('Find NaN', FRealSet.Contains(NaN));
+  AssertTrue('Remove NaN', FRealSet.Remove(NaN));
+  AssertTrue('Set is empty again', FRealSet.IsEmpty);
 end;
 
 initialization

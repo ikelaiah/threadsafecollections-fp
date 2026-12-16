@@ -58,16 +58,13 @@ parameters).
     `TEqualityComparer<T>` alias from the HashSet unit remains accepted and is
     interchangeable, but can collide with `Generics.Defaults` in mixed programs),
     `THashFunction<T>`.
-  - List: `specialize TComparer<T>` from `Generics.Defaults`.
+  - List: `specialize TComparer<T>` from `ThreadSafeCollections.List`.
 
 ## Dictionary surface
 
-`IThreadSafeDictionary<TKey, TValue>` and the concrete class expose the same
-members; `Count` is a read-only property on both (v0.8.9 unified it with the
-other collections). Concrete-only diagnostic/advanced members that are **not**
-part of the interface surface: `First`, `Last`, `BucketCount`,
-`ResizeBuckets`. These are documented intentional extras, not v1.0 interface
-promises (see [Contracts & Limitations](contracts-and-limitations.md)).
+Both `IThreadSafeDictionary<TKey, TValue>` and the concrete class expose a
+read-only `Count` property. Only the concrete class exposes `First`, `Last`, `BucketCount`
+and `ResizeBuckets`. These advanced members sit outside the v1.0 interface (see [Contracts & Limitations](contracts-and-limitations.md)).
 
 ## Built-in helpers
 
