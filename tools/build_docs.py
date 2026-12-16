@@ -665,10 +665,12 @@ def page_shell(title: str, rendered: RenderedDocument, config: SiteConfig, layou
         release = item["release"]; label = f"v{release}" + (" (current)" if release == config.current else ""); selected = " selected" if release == config.release else ""
         options.append(f'<option value="{html.escape(relative_url(page.parent, output.parent / release / "index.html"), quote=True)}"{selected}>{html.escape(label)}</option>')
     canonical = f"{config.site_url}/{config.release}/{page.relative_to(output).as_posix()}"
+    icon = relative_url(page.parent, output / "assets/favicon.svg")
     current_release = ' <span class="current-release">Current</span>' if config.release == config.current else ""
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark">
+<link rel="icon" href="{html.escape(icon, quote=True)}">
 <meta name="description" content="{html.escape(layout.description, quote=True)}"><meta name="threadsafe-release" content="{html.escape(config.release, quote=True)}"><link rel="canonical" href="{html.escape(canonical, quote=True)}">
 <title>{html.escape(title)} — ThreadSafeCollections-FP</title><script>try{{var t=localStorage.getItem('threadsafe-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}}catch(e){{}}</script><link rel="stylesheet" href="{html.escape(stylesheet, quote=True)}"></head>
 <body data-doc-root="{html.escape(relative_url(page.parent, output), quote=True)}"><a class="skip-link" href="#content">Skip to content</a>
@@ -687,7 +689,7 @@ def prepare_output(output: Path, release: str) -> None:
 
 def copy_assets(output: Path, project_root: Path, layout: DocumentationLayout) -> None:
     assets = output / "assets"; assets.mkdir()
-    for name in ("site.css", "site.js"):
+    for name in ("site.css", "site.js", "favicon.svg"):
         source = DOC_ASSETS / name
         if not source.is_file():
             raise ValueError(f"missing documentation asset: {source}")
@@ -708,7 +710,7 @@ def copy_document_assets(source: Path, output: Path) -> None:
 
 def write_landing_page(site_root: Path, config: SiteConfig) -> None:
     target = f"{config.current}/index.html"; site_root.mkdir(parents=True, exist_ok=True)
-    (site_root / "index.html").write_text(f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="refresh" content="0; url={target}"><title>ThreadSafeCollections-FP documentation</title></head><body><main><p>Opening <a href="{target}">ThreadSafeCollections-FP {html.escape(config.current)} documentation</a>.</p></main></body></html>\n""", encoding="utf-8")
+    (site_root / "index.html").write_text(f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="{config.current}/assets/favicon.svg"><meta http-equiv="refresh" content="0; url={target}"><title>ThreadSafeCollections-FP documentation</title></head><body><main><p>Opening <a href="{target}">ThreadSafeCollections-FP {html.escape(config.current)} documentation</a>.</p></main></body></html>\n""", encoding="utf-8")
     (site_root / ".nojekyll").write_text("", encoding="utf-8")
     (site_root / "versions.json").write_text(json.dumps({"schema_version": 1, "current": config.current, "versions": config.versions}, indent=2) + "\n", encoding="utf-8")
 

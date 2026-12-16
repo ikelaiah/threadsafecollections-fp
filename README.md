@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="https://github.com/ikelaiah/threadsafecollections-fp/actions/workflows/ci.yml"><img alt="CI example builds" src="https://github.com/ikelaiah/threadsafecollections-fp/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="CHANGELOG.md"><img alt="Version 1.0.0-rc.1" src="https://img.shields.io/badge/version-1.0.0--rc.1-8B5CF6.svg"></a>
+  <a href="CHANGELOG.md"><img alt="Version 1.0.0" src="https://img.shields.io/badge/version-1.0.0-8B5CF6.svg"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-1E3A8A.svg"></a>
   <a href="#supported-and-verified-environments"><img alt="Free Pascal 3.2.2 verified" src="https://img.shields.io/badge/Free%20Pascal-3.2.2%20verified-3B82F6.svg"></a>
   <a href="#supported-and-verified-environments"><img alt="Example builds: Windows and Linux" src="https://img.shields.io/badge/example%20builds-Windows%20%7C%20Linux-F59E0B.svg"></a>
@@ -18,9 +18,9 @@
   <a href="https://ikelaiah.github.io/fp-toolkit/"><img alt="Part of FP Toolkit" src="https://img.shields.io/badge/part%20of-FP%20Toolkit-1D3EC2.svg"></a>
 </p>
 
-**Testing v1.0.0-rc.1?** [Upgrade an existing application](docs/start/upgrading.md)
-or [read the candidate manual](https://ikelaiah.github.io/threadsafecollections-fp/1.0.0-rc.1/).
-The default manual and latest regular release remain v0.9.0.
+**v1.0.0 is the first stable release.** If you use v0.9.0 or the release
+candidate, [rebuild without changing your collection calls](docs/start/upgrading.md).
+See [what the 1.x API guarantees](docs/reference/api-freeze.md).
 
 Choose a collection by the operation your program needs most. Each instance
 has its own lock and uses the standard Free Pascal units.
@@ -38,7 +38,7 @@ has its own lock and uses the standard Free Pascal units.
 [Browse it here](docs/start/index.md) ·
 [Run six recipes](docs/guides/recipes.md)
 
-This project is designed for learning and experimentation. Review the
+Review the
 [concurrency and ownership rules](docs/reference/contracts-and-limitations.md)
 before using it in production.
 
@@ -63,7 +63,7 @@ under `build-temp/`.
 Clone the repository:
 
 ```text
-git clone https://github.com/ikelaiah/threadsafecollections-fp.git
+git clone --branch v1.0.0 https://github.com/ikelaiah/threadsafecollections-fp.git
 cd threadsafecollections-fp
 ```
 
@@ -266,7 +266,7 @@ the last item between those two calls.
 
 ## Supported and verified environments
 
-The [v0.9.0 source API freeze](docs/reference/api-freeze.md) covers all four
+The [stable source API](docs/reference/api-freeze.md) covers all four
 native collections on **Free Pascal 3.2.2 for Windows and Linux x86-64**.
 CI runs on Windows Server 2025 with Lazarus 4.0 and Ubuntu 26.04.1 with
 Lazarus 4.4. The Windows 11 package build also runs with Lazarus 4.8.

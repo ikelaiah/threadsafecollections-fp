@@ -10,6 +10,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-17
+
+### Stable native API
+
+- The [1.x source compatibility guarantee](docs/reference/api-freeze.md)
+  covers the native list, deque, dictionary and hash set. The library
+  implementation is unchanged from v0.9.0 and v1.0.0-rc.1.
+- [Rebuild existing applications](docs/start/upgrading.md) with FPC 3.2.2
+  on Windows or Linux x86-64. The Lazarus package description now identifies
+  the stable release. Its numeric version is the same as the candidate's.
+
+### Verification and documentation
+
+- Added the candidate to the clean upgrade checks and repeated the
+  [performance measurements](docs/guides/performance.md#stable-release-recheck).
+- Made v1.0.0 the default online and offline manual. The selector retains
+  v1.0.0-rc.1, v0.9.0 and four earlier releases.
+- Tightened release label and manual source checks. Added a local browser
+  icon to the published manuals.
+- Recorded the [release review](docs/history/RELEASE-NOTES-v1.0.0.md)
+  and [next milestones](ROADMAP.md).
+
 ## [1.0.0-rc.1] - 2026-12-17
 
 ### Added

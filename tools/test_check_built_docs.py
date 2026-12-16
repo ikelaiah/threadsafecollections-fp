@@ -45,6 +45,15 @@ class CheckBuiltDocsTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             self.assertEqual([], check_site(self.build_fixture(Path(directory))))
 
+    def test_rejects_a_stale_candidate_reference_in_a_stable_build(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            site = self.build_fixture(Path(directory))
+            identity = site / "1.9.1/release.json"
+            data = json.loads(identity.read_text(encoding="utf-8"))
+            data["source_ref"] = "v1.9.1-rc.1"
+            identity.write_text(json.dumps(data), encoding="utf-8")
+            self.assertTrue(any("identity mismatch" in error for error in check_site(site)))
+
     def test_reports_a_missing_generated_link_target(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             site = self.build_fixture(Path(directory))

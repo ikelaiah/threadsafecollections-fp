@@ -1,9 +1,11 @@
 # Public API freeze
 
-**v0.9.0 freezes the native Free Pascal source API for the 1.0 release
-candidate.** Applications using the four collection families in v0.8.11
-can recompile without changing collection calls. The benchmark CSV format
-changed separately. See the [performance guide](../guides/performance.md).
+**The native collection API is stable throughout 1.x.** v1.0.0 keeps
+the declarations frozen in v0.9.0. Applications using the four native
+collections in v0.8.11, v0.9.0 or v1.0.0-rc.1 can
+[rebuild without changing collection calls](../start/upgrading.md).
+The benchmark CSV changed separately in v0.9.0. See the
+[performance guide](../guides/performance.md).
 
 ## Which declarations can I rely on?
 
@@ -66,9 +68,11 @@ hashes, lock tokens, overloads, properties and enumeration. CI runs both on
 Windows and Linux. The scanner follows this project's Pascal declaration
 style. The client and FPCUnit tests check binding and behavior independently.
 
-During the freeze, defer new features to 1.1. A required correctness change
-that affects callers needs an explicit compatibility review, migration
-instructions and regression coverage before updating the snapshot. Keep the
-original caller fixture to expose source breaks. From 1.0, compatible fixes
-use patch releases, compatible additions use minor releases and incompatible
-public changes require a major release.
+Keep the original caller fixture to expose source breaks. Review each
+declaration change alongside regression tests and migration instructions.
+
+| Change to the stable API | Release |
+|---|---|
+| Fix a bug while preserving compatibility | Patch, such as 1.0.1 |
+| Add a backward-compatible operation | Minor, such as 1.1.0 |
+| Break an existing contract | Major, such as 2.0.0 |

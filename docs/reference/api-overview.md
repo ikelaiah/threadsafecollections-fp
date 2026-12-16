@@ -55,7 +55,7 @@ parameters).
   - `TKeyArray<T>`, `TValueArray<T>`, `TPairArray<TKey, TValue>`.
 - Hash/equality callbacks:
   - Dictionary: `THashFunction<T>`, `TEqualityComparison<T>`.
-  - Hash set: `THashSetEqualityComparer<T>` (the 1.0-facing name; the legacy
+  - Hash set: `THashSetEqualityComparer<T>` (the recommended name; the legacy
     `TEqualityComparer<T>` alias from the HashSet unit remains accepted and is
     interchangeable, but can collide with `Generics.Defaults` in mixed programs),
     `THashFunction<T>`.

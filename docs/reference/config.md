@@ -61,7 +61,7 @@ constructor Create(AEqualityComparer: specialize THashSetEqualityComparer<T>;
 ```
 
 The comparer type is `THashSetEqualityComparer<T>` (a `function(const A, B: T):
-Boolean`). This is the intended 1.0-facing name. The older name
+Boolean`). This is the recommended name. The older name
 `TEqualityComparer<T>` (from the HashSet unit) is retained as a source-compatible
 legacy alias with an identical signature; use the unambiguous
 `THashSetEqualityComparer<T>` in new code, especially when a unit also imports

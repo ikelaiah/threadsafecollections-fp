@@ -1,30 +1,24 @@
-# Roadmap: 0.8.5 to 2.0.0 and Beyond
+# ThreadSafeCollections-FP roadmap
 
 [Documentation home](docs/start/index.md) · [Project README](README.md) · [Changelog](CHANGELOG.md)
 
-**Audience:** users and contributors tracking correctness, concurrency, API
-stability, compatibility, performance, and release work. Items are goals, not
-current API guarantees.
-
-ThreadSafeCollections-FP will first make its existing thread-safe generic
-collections trustworthy and stable. It may then grow into a source-compatible
-collection suite where there is demonstrated demand and a reviewed
-compatibility manifest. This is a capability roadmap, not a calendar: evidence
-from testing, portability, and benchmarks can move milestone contents.
+**v1.0.0 stabilizes the native collections.** The next milestone focuses on
+[atomic operations](#110--atomic-concurrent-workflows) for common multi-step
+workflows. Future milestones describe plans. The
+[API contract](docs/reference/api-freeze.md) defines what you can rely on today.
 
 ## Product direction and sequencing
 
-The committed native core is:
+The stable native core has four families.
 
-- `TThreadSafeList<T>`;
-- `TThreadSafeDeque<T>`;
-- `TThreadSafeDictionary<TKey, TValue>`; and
-- `TThreadSafeHashSet<T>`.
+- `TThreadSafeList<T>`
+- `TThreadSafeDeque<T>`
+- `TThreadSafeDictionary<TKey, TValue>`
+- `TThreadSafeHashSet<T>`
 
-The immediate path to 1.0 is deliberately depth-first: automated verification,
-concurrency hardening, API consistency, documented iterator/locking semantics,
-packaging, and reproducible benchmarks. New collection families are not a 1.0
-requirement.
+The 1.x series preserves the documented source API while adding compatible
+operations. Rebuild when changing versions. The compiler's unit files are
+specific to a build.
 
 The long-term direction has two complementary surfaces:
 
@@ -151,7 +145,7 @@ Deque, and HashSet; and snapshot enumeration for Dictionary.
 - package metadata was brought to 0.8.7 and the misdated v0.8.6 release
   record was corrected.
 
-## Current candidate — 1.0.0-rc.1
+## Current release — 1.0.0
 
 The four native collections have 193 FPCUnit tests. Windows and Linux CI
 run the suite with leak checks, compile the examples, verify beginner
@@ -164,8 +158,9 @@ output and build a Lazarus package consumer.
 | [0.8.11](docs/history/RELEASE-NOTES-v0.8.11.md) | Type-aware dictionary hashing, full-precision floating-point keys and symmetric set equality |
 | [0.9.0](docs/history/RELEASE-NOTES-v0.9.0.md) | Frozen native source API, measured Windows baseline and verified support matrix |
 | [1.0.0-rc.1](docs/history/RELEASE-NOTES-v1.0.0-rc.1.md) | Clean installs, tagged upgrades, extended stress and repeat measurements |
+| [1.0.0](docs/history/RELEASE-NOTES-v1.0.0.md) | Stable native contracts, verified candidate upgrades and the default 1.0 manual |
 
-### What v0.9.0 establishes
+### What v1.0.0 guarantees
 
 - The [source contract](docs/reference/api-freeze.md) matches v0.8.11.
   CI checks declarations and a compiled caller on Windows and Linux.
@@ -174,28 +169,22 @@ output and build a Lazarus package consumer.
 - The [support matrix](docs/reference/contracts-and-limitations.md#supported-and-verified-environments)
   records the exact compiler, Lazarus, OS and architecture combinations.
 
-### Candidate review
+### Release review
 
-The [upgrade guide](docs/start/upgrading.md) covers clean source and
-Lazarus builds, the unchanged v0.9.0 caller and the legacy byte-buffer
-migration. Both CI targets run 95 additional concurrency checks with heap
-reports after the full suite. The [timing review](docs/guides/performance.md#candidate-recheck)
-compares three runs with the original baseline.
+The [upgrade guide](docs/start/upgrading.md) covers clean builds from
+source and Lazarus, upgrades from v0.9.0 and v1.0.0-rc.1, and the legacy
+byte-buffer hash migration. The [performance review](docs/guides/performance.md#stable-release-recheck)
+compares three runs on the baseline machine.
 
-### Remaining work before 1.0
+### After 1.0
 
-1. Review reports from real applications using the candidate, especially
-   mixed package paths, custom keys and concurrent iteration. Resolve every
-   critical or high correctness, deadlock, corruption or leak issue.
-2. Check any repeatable slowdown on a controlled host. Keep the raw runs
-   and distinguish machine variation from changes in the library.
-3. Rerun the [release gates](#release-gates) on the final revision. Check
-   the supported hosts, frozen declarations, examples and heap reports.
-4. On stable approval, remove the candidate flag from the documentation
-   catalogue, set the default to 1.0.0 and verify the tagged manuals.
-
-Atomic workflow helpers remain planned for 1.1. Additional platforms and
-collection families can follow once their scope and test coverage are clear.
+1. Triage reports from real applications, especially custom comparers,
+   object lifetimes and iteration under contention. Ship compatible fixes
+   in 1.0.x and repeat the [release gates](#release-gates) for each patch.
+2. Define callback and lock behaviour before adding atomic operations in
+   1.1. Include deterministic race tests and runnable examples.
+3. Recheck throughput on representative hardware before changing locking
+   or storage. Retain the original samples for comparison.
 
 ## Milestones at a glance
 
@@ -207,9 +196,9 @@ collection families can follow once their scope and test coverage are clear.
 | 0.8.10 | Correctness and documentation | **Delivered** — bounds, ownership, callback and manual publishing fixes |
 | 0.8.11 | Hashing and set equality | **Delivered** — key distribution, real values and mixed comparers |
 | 0.9.0 | API freeze | **Delivered** — source contract, reproducible baseline and support matrix |
-| 1.0.0-rc.1 | Release candidate | **Current** — clean builds, upgrade checks and extended stress |
-| 1.0.0 | Stable native core | Four well-tested collection families with documented, frozen contracts |
-| 1.1.0 | Atomic concurrent workflows | Compound operations eliminate common check-then-act races |
+| 1.0.0-rc.1 | Release candidate | **Delivered** — clean builds, upgrade checks and extended stress |
+| 1.0.0 | Stable native core | **Current** — stable contracts for four collection families |
+| 1.1.0 | Atomic concurrent workflows | **Next** — compound operations for common check-then-act races |
 | 1.2.0 | Read scalability | Measured parallel-read and contention improvements |
 | 1.3–1.4 | Conditional compatibility breadth | Ordered/advanced families only after the compatibility gate |
 | 1.5.0 | Conditional 2.0 preview | Feature-complete façade, migration tooling, and validation |
@@ -316,6 +305,9 @@ Thread-safe individual operations do not automatically make a sequence such as
 an explicitly supported scoped-access mechanism, or external synchronization.
 
 ### Release gates
+
+The [v1.0.0 review](docs/history/RELEASE-NOTES-v1.0.0.md) records the
+evidence and remaining limits. Repeat these gates on every release.
 
 - Normal CI and supported-environment FPCUnit tests pass.
 - Concurrency stress and package smoke verification pass.

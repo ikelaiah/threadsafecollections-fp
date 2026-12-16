@@ -39,7 +39,8 @@ if ($ExpectedVersion -notmatch '^\d+\.\d+\.\d+(?:-rc\.\d+)?$') {
 $NumericVersion = $ExpectedVersion -replace '-rc\.\d+$', ''
 $IsCandidate = $ExpectedVersion -ne $NumericVersion
 $BadgeVersion = $ExpectedVersion.Replace('-', '--')
-if (-not $ReadmeText.Contains("badge/version-$BadgeVersion-")) {
+$BadgePattern = 'badge/version-' + [regex]::Escape($BadgeVersion) + '-[A-Za-z0-9]+\.svg'
+if ($ReadmeText -cnotmatch $BadgePattern -or -not $ReadmeText.Contains('alt="Version ' + $ExpectedVersion + '"')) {
     Add-Issue 'README.md : version badge does not match the expected version'
 }
 
@@ -49,7 +50,8 @@ $VersionNode = $Package.SelectSingleNode('/CONFIG/Package/Version')
 $Major = $VersionNode.GetAttribute('Major')
 if ($Major -eq '') { $Major = '0' }
 $PackageVersion = "$Major.$($VersionNode.GetAttribute('Minor')).$($VersionNode.GetAttribute('Release'))"
-if (-not $Package.CONFIG.Package.Description.Value.Contains("v$ExpectedVersion")) {
+$VersionPattern = [regex]::Escape($ExpectedVersion) + '(?![\w-]|\.\d)'
+if ($Package.CONFIG.Package.Description.Value -cnotmatch ("ThreadSafeCollections-FP v" + $VersionPattern)) {
     Add-Issue 'Lazarus package description is missing the release label'
 }
 if ($PackageVersion -ne $NumericVersion) {
@@ -75,7 +77,7 @@ if ($CurrentEntries.Count -ne 1 -or $CurrentEntries[0].source_ref -cne "v$Expect
     Add-Issue "docs/versions.json must map $ExpectedVersion to tag v$ExpectedVersion exactly once"
 }
 Test-Match $DocsHome "documentation home does not mention version $ExpectedVersion" `
-    ('ThreadSafeCollections-FP ' + [regex]::Escape($ExpectedVersion))
+    ('ThreadSafeCollections-FP ' + $VersionPattern)
 Test-Match $DocsHome "documentation home does not link RELEASE-NOTES-v$ExpectedVersion.md" `
     ('RELEASE-NOTES-v' + [regex]::Escape($ExpectedVersion) + '\.md')
 Test-Match $DocsHome "documentation home does not link PR_v$ExpectedVersion.md" `
@@ -91,7 +93,7 @@ if (-not (Test-Path -LiteralPath $ReleaseNotes)) {
 }
 else {
     Test-Match $ReleaseNotes 'release notes title does not mention the expected version' `
-        ('v' + [regex]::Escape($ExpectedVersion))
+        ('^# ThreadSafeCollections-FP v' + $VersionPattern)
 }
 
 $CheatSheet = Join-Path $DocsRoot 'start/cheat-sheet.md'
@@ -99,6 +101,10 @@ Test-Match $CheatSheet 'generated cheat sheet does not report the expected packa
     ('Package version: `' + [regex]::Escape($NumericVersion) + '`')
 if ($IsCandidate) {
     Test-Match $CheatSheet 'missing release candidate label' ([regex]::Escape($ExpectedVersion))
+}
+
+if (-not $IsCandidate -and (Get-Content -LiteralPath $CheatSheet -Raw) -match '(?m)^Release candidate ') {
+    Add-Issue 'Remove the release candidate label from the stable cheat sheet'
 }
 
 if ($Issues.Count -gt 0) {

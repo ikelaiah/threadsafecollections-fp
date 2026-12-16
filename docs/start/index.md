@@ -1,8 +1,8 @@
 # Start Here
 
-ThreadSafeCollections-FP 1.0.0-rc.1 is available for testing.
-[Try it with an existing project](upgrading.md) or [see what changed](../history/RELEASE-NOTES-v1.0.0-rc.1.md).
-The [default manual](https://ikelaiah.github.io/threadsafecollections-fp/) still covers v0.9.0.
+ThreadSafeCollections-FP 1.0.0 is the first stable release.
+[Upgrade an existing project](upgrading.md) or
+[read the release notes](../history/RELEASE-NOTES-v1.0.0.md).
 
 [Project README](../../README.md) · [Quick Start](quick-start.md) ·
 [API cheat sheet](cheat-sheet.md) · [Roadmap](../../ROADMAP.md) ·
@@ -83,6 +83,7 @@ Release notes:
 - [v0.8.11](../history/RELEASE-NOTES-v0.8.11.md)
 - [v0.9.0](../history/RELEASE-NOTES-v0.9.0.md)
 - [v1.0.0-rc.1](../history/RELEASE-NOTES-v1.0.0-rc.1.md)
+- [v1.0.0](../history/RELEASE-NOTES-v1.0.0.md)
 
 Development and design records:
 
@@ -96,13 +97,14 @@ Development and design records:
 - [v0.8.11 change summary](../history/PR_v0.8.11.md)
 - [v0.9.0 change summary](../history/PR_v0.9.0.md)
 - [v1.0.0-rc.1 change summary](../history/PR_v1.0.0-rc.1.md)
+- [v1.0.0 change summary](../history/PR_v1.0.0.md)
 - [Maintainability improvements](../history/MAINTAINABILITY_IMPROVEMENTS.md)
 - [Debugging tale](../history/Debugging-Tale.md)
 - [Hash-set constructor evolution](../history/HashSet-Constructor-Evolution.md)
 
 Test snapshots:
 
-- [Candidate checks and earlier test runs](../../tests/LatestTestOutput.md)
+- [Release checks and earlier test runs](../../tests/LatestTestOutput.md)
 - [December 2025 raw test output](../../tests/251220-test-output.txt)
 
 To assess the current checkout, run the tests yourself using

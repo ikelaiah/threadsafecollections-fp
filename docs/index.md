@@ -32,6 +32,9 @@ the lock before doing the slow part.
 - [Cheat sheet](start/cheat-sheet.md) lists declarations and costs.
 - [Building and verification](project/building.md) shows how to run the tests and reproduce results.
 
-This library is designed for learning and experimentation. Review the
-[contracts and limitations](reference/contracts-and-limitations.md) before
-adopting it in production. The version selector switches between releases.
+## What stays stable in 1.x
+
+The [source API](reference/api-freeze.md) covers all four collections.
+Read the [locking and ownership rules](reference/contracts-and-limitations.md)
+before sharing objects across threads. If you already use v0.9.0 or the
+candidate, follow the [upgrade guide](start/upgrading.md).

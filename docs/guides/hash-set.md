@@ -38,7 +38,7 @@ generic THashFunction<T> = function(const Value: T): Cardinal;
 ```
 
 `THashSetEqualityComparer<T>` is the constructor's comparer type and the
-**intended 1.0-facing name**. The original `TEqualityComparer<T>` name is
+**recommended name**. The original `TEqualityComparer<T>` name is
 retained as a legacy alias with the same signature and stays accepted by the
 constructor (kept for source compatibility); the distinct internal name avoids
 a Free Pascal late-specialization collision with `Generics.Defaults.TEqualityComparer<T>`.

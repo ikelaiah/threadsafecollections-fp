@@ -44,8 +44,9 @@ def tables() -> str:
 
 
 if __name__ == "__main__":
-    for run in ("first", "repeat", "confirm"):
-        validate_samples(ROOT / "benchmarks/v1.0.0-rc.1" / run)
+    for release in ("v1.0.0-rc.1", "v1.0.0"):
+        for run in ("first", "repeat", "confirm"):
+            validate_samples(ROOT / "benchmarks" / release / run)
     rendered = tables()
     if sys.argv[1:] == ["--print"]:
         print(rendered)

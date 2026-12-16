@@ -10,8 +10,6 @@
 
 Package version: `1.0.0`
 
-Release candidate `v1.0.0-rc.1`
-
 ## Source Inputs
 
 - `src/ThreadSafeCollections.Interfaces.pas`

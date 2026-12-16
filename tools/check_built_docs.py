@@ -123,7 +123,7 @@ def check_site(site: Path) -> list[str]:
             release = str(entry["release"])
             directory = site / release
             identity = json.loads((directory / "release.json").read_text(encoding="utf-8"))
-            if identity.get("release") != release or not identity.get("source_ref"):
+            if identity.get("release") != release or identity.get("source_ref") != entry["source_ref"]:
                 raise ValueError("release/source_ref identity mismatch")
             indexed = json.loads((directory / "search-index.json").read_text(encoding="utf-8"))
             if not isinstance(indexed, list) or not indexed:
@@ -135,7 +135,7 @@ def check_site(site: Path) -> list[str]:
         except (OSError, KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
             errors.append(f"{directory}: invalid release output: {exc}")
             continue
-        for asset in ("assets/site.css", "assets/site.js", "search-index.js"):
+        for asset in ("assets/site.css", "assets/site.js", "assets/favicon.svg", "search-index.js"):
             if not (directory / asset).is_file():
                 errors.append(f"{directory}: missing required asset: {asset}")
         pages = sorted(directory.rglob("*.html"))

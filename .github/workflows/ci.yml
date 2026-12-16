@@ -234,7 +234,7 @@ jobs:
 
       - name: Check release metadata consistency
         shell: pwsh
-        run: pwsh -NoProfile -File ./tools/check-release-metadata.ps1 -ExpectedVersion 1.0.0-rc.1
+        run: pwsh -NoProfile -File ./tools/check-release-metadata.ps1 -ExpectedVersion 1.0.0
 
       - name: Check links, fences, example paths, and stale cheat sheet
         shell: pwsh

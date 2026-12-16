@@ -38,7 +38,7 @@ the package smoke consumer. Current CI runs these jobs:
 | Tests | Windows | `.\run-tests.ps1` with the FPC bundled in Lazarus 4.0.0 |
 | Package smoke | Linux | `./smoke-package.sh 1.0.0` with Lazarus and `lazbuild` from `apt` |
 | Package smoke | Windows | `./smoke-package.ps1 -ExpectedVersion 1.0.0` using Lazarus 4.0.0 |
-| Documentation checks | Linux | `pwsh -File ./tools/check-docs.ps1` and `pwsh -File ./tools/check-release-metadata.ps1 -ExpectedVersion 1.0.0-rc.1` |
+| Documentation checks | Linux | `pwsh -File ./tools/check-docs.ps1` and `pwsh -File ./tools/check-release-metadata.ps1 -ExpectedVersion 1.0.0` |
 
 On `windows-latest`, CI installs Lazarus 4.0.0. The examples and tests use
 its bundled FPC. The package job runs `lazbuild` and the smoke consumer.
@@ -170,7 +170,7 @@ lazbuild --build-all package/lazarus/ThreadSafeCollections.lpk
 The package points Lazarus at `src`, writes compiled units below
 `package/lazarus/lib/<target-cpu>-<target-os>/`, and declares the standard FCL
 package as a requirement. Lazarus stores the numeric version `1.0.0`. The package
-description identifies this build as `v1.0.0-rc.1`. Use the Git tag to pin it.
+description identifies this build as `v1.0.0`. Use the Git tag to pin it.
 
 ### Package smoke build
 
@@ -191,7 +191,7 @@ The consumer program is `tools/package-smoke-consumer.lpr`; its artifacts stay
 under `build-temp/package-smoke/`. Both scripts fail with a non-zero exit code
 on any verification problem, so they can be used as CI gates.
 
-## Candidate checks
+## Release checks
 
 After the full suite, run `python tools/run_stress.py`. Both test jobs
 archive the individual reports and heap logs. Both package jobs also run
@@ -352,7 +352,7 @@ caller's current directory. The script creates a missing output directory.
 Two inexpensive checks run in CI and can be run locally with PowerShell 7:
 
 ```powershell
-pwsh -File ./tools/check-release-metadata.ps1 -ExpectedVersion 1.0.0-rc.1
+pwsh -File ./tools/check-release-metadata.ps1 -ExpectedVersion 1.0.0
 pwsh -File ./tools/check-docs.ps1
 ```
 
@@ -380,7 +380,7 @@ At minimum:
 3. Regenerate `docs/start/cheat-sheet.md` if source declarations or its generator
    changed.
 4. Run `pwsh -File ./tools/check-docs.ps1` and
-   `pwsh -File ./tools/check-release-metadata.ps1 -ExpectedVersion 1.0.0-rc.1`.
+   `pwsh -File ./tools/check-release-metadata.ps1 -ExpectedVersion 1.0.0`.
 5. Run `git diff --check`.
 
 Historical results are evidence for that recorded checkout only; they do not

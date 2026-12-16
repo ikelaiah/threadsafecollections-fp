@@ -44,7 +44,7 @@ legacy navigation fallback.
 ## Local verification
 
 ```text
-pwsh -NoProfile -File ./tools/check-release-metadata.ps1 -ExpectedVersion 1.0.0-rc.1
+pwsh -NoProfile -File ./tools/check-release-metadata.ps1 -ExpectedVersion 1.0.0
 pwsh -NoProfile -File ./tools/check-docs.ps1
 python tools/test_docs_examples.py
 python tools/test_build_docs.py

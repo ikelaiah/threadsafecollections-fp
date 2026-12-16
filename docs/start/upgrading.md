@@ -1,26 +1,27 @@
-# Try the release candidate
+# Upgrade to v1.0.0
 
-**If you use v0.9.0, rebuild your application without changing its collection calls.**
-The candidate keeps the [frozen source API](../reference/api-freeze.md).
-Keep your existing build so you can run the same workload on both versions.
+**Using v0.9.0 or v1.0.0-rc.1? Rebuild with the same collection calls.**
+v1.0.0 keeps the [frozen source API](../reference/api-freeze.md). Keep
+your current build so you can run the same workload on both versions.
 
 ## Choose your starting point
 
 | Starting point | First step | What to check |
 |---|---|---|
 | New project | Follow the [five-minute example](quick-start.md) | The first `10` moves from index 0 to 3 when you reverse the sort. |
+| v1.0.0-rc.1 | Select the stable Git tag and rebuild | The candidate and stable Lazarus packages share the same numeric version. Check the description. |
 | v0.9.0 | Rebuild in an empty output directory | Run your existing tests and compare application results. |
 | v0.8.11 | Recompile the same collection calls | If you parse benchmark results, check the [CSV changes](../guides/performance.md). |
 | v0.8.10 or earlier | Review direct calls to `DefaultHash` below | Also review [set equality and numeric keys](../history/RELEASE-NOTES-v0.8.11.md). |
 
 ## Build side by side
 
-Clone the candidate into its own directory. These commands keep your current
+Clone v1.0.0 into its own directory. These commands keep your current
 checkout untouched and retain the tags needed for the upgrade check.
 
 ```console
-git clone --branch v1.0.0-rc.1 https://github.com/ikelaiah/threadsafecollections-fp.git tsc-rc1
-cd tsc-rc1
+git clone --branch v1.0.0 https://github.com/ikelaiah/threadsafecollections-fp.git tsc-1.0.0
+cd tsc-1.0.0
 ```
 
 Choose **one** route for your application. Both use FPC 3.2.2 on
@@ -32,7 +33,8 @@ Choose **one** route for your application. Both use FPC 3.2.2 on
   directory for compiled units. [Installation](installation.md) has the command.
 - **Lazarus** — open `package/lazarus/ThreadSafeCollections.lpk`, rebuild
   the package and add it to the project requirements. Lazarus displays a
-  numeric version of `1.0.0`. Check the description for `v1.0.0-rc.1`.
+  numeric version of `1.0.0`. Check that the description ends its first
+  line with `v1.0.0`. Rebuild even if the version number looks unchanged.
 
 If Lazarus reports an ambiguous unit, check for a stale `.ppu` in `src`
 and for old versions in the search path. Rebuild from a clean checkout.
@@ -72,9 +74,10 @@ python tools/check_upgrade.py
 python tools/check_api.py
 ```
 
-Look for five passes. The first two reproduce the old hash and test the
-migration. The next three run the same v0.9.0 client against v0.9.0 source,
-candidate source and an isolated copy of the compiled Lazarus units.
+Look for six passes. The first two reproduce the old hash and test the
+migration. The next four run the same v0.9.0 client against v0.9.0,
+v1.0.0-rc.1 and the checked-out revision, then against an isolated copy
+of the freshly compiled Lazarus units.
 
 Build and run the [full suite](../project/building.md#running-the-tests)
 with `.\run-tests.ps1` on Windows or `bash ./run-tests.sh` on Linux.
@@ -99,5 +102,5 @@ thread scheduling can change. The poor-hash case uses a fixed workload.
 If a check fails, keep the seed log, FPCUnit summary and heap log from
 `build-temp/tests/bin/stress/`. Include the seed, OS, compiler and failing
 test name in a [report](https://github.com/ikelaiah/threadsafecollections-fp/issues).
-See the [gate review](../history/RELEASE-NOTES-v1.0.0-rc.1.md) for what
-remains before the stable release.
+See the [v1.0.0 release review](../history/RELEASE-NOTES-v1.0.0.md)
+for the evidence behind the stable release.

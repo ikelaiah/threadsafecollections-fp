@@ -30,6 +30,38 @@ the benchmark makes 100 successful linear searches. At 100,000 it makes
 ranged from 31.7 to 115.9 ms. Their median was 38.3 ms. Repeat a suspicious
 result on an idle machine before drawing a conclusion.
 
+## Stable release recheck
+
+Three fresh runs on the same Windows machine added **5,670 timings**.
+Each run covers 42 workloads at three sizes, with three launches and five
+samples per launch. We kept the compiler, flags, worker count and seed
+fixed and ran the comparisons before the test suites. The measured
+[revision](https://github.com/ikelaiah/threadsafecollections-fp/commit/3d5d5a166497588003120a1cd0287821fae1b477)
+has the same library and benchmark sources as v1.0.0.
+
+Each cell shows elapsed microseconds for the whole batch. Lower is faster.
+
+| Workload | v0.9.0 | First | Repeat | Confirm |
+|---|---:|---:|---:|---:|
+| List · concurrent Add · 10,000 | 1,693 | 2,064 | 2,447 | 1,696 |
+| List · concurrent Add · 100,000 | 26,986 | 26,253 | 25,865 | 29,008 |
+| Dictionary · sequential reads · 100,000 | 10,880 | 10,181 | 10,625 | 10,582 |
+| Deque · concurrent PushBack · 100,000 | 26,300 | 26,510 | 27,567 | 25,390 |
+| Hash set · concurrent Add · 100,000 | 39,503 | 38,234 | 40,523 | 39,500 |
+| Hash set · 50% intersection · 10,000 | 378 | 402 | 475 | 454 |
+
+The 10,000-item list run took 45% longer on the second pass, then returned
+to within 0.2% of the baseline. The original three launches ranged from
+1,641 to 2,623 µs. The intersection case stayed slower across all three
+runs, by 24 to 97 µs. The collection code is unchanged. Thread scheduling
+and host load can vary, and these measurements cannot isolate the cause.
+
+| Run | Raw timings | Build and host |
+|---|---|---|
+| First | [Samples](../../benchmarks/v1.0.0/first/samples.csv) | [Environment](../../benchmarks/v1.0.0/first/environment.json) |
+| Repeat | [Samples](../../benchmarks/v1.0.0/repeat/samples.csv) | [Environment](../../benchmarks/v1.0.0/repeat/environment.json) |
+| Confirm | [Samples](../../benchmarks/v1.0.0/confirm/samples.csv) | [Environment](../../benchmarks/v1.0.0/confirm/environment.json) |
+
 ## Candidate recheck
 
 We repeated all 126 comparisons three times on the same Windows host with

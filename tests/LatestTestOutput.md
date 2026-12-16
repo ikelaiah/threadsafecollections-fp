@@ -1,5 +1,19 @@
 # Test results
 
+## v1.0.0 · Stable release
+
+The [upgrade checks](../tools/check_upgrade.py) passed on Windows 11
+x86-64 with FPC 3.2.2 and Lazarus 4.8 on 17 December 2026.
+
+| Fixture | Successful builds |
+|---|---|
+| Byte-buffer hash | Legacy v0.8.10 call and migrated call with an explicit length |
+| Unchanged v0.9.0 application | v0.9.0 source, v1.0.0-rc.1 source, stable source and isolated package units |
+
+See the [tagged CI jobs](https://github.com/ikelaiah/threadsafecollections-fp/actions/workflows/ci.yml?query=branch%3Av1.0.0)
+for platform reports and the [verification guide](../docs/start/upgrading.md#reproduce-the-checks)
+to replay the same checks.
+
 ## v1.0.0-rc.1 · Release candidate
 
 **17 December 2026** · Windows 11 x86-64 · FPC 3.2.2 · Lazarus 4.8

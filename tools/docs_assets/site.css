@@ -206,7 +206,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   color: var(--header-text);
   font: 600 0.8rem/1 system-ui, sans-serif;
 }
-.header-actions select { max-width: 9.5rem; padding: 0.35rem 0.4rem; }
+.header-actions select { width: 9.5rem; padding: 0.35rem 0.4rem; }
 .header-actions option { background: var(--surface); color: var(--text); }
 #theme-toggle { display: inline-flex; padding: 0.35rem 0.6rem; align-items: center; gap: 0.35rem; cursor: pointer; }
 #theme-toggle:hover { background: rgb(255 255 255 / 17%); }
@@ -278,7 +278,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 
 .doc-content { min-width: 0; padding: clamp(2rem, 4vw, 4rem) clamp(1.25rem, 4vw, 4.25rem) 4rem; background: var(--surface); }
 .doc-content:focus { outline: none; }
-.doc-prose { max-width: 78rem; }
+.doc-prose { max-width: 78rem; overflow-wrap: anywhere; }
 .doc-prose > p, .doc-prose > ul, .doc-prose > ol, .doc-prose > blockquote, .doc-prose > .admonition { max-width: var(--reading-width); }
 .doc-image { display: block; width: min(100%, 52rem); height: auto; margin: 1.4rem 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-muted); }
 
@@ -398,9 +398,9 @@ blockquote p, .admonition p { margin: 0; }
 
 @media (max-width: 34rem) {
   .brand { font-size: 0.92rem; }
-  .header-actions select { max-width: 6.7rem; }
+  .home-hero h1 { font-size: clamp(1.45rem, 7.5vw, 2.15rem); }
+  .hero-actions { display: grid; text-align: center; }
   .search-box { flex-basis: 100%; }
-  .header-actions { margin-left: auto; }
   h1 { font-size: 2.15rem; }
   table { min-width: 32rem; }
   .page-navigation { grid-template-columns: 1fr; }
