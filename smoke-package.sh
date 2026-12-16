@@ -49,7 +49,14 @@ fi
 echo "FPC $(fpc -iV) • $(fpc -iTP)-$(fpc -iTO)"
 echo "Lazarus $(lazbuild --version)"
 
-version="$(sed -n 's/.*<Version Minor="\([0-9][0-9]*\)" Release="\([0-9][0-9]*\)".*/0.\1.\2/p' "$package_file" | head -n 1)"
+version="$(python3 - "$package_file" <<'PY'
+import sys
+from xml.etree import ElementTree
+
+version = ElementTree.parse(sys.argv[1]).find("Package/Version")
+print(".".join(version.get(field, "0") for field in ("Major", "Minor", "Release")))
+PY
+)"
 if [[ "$version" != "$expected_version" ]]; then
   echo "FAIL: package version is '$version', expected '$expected_version'." >&2
   exit 1

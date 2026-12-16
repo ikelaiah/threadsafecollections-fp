@@ -15,7 +15,7 @@
         <CustomOptions Value="-FcUTF8"/>
       </Other>
     </CompilerOptions>
-    <Description Value="# 🔒 ThreadSafeCollections-FP
+    <Description Value="# 🔒 ThreadSafeCollections-FP v1.0.0-rc.1
 
 A thread-safe generic collections library for Free Pascal, designed for learning and experimentation."/>
     <License Value="MIT License
@@ -39,7 +39,7 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE."/>
-    <Version Minor="9" Release="0"/>
+    <Version Major="1" Minor="0" Release="0"/>
     <Files>
       <Item>
         <Filename Value="..\..\src\HashFunctions.pas"/>

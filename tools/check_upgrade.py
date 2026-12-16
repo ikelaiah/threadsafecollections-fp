@@ -1,0 +1,64 @@
+"""Run external clients against clean exports of HEAD and earlier release tags."""
+import io
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+from zipfile import ZipFile
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def git(*args: str) -> bytes:
+    return subprocess.check_output(["git", *args], cwd=ROOT)
+
+
+def export(work: Path, revision: str, *paths: str) -> Path:
+    tree = work / revision
+    archive = git("archive", "--format=zip", revision, *paths)
+    with ZipFile(io.BytesIO(archive)) as files:
+        files.extractall(tree)
+    return tree
+
+
+def exercise(work: Path, name: str, client: bytes, units: Path, *flags: str) -> None:
+    # Every build gets an empty directory. No previous .ppu can satisfy a use.
+    output = work / name
+    output.mkdir()
+    (output / "Client.lpr").write_bytes(client)
+    subprocess.run(["fpc", "-Cr", "-Co", *flags, f"-Fu{units}", "Client.lpr"],
+                   cwd=output, check=True, timeout=120)
+    binary = output / ("Client.exe" if os.name == "nt" else "Client")
+    subprocess.run([binary], cwd=output, check=True, timeout=30)
+    print(f"PASS {name}", flush=True)
+
+
+def main() -> None:
+    with tempfile.TemporaryDirectory(prefix="tsc-") as folder:
+        work = Path(folder)
+        old = export(work, "v0.8.10", "src")
+        stable = export(work, "v0.9.0", "src")
+        candidate = export(work, "HEAD", "src", "package/lazarus")
+        migration = (ROOT / "tests/UpgradeHash.lpr").read_bytes()
+        exercise(work, "legacy-hash", migration, old / "src", "-B", "-dLEGACY")
+        exercise(work, "explicit-length", migration, candidate / "src", "-B")
+
+        # Read the caller from the tag so a local edit cannot hide a break.
+        client = git("show", "v0.9.0:tests/PublicApi.lpr")
+        exercise(work, "stable-source", client, stable / "src", "-B")
+        exercise(work, "upgrade-source", client, candidate / "src", "-B")
+
+        package = candidate / "package/lazarus"
+        lazbuild = shutil.which("lazbuild") or r"C:\lazarus\lazbuild.exe"
+        subprocess.run([lazbuild, "--build-all", "ThreadSafeCollections.lpk"],
+                       cwd=package, check=True, timeout=180)
+        target, = (package / "lib").iterdir()
+        # Move the compiled units away from the package and omit -Fusrc.
+        units = work / "units"
+        shutil.copytree(target, units, ignore=shutil.ignore_patterns("*.pas", "*.pp"))
+        exercise(work, "upgrade-package", client, units)
+
+
+if __name__ == "__main__":
+    main()
