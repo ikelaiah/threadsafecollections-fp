@@ -302,7 +302,12 @@ begin
 end;
 ```
 
-Array bulk add:
+For a bulk import, each worker can build its own array and submit it with
+`AddRange`. In the [Linux insertion comparison](../../benchmarks/contention/README.md),
+batches of 256 were fastest among the four sizes tested with four writers.
+The destination stays locked for each batch. Use smaller batches when other
+callers need frequent access. Keep `Add` or `TryAdd` if duplicate keys must
+be rejected. The array overload of `AddRange` replaces existing values.
 
 ```pascal
 var
