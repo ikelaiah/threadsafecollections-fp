@@ -117,6 +117,8 @@ type
     procedure Test41_UnicodeKeysCompareByContent;
     procedure Test42_DefaultHashByteCount;
     procedure Test43_FloatingPointDictionaryKeys;
+    procedure Test44_GrowthBoundaries;
+    procedure Test45_ManagedResizeAndReuse;
   end;
 
   // Add this type after other test thread types
@@ -1682,6 +1684,56 @@ begin
     AssertEquals('Extended NaN', 7, ExtendedKeys[NaN]);
   finally
     ExtendedKeys.Free;
+  end;
+end;
+
+procedure TThreadSafeDictionaryTest.Test44_GrowthBoundaries;
+var
+  I, Capacity: Integer;
+begin
+  Capacity := FStrDict.BucketCount;
+  for I := 1 to 1024 do
+  begin
+    FStrDict.Add(IntToStr(I), I);
+    if I > (Capacity div 4) * 3 then Capacity := Capacity * 2;
+    AssertEquals('Growth only above 75%', Capacity, FStrDict.BucketCount);
+  end;
+  for I := 1 to 1024 do
+    AssertEquals('Entry survived growth', I, FStrDict[IntToStr(I)]);
+end;
+
+procedure TThreadSafeDictionaryTest.Test45_ManagedResizeAndReuse;
+var
+  Dict: TStringStringDictionary;
+  I, Pass: Integer;
+  Key, Prefix: string;
+begin
+  Dict := TStringStringDictionary.Create;
+  try
+    for Pass := 1 to 3 do
+    begin
+      Prefix := IntToStr(Pass) + '-';
+      for I := 1 to 273 do
+        Dict.Add(IntToStr(I), Prefix + IntToStr(I));
+      // Exercise shrink and regrowth with managed keys and recycled entries.
+      for I := 1 to 273 do
+        if Odd(I) then AssertTrue(Dict.Remove(IntToStr(I)));
+      Dict.TrimExcess;
+      AssertEquals('Shrunk bucket count', 256, Dict.BucketCount);
+      for I := 1 to 273 do
+        if Odd(I) then Dict.Add(IntToStr(I), Prefix + IntToStr(I));
+      AssertEquals('Regrown bucket count', 512, Dict.BucketCount);
+      for I := 1 to 273 do
+      begin
+        Key := IntToStr(I);
+        AssertEquals('Managed key and value', Prefix + Key, Dict[Key]);
+      end;
+      Dict.Clear;
+      AssertEquals('Empty after clear', 0, Dict.Count);
+      Dict.TrimExcess;
+    end;
+  finally
+    Dict.Free;
   end;
 end;
 

@@ -1036,36 +1036,26 @@ end;
 
 procedure TThreadSafeDictionary.Resize(NewSize: integer);
 var
-  OldBuckets: array of PEntry;
+  NewBuckets: array of PEntry;
   Entry, Next: PEntry;
   I, NewBucketIdx: integer;
 begin
-  // Store old buckets and create new array
-  OldBuckets := FBuckets;
-  SetLength(FBuckets, NewSize);
-
-  // Initialize new buckets to nil
+  // Allocate a fresh zero-initialized array. Growing an aliased FBuckets
+  // would copy the old heads just to clear them before relinking.
+  SetLength(NewBuckets, NewSize);
   for I := 0 to High(FBuckets) do
-    FBuckets[I] := nil;
-
-  // Rehash all existing entries
-  for I := 0 to High(OldBuckets) do
   begin
-    Entry := OldBuckets[I];
+    Entry := FBuckets[I];
     while Entry <> nil do
     begin
-      Next := Entry^.Next;  // Save next pointer before modifying entry
-
-      // Calculate new bucket index using cached hash
+      Next := Entry^.Next;
       NewBucketIdx := Entry^.Hash and (NewSize - 1);
-
-      // Insert at beginning of new bucket (prepend)
-      Entry^.Next := FBuckets[NewBucketIdx];
-      FBuckets[NewBucketIdx] := Entry;
-
-      Entry := Next;  // Move to next entry in original chain
+      Entry^.Next := NewBuckets[NewBucketIdx];
+      NewBuckets[NewBucketIdx] := Entry;
+      Entry := Next;
     end;
   end;
+  FBuckets := NewBuckets;
 end;
 
 

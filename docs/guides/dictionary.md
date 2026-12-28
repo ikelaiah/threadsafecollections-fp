@@ -246,7 +246,9 @@ LOAD_FACTOR = 0.75;
 ENTRY_BLOCK_SIZE = 256;
 ```
 
-`CheckLoadFactor` doubles the bucket array when `FCount / Length(FBuckets)` exceeds `LOAD_FACTOR`.
+`CheckLoadFactor` doubles the bucket array when the count exceeds 75% of capacity.
+The resize allocates a zeroed array and relinks existing entries using their
+cached hashes. Both bucket arrays coexist during the resize.
 
 `ResizeBuckets(NewSize)` is public. It validates that the requested size can hold the current count at the configured load factor, rounds to the next power of two, then resizes.
 
