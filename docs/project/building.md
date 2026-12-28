@@ -218,6 +218,26 @@ On Linux, macOS, or Git Bash:
 ./run-tests.sh
 ```
 
+CI runs both scripts in default and [adaptive dictionary](../guides/dictionary.md#adaptive-locking)
+configurations on their respective platforms. The test scripts translate
+`TSC_ADAPTIVE_DICTIONARY=1` into a compiler define. For an adaptive run in Bash,
+use `TSC_ADAPTIVE_DICTIONARY=1 bash ./run-tests.sh`. In PowerShell use a scoped
+environment setting.
+
+```powershell
+$PreviousMode = $env:TSC_ADAPTIVE_DICTIONARY
+try {
+    $env:TSC_ADAPTIVE_DICTIONARY = '1'
+    .\run-tests.ps1
+} finally {
+    $env:TSC_ADAPTIVE_DICTIONARY = $PreviousMode
+}
+```
+
+Run `python tools/run_stress.py` immediately after each build. It exercises the
+most recently built runner. Run the two modes sequentially in a single checkout
+because they share output paths.
+
 Both save the raw test output to `build-temp/tests/bin/test-output.txt` and the
 HeapTrc report to `build-temp/tests/bin/heaptrc.log` through the `HEAPTRC`
 environment variable. Using heaptrc's own log file avoids a Linux-specific

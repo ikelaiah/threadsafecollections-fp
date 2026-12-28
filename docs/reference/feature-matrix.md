@@ -25,7 +25,9 @@ the [API Overview](api-overview.md) and the generated
 
 ## Shared behaviour across all collections
 
-- One `TRecursiveCriticalSection` per instance; each public method synchronizes.
+- Each public method synchronizes. The default is one lock per instance.
+  Dictionaries also support [adaptive locking](../guides/dictionary.md#adaptive-locking)
+  in opt-in source builds.
 - All four expose `Count` in O(1), `Clear` and `Lock`. Check a dictionary
   for emptiness with `Count = 0`. The other three also offer `IsEmpty`.
 - Callers own stored class instances. Interface values use reference counting.

@@ -16,7 +16,12 @@ $BinOut = Join-Path $RepositoryRoot 'build-temp/tests/bin'
 New-Item -ItemType Directory -Path $UnitsOut, $BinOut -Force | Out-Null
 
 Write-Host "Compiling the FPCUnit test runner (debug checks + HeapTrc)..."
-& $Compiler.Source -B -MObjFPC -Sh -gl -gh -Cr -Co `
+$CompilerOptions = @()
+if ($env:TSC_ADAPTIVE_DICTIONARY -eq '1') {
+    $CompilerOptions += '-dTSC_ADAPTIVE_DICTIONARY'
+    Write-Host 'Adaptive dictionary locking enabled'
+}
+& $Compiler.Source @CompilerOptions -B -MObjFPC -Sh -gl -gh -Cr -Co `
     "-Fu$SourceRoot" `
     "-Fu$TestsRoot" `
     "-FU$UnitsOut" `

@@ -36,7 +36,12 @@ fi
 mkdir -p -- "$units_out" "$bin_out"
 
 echo "Compiling the FPCUnit test runner (debug checks + HeapTrc)..."
-fpc -B -MObjFPC -Sh -gl -gh -Cr -Co \
+compiler_options=()
+if [[ "${TSC_ADAPTIVE_DICTIONARY:-0}" == 1 ]]; then
+  compiler_options+=(-dTSC_ADAPTIVE_DICTIONARY)
+  echo "Adaptive dictionary locking enabled"
+fi
+fpc "${compiler_options[@]}" -B -MObjFPC -Sh -gl -gh -Cr -Co \
   "-Fu$source_for_fpc" \
   "-Fu$tests_for_fpc" \
   "-FU$units_for_fpc" \

@@ -1,8 +1,8 @@
 # API Overview
 
 The library ships four concrete thread-safe collections plus shared interface
-forms. Every concrete collection owns one `TRecursiveCriticalSection` and each public
-method is synchronized on it. See [Thread-Safety and Iteration](../guides/thread-safety-and-iteration.md)
+forms. Each public method synchronizes access to the collection. The default
+build uses one `TRecursiveCriticalSection` per instance. See [Thread-Safety and Iteration](../guides/thread-safety-and-iteration.md)
 for the exact guarantees.
 
 ## Units

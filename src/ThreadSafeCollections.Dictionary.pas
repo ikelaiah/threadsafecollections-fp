@@ -115,12 +115,37 @@ type
       TValue - The type of the dictionary values
 
     Thread Safety:
-      All public methods are thread-safe using a critical section
+      All public methods are protected by recursive critical sections
       The Lock method provides RAII-style locking for bulk operations }
   generic TThreadSafeDictionary<TKey, TValue> = class(TInterfacedObject, 
     specialize IThreadSafeDictionary<TKey, TValue>)
   private
     type
+      {$IFDEF TSC_ADAPTIVE_DICTIONARY}
+      // Slot zero serializes allocator and count changes. Bucket counts are
+      // powers of two >= 4, so every entry in a chain shares a slot.
+      TDictionaryLock = class
+        Slots: array[0..3] of TCriticalSection;
+        LastSlot: Integer;
+        Active: LongInt;
+        InsertRun: Integer;
+        function AcquireBucket(Hash: Cardinal): TCriticalSection;
+        constructor Create(Striped: Boolean);
+        destructor Destroy; override;
+        procedure Acquire;
+        procedure Release;
+      end;
+
+      TDictionaryToken = class(TInterfacedObject, ILockToken)
+      private
+        FGuard: TDictionaryLock;
+      public
+        constructor Create(Guard: TDictionaryLock);
+        destructor Destroy; override;
+        procedure Release;
+      end;
+
+      {$ENDIF}
       // PEntry is a pointer to a TEntry record, representing a single entry in the hash table
       PEntry = ^TEntry;
 
@@ -175,7 +200,7 @@ type
       // Allocates entries in flat blocks of ENTRY_BLOCK_SIZE to avoid per-entry heap
       // calls and improve cache locality.  Freed entries are recycled via a freelist
       // (the entry's own Next pointer is reused as the freelist link).
-      // The allocator has no internal lock — callers must hold FLock.
+      // Hold the primary lock when accessing the allocator.
       PEntryBlock = ^TEntryBlock;
       TEntryBlock = record
         Entries: array[0..ENTRY_BLOCK_SIZE - 1] of TEntry;
@@ -193,7 +218,12 @@ type
       end;
 
   private
-    FLock: TRecursiveCriticalSection;  // Re-entrant lock; see ThreadSafeCollections.Interfaces
+    {$IFDEF TSC_ADAPTIVE_DICTIONARY}
+    FStriped: Boolean;
+    FLock: TDictionaryLock;
+    {$ELSE}
+    FLock: TRecursiveCriticalSection;
+    {$ENDIF}
     FBuckets: array of PEntry;   // Dynamic array of bucket heads; each bucket is a linked list of entries
     FCount: integer;             // Current number of key-value pairs stored in the dictionary
     FHashFunc: specialize THashFunction<TKey>;             // Custom hash function for hashing keys
@@ -296,8 +326,6 @@ type
     function GetCount: Integer;
     procedure SetItem(const Key: TKey; const Value: TValue);
 
-    // Internal unlocked helper — must only be called while FLock is already held.
-    procedure InternalAdd(const Key: TKey; const Value: TValue);
     procedure InternalInsertNew(const Key: TKey; const Value: TValue;
       Hash: Cardinal; BucketIdx: Integer);
 
@@ -682,6 +710,91 @@ implementation
 
 uses Math;
 
+{$IFDEF TSC_ADAPTIVE_DICTIONARY}
+constructor TThreadSafeDictionary.TDictionaryLock.Create(Striped: Boolean);
+var
+  I: Integer;
+begin
+  inherited Create;
+  if Striped then LastSlot := High(Slots) else LastSlot := 0;
+  for I := 0 to LastSlot do Slots[I] := TCriticalSection.Create;
+end;
+
+destructor TThreadSafeDictionary.TDictionaryLock.Destroy;
+var
+  I: Integer;
+begin
+  for I := LastSlot downto 0 do Slots[I].Free;
+  inherited Destroy;
+end;
+
+// A mode transition holds every slot. A stale hint is rechecked under
+// the selected slot before accessing the table. Never upgrade a slot.
+function TThreadSafeDictionary.TDictionaryLock.AcquireBucket(Hash: Cardinal): TCriticalSection;
+begin
+  Result := Slots[0];
+  if InterlockedCompareExchange(Active, 0, 0) = 0 then
+    if Result.TryEnter then
+    begin
+      if Active = 0 then Exit;
+      Result.Release;
+    end;
+  Result := Slots[Hash and High(Slots)];
+  Result.Acquire;
+  if Result = Slots[0] then
+  begin
+    InsertRun := 0;
+    Exit;
+  end;
+  if Active <> 0 then Exit;
+  Result.Release;
+  Acquire;
+  try
+    InsertRun := 0;
+    InterlockedExchange(Active, 1);
+    // Retain one recursive acquisition across the transition.
+    Result.Acquire;
+  finally
+    Release;
+  end;
+end;
+
+procedure TThreadSafeDictionary.TDictionaryLock.Acquire;
+var
+  I: Integer;
+begin
+  for I := 0 to LastSlot do Slots[I].Acquire;
+end;
+
+procedure TThreadSafeDictionary.TDictionaryLock.Release;
+var
+  I: Integer;
+begin
+  for I := LastSlot downto 0 do Slots[I].Release;
+end;
+
+constructor TThreadSafeDictionary.TDictionaryToken.Create(Guard: TDictionaryLock);
+begin
+  inherited Create;
+  Guard.Acquire;
+  FGuard := Guard;
+end;
+
+procedure TThreadSafeDictionary.TDictionaryToken.Release;
+begin
+  if FGuard = nil then Exit;
+  FGuard.Release;
+  FGuard := nil;
+end;
+
+destructor TThreadSafeDictionary.TDictionaryToken.Destroy;
+begin
+  Release;
+  inherited Destroy;
+end;
+
+
+{$ENDIF}
 { TEntryAllocator implementation }
 
 procedure TThreadSafeDictionary.TEntryAllocator.Init;
@@ -776,7 +889,15 @@ var
   AdjustedSize:Integer;
 begin
   inherited Create;
+  {$IFDEF TSC_ADAPTIVE_DICTIONARY}
+  // Keep callback and managed-value paths exclusive for safe reentry.
+  FStriped := not Assigned(AHashFunc) and not Assigned(AEqualityComparer)
+    and ((TypeInfo(TKey) = TypeInfo(Integer)) or (TypeInfo(TKey) = TypeInfo(string)))
+    and (TypeInfo(TValue) = TypeInfo(Integer));
+  FLock := TDictionaryLock.Create(FStriped);
+  {$ELSE}
   FLock := TRecursiveCriticalSection.Create;
+  {$ENDIF}
   FAllocator.Init;
 
   // Store the custom functions or use defaults
@@ -964,20 +1085,72 @@ begin
 end;
 
 
-// Internal: add key-value pair without acquiring the lock. Caller must hold FLock.
-procedure TThreadSafeDictionary.InternalAdd(const Key: TKey; const Value: TValue);
+function TThreadSafeDictionary.TryAdd(const Key: TKey; const Value: TValue): Boolean;
+{$IFDEF TSC_ADAPTIVE_DICTIONARY}
+const
+  BatchThreshold = 32;
 var
-  Hash: cardinal;
-  BucketIdx: integer;
+  Hash: Cardinal;
+  BucketIdx, FirstSlot, LastSlot, I: Integer;
 begin
-  Hash := GetHashValue(Key);
-  BucketIdx := GetBucketIndex(Hash);
-  if FindEntry(Key, Hash, BucketIdx) <> nil then
-    raise EArgumentException.Create(ERR_DUPLICATE_KEY);
-  InternalInsertNew(Key, Value, Hash, BucketIdx);
+  FLock.Slots[0].Acquire;
+  try
+    Hash := GetHashValue(Key);
+    BucketIdx := GetBucketIndex(Hash);
+    if FLock.Active = 0 then
+    begin
+      Result := FindEntry(Key, Hash, BucketIdx) = nil;
+      if Result then InternalInsertNew(Key, Value, Hash, BucketIdx);
+      Exit;
+    end;
+
+    // Slot zero owns allocation and this counter. A slot-zero read or
+    // update resets the run. Growth and mode changes need every slot.
+    Inc(FLock.InsertRun);
+    if (FLock.InsertRun >= BatchThreshold) or
+       (Int64(FCount) + 1 > Length(FBuckets) * LOAD_FACTOR) then
+    begin
+      FirstSlot := 1;
+      LastSlot := FLock.LastSlot;
+    end
+    else
+    begin
+      LastSlot := BucketIdx and FLock.LastSlot;
+      if LastSlot = 0 then FirstSlot := 1 else FirstSlot := LastSlot;
+    end;
+    for I := FirstSlot to LastSlot do FLock.Slots[I].Acquire;
+    try
+      if FLock.InsertRun >= BatchThreshold then
+        InterlockedExchange(FLock.Active, 0);
+      Result := FindEntry(Key, Hash, BucketIdx) = nil;
+      if Result then InternalInsertNew(Key, Value, Hash, BucketIdx);
+    finally
+      for I := LastSlot downto FirstSlot do FLock.Slots[I].Release;
+    end;
+  finally
+    FLock.Slots[0].Release;
+  end;
 end;
 
-// Internal: insert a key already known to be absent. Caller must hold FLock.
+{$ELSE}
+var
+  Hash: Cardinal;
+  BucketIdx: Integer;
+begin
+  FLock.Acquire;
+  try
+    Hash := GetHashValue(Key);
+    BucketIdx := GetBucketIndex(Hash);
+    Result := FindEntry(Key, Hash, BucketIdx) = nil;
+    if Result then InternalInsertNew(Key, Value, Hash, BucketIdx);
+  finally
+    FLock.Release;
+  end;
+end;
+{$ENDIF}
+
+// Caller holds the dictionary lock. Striped inserts require slot zero plus
+// the bucket slot, and every slot before growing a striped table.
 // Accepting the precomputed hash/bucket avoids repeating both the hash and
 // bucket-chain lookup in AddOrSetValue, TryAdd, and AddRange.
 procedure TThreadSafeDictionary.InternalInsertNew(const Key: TKey;
@@ -997,12 +1170,8 @@ end;
 
 procedure TThreadSafeDictionary.Add(const Key: TKey; const Value: TValue);
 begin
-  FLock.Acquire;
-  try
-    InternalAdd(Key, Value);
-  finally
-    FLock.Release;
-  end;
+  if not TryAdd(Key, Value) then
+    raise EArgumentException.Create(ERR_DUPLICATE_KEY);
 end;
 
 function TThreadSafeDictionary.Remove(const Key: TKey): boolean;
@@ -1044,10 +1213,31 @@ end;
 
 procedure TThreadSafeDictionary.AddOrSetValue(const Key: TKey; const Value: TValue);
 var
+  {$IFDEF TSC_ADAPTIVE_DICTIONARY}
+  Slot: TCriticalSection;
+  {$ENDIF}
   Hash: Cardinal;
   BucketIdx: Integer;
   Entry: PEntry;
 begin
+  {$IFDEF TSC_ADAPTIVE_DICTIONARY}
+  if FStriped then
+  begin
+    Hash := GetHashValue(Key);
+    Slot := FLock.AcquireBucket(Hash);
+    try
+      Entry := FindEntry(Key, Hash, GetBucketIndex(Hash));
+      if Entry <> nil then
+      begin
+        Entry^.Value := Value;
+        Exit;
+      end;
+    finally
+      Slot.Release;
+    end;
+    // Recheck absence after releasing the slot to preserve lock order.
+  end;
+  {$ENDIF}
   FLock.Acquire;
   try
     Hash := GetHashValue(Key);
@@ -1142,13 +1332,31 @@ end;
 
 function TThreadSafeDictionary.TryGetValue(const Key: TKey; out Value: TValue): boolean;
 var
+  {$IFDEF TSC_ADAPTIVE_DICTIONARY}
+  Slot: TCriticalSection;
+  {$ENDIF}
   Hash: cardinal;
   BucketIdx: integer;
   Entry: PEntry;
 begin
+  {$IFDEF TSC_ADAPTIVE_DICTIONARY}
+  if FStriped then
+  begin
+    Hash := GetHashValue(Key);
+    Slot := FLock.AcquireBucket(Hash);
+  end
+  else
+  begin
+    Slot := FLock.Slots[0];
+    Slot.Acquire;
+  end;
+  try
+    if not FStriped then Hash := GetHashValue(Key);
+  {$ELSE}
   FLock.Acquire;
   try
     Hash := GetHashValue(Key);
+  {$ENDIF}
     BucketIdx := GetBucketIndex(Hash);
     Entry := FindEntry(Key, Hash, BucketIdx);
 
@@ -1160,7 +1368,11 @@ begin
     else
       Result := False;
   finally
+    {$IFDEF TSC_ADAPTIVE_DICTIONARY}
+    Slot.Release;
+    {$ELSE}
     FLock.Release;
+    {$ENDIF}
   end;
 end;
 
@@ -1199,7 +1411,11 @@ end;
 
 function TThreadSafeDictionary.Lock: ILockToken;
 begin
+  {$IFDEF TSC_ADAPTIVE_DICTIONARY}
+  Result := TDictionaryToken.Create(FLock);
+  {$ELSE}
   Result := TLockToken.Create(FLock);
+  {$ENDIF}
 end;
 
 { Helper function to compare keys safely }
@@ -1209,6 +1425,10 @@ var
 begin
   if Assigned(FEqualityComparer) then
     Result := FEqualityComparer(Left, Right)
+  {$IFDEF TSC_ADAPTIVE_DICTIONARY}
+  else if FKeyKind = kkInteger then
+    Result := PInteger(@Left)^ = PInteger(@Right)^
+  {$ENDIF}
   else if FKeyKind in [kkSingle, kkDouble, kkExtended] then
   begin
     A := FloatValue(Left);
@@ -1323,27 +1543,6 @@ begin
     NewSize := RoundedCollectionCapacity(Trunc(FCount / LOAD_FACTOR) + 1);
     if NewSize < Length(FBuckets) then
       Resize(NewSize);
-  finally
-    FLock.Release;
-  end;
-end;
-
-function TThreadSafeDictionary.TryAdd(const Key: TKey; const Value: TValue): Boolean;
-var
-  Hash: Cardinal;
-  BucketIdx: Integer;
-begin
-  Result := False;
-  FLock.Acquire;
-  try
-    Hash := GetHashValue(Key);
-    BucketIdx := GetBucketIndex(Hash);
-    
-    if FindEntry(Key, Hash, BucketIdx) <> nil then
-      Exit;
-
-    InternalInsertNew(Key, Value, Hash, BucketIdx);
-    Result := True;
   finally
     FLock.Release;
   end;

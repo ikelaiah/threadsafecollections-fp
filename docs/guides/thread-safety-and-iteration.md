@@ -19,9 +19,14 @@ the deque releases its lock.
 
 ## Synchronization model
 
-Each instance owns a `TRecursiveCriticalSection`. A thread can enter its own
-lock again. Other threads wait, including readers. Separate collections have
-independent locks.
+By default each instance owns a `TRecursiveCriticalSection`. A thread can
+enter its own lock again. Other threads wait, including readers. Separate
+collections have independent locks.
+
+With [adaptive dictionary locking](dictionary.md#adaptive-locking), lookups
+and updates in different groups of buckets can proceed concurrently.
+A manual lock token still excludes other threads from the entire instance.
+A dictionary snapshot takes all locks before copying any pairs.
 
 | What you want | What to use |
 |---|---|

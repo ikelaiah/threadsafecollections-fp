@@ -7,7 +7,10 @@ The authoritative discussion lives in
 
 ## Thread-safety contract
 
-Each collection instance owns exactly one `TRecursiveCriticalSection`.
+By default each instance owns one `TRecursiveCriticalSection`. The optional
+[adaptive dictionary build](../guides/dictionary.md#adaptive-locking) can
+use four recursive critical sections per eligible dictionary. Both builds
+provide the guarantees below.
 
 - **Single operations.** Use `TryAdd`, `AddOrSetValue` or `TryPopFront` to
   check and update in one call. A separate check can become stale. Operations
