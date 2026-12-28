@@ -219,7 +219,7 @@ All four concrete classes expose `GetEnumerator` for `for..in`. See the [API fre
 
 ## Locking Notes
 
-- Each instance owns a re-entrant lock. Public methods synchronize access to its storage.
+- Each instance synchronizes its own storage. See [adaptive dictionary locking](../guides/dictionary.md#adaptive-locking) for the opt-in mode.
 - Hold a [lock token](../guides/lock-tokens.md) across a sequence of public calls on the same instance.
 - Release each token on the thread that acquired it. Other threads wait until the last release.
 - List, HashSet, and Deque iterators hold the lock for the full loop.

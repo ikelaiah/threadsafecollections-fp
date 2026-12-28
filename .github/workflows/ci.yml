@@ -96,7 +96,13 @@ jobs:
           retention-days: 7
 
   tests-linux:
-    name: Tests / Linux / FPCUnit
+    name: Tests / Linux / FPCUnit / ${{ matrix.locking }}
+    strategy:
+      fail-fast: false
+      matrix:
+        locking: [default, adaptive]
+    env:
+      TSC_ADAPTIVE_DICTIONARY: ${{ matrix.locking == 'adaptive' && '1' || '0' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
@@ -119,7 +125,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: test-output-linux
+          name: test-output-linux-${{ matrix.locking }}
           path: |
             build-temp/tests/bin/test-output.txt
             build-temp/tests/bin/heaptrc.log
@@ -128,7 +134,13 @@ jobs:
           retention-days: 7
 
   tests-windows:
-    name: Tests / Windows / FPCUnit
+    name: Tests / Windows / FPCUnit / ${{ matrix.locking }}
+    strategy:
+      fail-fast: false
+      matrix:
+        locking: [default, adaptive]
+    env:
+      TSC_ADAPTIVE_DICTIONARY: ${{ matrix.locking == 'adaptive' && '1' || '0' }}
     runs-on: windows-latest
     timeout-minutes: 90
 
@@ -161,7 +173,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: test-output-windows
+          name: test-output-windows-${{ matrix.locking }}
           path: |
             build-temp/tests/bin/test-output.txt
             build-temp/tests/bin/heaptrc.log

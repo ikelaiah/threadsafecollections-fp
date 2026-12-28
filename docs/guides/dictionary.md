@@ -6,7 +6,9 @@
 **Audience:** application developers and contributors who need the dictionary
 API, behavior, complexity notes, hashing rules, and implementation boundaries.
 
-`TThreadSafeDictionary<TKey, TValue>` is a generic hash table protected by one `TRecursiveCriticalSection` per dictionary instance.
+`TThreadSafeDictionary<TKey, TValue>` is a generic hash table. By default
+each instance uses one `TRecursiveCriticalSection`. Source builds can opt
+into [adaptive locking](#adaptive-locking).
 
 The current implementation lives in `src/ThreadSafeCollections.Dictionary.pas`.
 
@@ -166,7 +168,7 @@ that use the same logical fields. See the [record example](#construction).
 
 ## Thread Safety
 
-Most public operations acquire `FLock` directly and release it in `finally`.
+Each operation synchronizes access to the dictionary. Use a token when a sequence of calls must be atomic.
 
 `Lock()` returns an `ILockToken`. Since v0.8.9 the lock is re-entrant for the
 owning thread, so holding a token and calling public methods on the same
@@ -177,6 +179,41 @@ threads. See [Lock Tokens (RAII)](lock-tokens.md).
 snapshot, releases the source lock, and then applies that snapshot to the
 destination. Holding an outer token while copying between collections
 can defeat that lock ordering.
+
+## Adaptive locking
+
+Define `TSC_ADAPTIVE_DICTIONARY` when compiling from source to try this
+experimental mode. Rebuild all dependent units with the same define. Use a
+separate unit directory to keep the two builds apart. From the repository root
+on Linux, compile and run an example with the following commands.
+
+```bash
+mkdir -p build-temp/adaptive/units build-temp/adaptive/bin
+fpc -B -dTSC_ADAPTIVE_DICTIONARY -Fusrc -FUbuild-temp/adaptive/units -FEbuild-temp/adaptive/bin examples/DictionaryIterator/DictionaryIterator.lpr
+./build-temp/adaptive/bin/DictionaryIterator
+```
+
+To return to the default, omit the define and rebuild with `-B`. The shipped
+Lazarus package uses the default. See [testing both modes](../project/building.md#running-the-tests).
+
+The adaptive build allocates four recursive critical sections for dictionaries
+with `Integer` or `AnsiString` keys, `Integer` values and no custom hash or
+equality callbacks. All other dictionaries use one exclusive critical section.
+The list, deque and hash set are unaffected.
+
+- The dictionary starts with one active lock. Under contention, the low two
+  hash bits select a group of buckets. `TryGetValue` and `AddOrSetValue` on an
+  existing key can run alongside operations on other groups.
+- `Add` and `TryAdd` serialize allocation. A run of 32 insertion attempts
+  without an intervening lookup or update on the primary group switches
+  back to a single active lock. This threshold is an implementation detail.
+- Resizing, snapshots, removal and manual lock tokens retain exclusive access
+  to the whole dictionary. All locks are taken in a fixed order. Reentrant
+  calls by the token owner remain supported.
+
+Measure your own key distribution and mix of operations before enabling this
+mode. Keys concentrated in one group still contend, and operations requiring
+all four locks can cost more. Neither build guarantees fairness.
 
 ## Iteration
 
@@ -297,7 +334,7 @@ end;
 
 ## Notes and Limitations
 
-- One exclusive lock protects the dictionary; there are no reader/writer locks.
+- Both modes use recursive exclusive locks. Neither uses a reader/writer lock.
 - Iteration is snapshot-based, not live.
 - Entry order is implementation-dependent and follows bucket/chaining layout.
 - `First` and `Last` are not insertion-order operations.

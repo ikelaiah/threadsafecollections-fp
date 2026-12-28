@@ -176,6 +176,12 @@ function ConvertTo-ApiStatements {
       continue
     }
 
+    # Collection constructors are declared at four spaces in these units.
+    # Deeper declarations belong to nested enumerators and lock helpers.
+    if ($trimmed -cmatch '^constructor\s+' -and $line -notmatch '^    constructor\s+') {
+      continue
+    }
+
     if ($trimmed -cmatch '^(constructor|destructor|function|procedure|property)\s+') {
       $current = $trimmed
       $parenDepth = Get-ParenDelta $trimmed
@@ -194,7 +200,6 @@ function Select-Constructors {
   param([string[]]$Statements)
   $Statements |
     Where-Object { $_ -cmatch '^constructor\s+Create\b' } |
-    Where-Object { $_ -notmatch '\bA(List|Set|Deque|Dictionary)\b' } |
     Select-Object -Unique
 }
 
@@ -376,7 +381,7 @@ Add-DeclarationList $lines 'HashFunctions unit' (Select-GlobalFunctions -Stateme
 
 $lines.Add('## Locking Notes')
 $lines.Add('')
-$lines.Add('- Each instance owns a re-entrant lock. Public methods synchronize access to its storage.')
+$lines.Add('- Each instance synchronizes its own storage. See [adaptive dictionary locking](../guides/dictionary.md#adaptive-locking) for the opt-in mode.')
 $lines.Add('- Hold a [lock token](../guides/lock-tokens.md) across a sequence of public calls on the same instance.')
 $lines.Add('- Release each token on the thread that acquired it. Other threads wait until the last release.')
 $lines.Add('- List, HashSet, and Deque iterators hold the lock for the full loop.')

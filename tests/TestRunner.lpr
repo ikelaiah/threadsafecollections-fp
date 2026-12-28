@@ -9,6 +9,7 @@ uses
   , ThreadSafeListTests
   , ThreadSafeListStudentTests
   , ThreadSafeDictionaryTests
+  , ThreadSafeCollections.DictionaryLockTests
   , ThreadSafeHashSetTests
   , ThreadSafeDequeTests
   , ThreadSafeCollections.ConcurrencyTests

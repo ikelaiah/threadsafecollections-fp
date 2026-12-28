@@ -23,7 +23,11 @@ candidate, [rebuild without changing your collection calls](docs/start/upgrading
 See [what the 1.x API guarantees](docs/reference/api-freeze.md).
 
 Choose a collection by the operation your program needs most. Each instance
-has its own lock and uses the standard Free Pascal units.
+synchronizes access to its own storage using standard Free Pascal units.
+
+The default build keeps one lock per collection. Source builds can opt into
+[experimental adaptive dictionary locking](docs/guides/dictionary.md#adaptive-locking)
+for workloads with competing readers and updates.
 
 | I want to… | Start with | First calls to try |
 |---|---|---|
