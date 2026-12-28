@@ -273,6 +273,9 @@ type
         Returns:
           - True if the item exists in the set; False otherwise.
     }
+    // Toggle returns membership after the change. TryTake removes any member.
+    function Toggle(const Item: T): Boolean;
+    function TryTake(out Item: T): Boolean;
     function Contains(const Item: T): Boolean; // Returns true if item exists
 
     { 
@@ -758,6 +761,39 @@ begin
   FLock.Acquire;
   try
     Result := InternalAdd(Item);
+  finally
+    FLock.Release;
+  end;
+end;
+
+function TThreadSafeHashSet.Toggle(const Item: T): Boolean;
+begin
+  FLock.Acquire;
+  try
+    if InternalRemove(Item) then Exit(False);
+    Result := InternalAdd(Item);
+  finally
+    FLock.Release;
+  end;
+end;
+
+function TThreadSafeHashSet.TryTake(out Item: T): Boolean;
+var
+  I: Integer;
+  Entry: PEntry;
+begin
+  Item := Default(T);
+  FLock.Acquire;
+  try
+    if FCount = 0 then Exit(False);
+    I := 0;
+    while FBuckets[I] = nil do Inc(I);
+    Entry := FBuckets[I];
+    Item := Entry^.Value;
+    FBuckets[I] := Entry^.Next;
+    FAllocator.RecycleEntry(Entry);
+    Dec(FCount);
+    Result := True;
   finally
     FLock.Release;
   end;

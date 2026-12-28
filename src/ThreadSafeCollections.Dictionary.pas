@@ -107,6 +107,9 @@ type
       Boolean - True if keys are equal, False otherwise }
   generic TEqualityComparison<T> = function(const Left, Right: T): Boolean;
 
+  // The updater runs outside the method's locks and may be retried.
+  generic TDictionaryUpdater<T> = function(const Current: T): T;
+
   { TThreadSafeDictionary
     Thread-safe implementation of a generic dictionary
 
@@ -192,6 +195,8 @@ type
       ENTRY_BLOCK_SIZE = 256;      // Entries per allocator block (~8 KB for <string,int>)
 
     type
+      PStoredValue = ^TValue;
+
       // Key kind cached at construction to avoid repeated TypeInfo pointer comparisons
       // on every hash operation.
       TKeyKind = (kkString, kkInteger, kkSingle, kkDouble, kkExtended, kkOther);
@@ -326,6 +331,7 @@ type
     function GetCount: Integer;
     procedure SetItem(const Key: TKey; const Value: TValue);
 
+    function RemoveEntry(const Key: TKey; Destination: PStoredValue): Boolean;
     procedure InternalInsertNew(const Key: TKey; const Value: TValue;
       Hash: Cardinal; BucketIdx: Integer);
 
@@ -572,8 +578,7 @@ type
           called while a token is held, and other threads are mutually
           excluded for the whole sequence. This makes a sequence such as
           'check then update' atomic when guarded by one token.
-        - It does not add atomic workflow helpers (such as GetOrAdd); those
-          are a post-1.0 milestone.
+        - Prefer the atomic helpers when a single call covers the workflow.
       
       Usage:
         var
@@ -651,6 +656,13 @@ type
       Thread Safety:
         Method is thread-safe }
     function TryAdd(const Key: TKey; const Value: TValue): Boolean;
+
+    // Atomic workflows on the concrete class. Keep the 1.x interface unchanged.
+    function GetOrAdd(const Key: TKey; const AddValue: TValue): TValue;
+    function TryUpdate(const Key: TKey; const NewValue, ExpectedValue: TValue): Boolean;
+    function AddOrUpdate(const Key: TKey; const AddValue: TValue;
+      Update: specialize TDictionaryUpdater<TValue>): TValue;
+    function TryRemove(Key: TKey; out Value: TValue): Boolean;
 
     { AddRange
       Adds all key-value pairs from another dictionary
@@ -1174,7 +1186,80 @@ begin
     raise EArgumentException.Create(ERR_DUPLICATE_KEY);
 end;
 
+function TThreadSafeDictionary.GetOrAdd(const Key: TKey;
+  const AddValue: TValue): TValue;
+var
+  Hash: Cardinal;
+  BucketIdx: Integer;
+  Entry: PEntry;
+begin
+  FLock.Acquire;
+  try
+    Hash := GetHashValue(Key);
+    BucketIdx := GetBucketIndex(Hash);
+    Entry := FindEntry(Key, Hash, BucketIdx);
+    if Entry <> nil then
+      Exit(Entry^.Value);
+    Result := AddValue;
+    InternalInsertNew(Key, Result, Hash, BucketIdx);
+  finally
+    FLock.Release;
+  end;
+end;
+
+function TThreadSafeDictionary.TryUpdate(const Key: TKey;
+  const NewValue, ExpectedValue: TValue): Boolean;
+var
+  Hash: Cardinal;
+  Entry: PEntry;
+begin
+  FLock.Acquire;
+  try
+    Hash := GetHashValue(Key);
+    Entry := FindEntry(Key, Hash, GetBucketIndex(Hash));
+    Result := (Entry <> nil) and FValueComparer.Equals(Entry^.Value, ExpectedValue);
+    if Result then
+      Entry^.Value := NewValue;
+  finally
+    FLock.Release;
+  end;
+end;
+
+function TThreadSafeDictionary.AddOrUpdate(const Key: TKey;
+  const AddValue: TValue; Update: specialize TDictionaryUpdater<TValue>): TValue;
+var
+  Current, Next: TValue;
+begin
+  if not Assigned(Update) then
+    raise EArgumentException.Create('AddOrUpdate requires an update function');
+  // No bucket pointer or internal lock survives a call to user code.
+  repeat
+    if TryGetValue(Key, Current) then
+    begin
+      // Non-reflexive values cannot satisfy the compare-and-swap condition.
+      if not FValueComparer.Equals(Current, Current) then
+        raise EArgumentException.Create('AddOrUpdate requires reflexive value equality');
+      Next := Update(Current);
+      if TryUpdate(Key, Next, Current) then Exit(Next);
+    end
+    else if TryAdd(Key, AddValue) then
+      Exit(AddValue);
+  until False;
+end;
+
 function TThreadSafeDictionary.Remove(const Key: TKey): boolean;
+begin
+  Result := RemoveEntry(Key, nil);
+end;
+
+function TThreadSafeDictionary.TryRemove(Key: TKey; out Value: TValue): Boolean;
+begin
+  Value := Default(TValue);
+  Result := RemoveEntry(Key, @Value);
+end;
+
+function TThreadSafeDictionary.RemoveEntry(const Key: TKey;
+  Destination: PStoredValue): Boolean;
 var
   Hash: cardinal;
   BucketIdx: integer;
@@ -1193,6 +1278,7 @@ begin
     begin
       if (Entry^.Hash = Hash) and CompareKeys(Entry^.Key, Key) then
       begin
+        if Destination <> nil then Destination^ := Entry^.Value;
         if Prev = nil then
           FBuckets[BucketIdx] := Entry^.Next
         else

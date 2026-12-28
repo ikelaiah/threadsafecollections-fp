@@ -10,6 +10,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0]
+
+- Added Dictionary GetOrAdd, AddOrUpdate, TryUpdate and TryRemove on the concrete class.
+- Added HashSet Toggle and TryTake and a read-only snapshot type.
+- Preserved existing interfaces and default locking. See the [atomic workflows](docs/guides/thread-safety-and-iteration.md#atomic-workflows) and [upgrade guide](docs/start/upgrading.md).
+
 ## [1.0.1] - 2026-12-28
 
 - The native library matches v1.0.1-rc.1. The default dictionary retains

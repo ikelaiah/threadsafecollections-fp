@@ -306,3 +306,66 @@ Explore custom dictionary keys, interface forms and multi-threaded queues
 in the 16 example projects.
 See the [Learning Path](../start/learning-path.md) and
 [Building & Verification](../project/building.md#building-all-examples).
+
+## Claim work and update counts
+
+Use a set to claim one job, then count it in a dictionary. Each operation
+is atomic on its own collection. The snapshot preserves the earlier job
+list after a worker claims the item.
+
+```pascal
+program AtomicJobs;
+
+{$mode objfpc}{$H+}
+
+uses
+  ThreadSafeCollections.Interfaces, ThreadSafeCollections.Dictionary,
+  ThreadSafeCollections.HashSet;
+
+type
+  TCounts = specialize TThreadSafeDictionary<string, Integer>;
+  TView = specialize TReadOnlySnapshot<string>;
+
+function Increment(const Current: Integer): Integer;
+begin
+  Result := Current + 1;
+end;
+
+var
+  Counts: TCounts;
+  Jobs: TThreadSafeHashSetString;
+  Pending: TView;
+  Job: string;
+  Total: Integer;
+begin
+  Counts := TCounts.Create;
+  Jobs := TThreadSafeHashSetString.Create;
+  try
+    if Jobs.Toggle('backup') then WriteLn('queued');
+    Pending := TView.Create(Jobs.ToArray);
+    if Jobs.TryTake(Job) then
+    begin
+      WriteLn(Counts.GetOrAdd(Job, 1));
+      WriteLn(Counts.AddOrUpdate(Job, 1, @Increment));
+      if Counts.TryUpdate(Job, 3, 2) then WriteLn('updated');
+      if Counts.TryRemove(Job, Total) then WriteLn(Total);
+    end;
+    WriteLn('snapshot: ', Pending[0]);
+  finally
+    Jobs.Free;
+    Counts.Free;
+  end;
+end.
+```
+
+```output
+queued
+1
+2
+updated
+3
+snapshot: backup
+```
+
+[Source program](../../examples/documentation/AtomicJobs.pas) ·
+[Atomicity and retry rules](thread-safety-and-iteration.md#atomic-workflows)

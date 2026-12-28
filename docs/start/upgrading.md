@@ -1,7 +1,7 @@
-# Upgrade to v1.0.1
+# Upgrade to v1.1.0
 
-**Using v1.0.0 or v1.0.1-rc.1? Rebuild with the same collection calls.**
-v1.0.1 keeps the [frozen source API](../reference/api-freeze.md). Keep
+**Using v1.0.0 or v1.0.1? Rebuild with the same collection calls.**
+v1.1.0 keeps the [frozen source API](../reference/api-freeze.md). Keep
 your current build so you can run the same workload on both versions.
 
 ## Choose your starting point
@@ -9,7 +9,7 @@ your current build so you can run the same workload on both versions.
 | Starting point | First step | What to check |
 |---|---|---|
 | New project | Follow the [five-minute example](quick-start.md) | The first `10` moves from index 0 to 3 when you reverse the sort. |
-| v1.0.1-rc.1 | Select the stable Git tag and rebuild | The candidate and stable Lazarus packages share the same numeric version. Check the description. |
+| v1.0.1 | Rebuild from source or the package | Use concrete classes to call the new [atomic operations](../guides/thread-safety-and-iteration.md#atomic-workflows). |
 | v1.0.0 | Rebuild all units | The default lock is unchanged. Enable adaptive locking only for a separate source build. |
 | v0.9.0 | Rebuild in an empty output directory | Run your existing tests and compare application results. |
 | v0.8.11 | Recompile the same collection calls | If you parse benchmark results, check the [CSV changes](../guides/performance.md). |
@@ -17,12 +17,12 @@ your current build so you can run the same workload on both versions.
 
 ## Build side by side
 
-Clone v1.0.1 into its own directory. These commands keep your current
+Clone v1.1.0 into its own directory. These commands keep your current
 checkout untouched and retain the tags needed for the upgrade check.
 
 ```console
-git clone --branch v1.0.1 https://github.com/ikelaiah/threadsafecollections-fp.git tsc-1.0.1
-cd tsc-1.0.1
+git clone --branch v1.1.0 https://github.com/ikelaiah/threadsafecollections-fp.git tsc-1.1.0
+cd tsc-1.1.0
 ```
 
 Choose **one** route for your application. Both use FPC 3.2.2 on
@@ -34,8 +34,8 @@ Choose **one** route for your application. Both use FPC 3.2.2 on
   directory for compiled units. [Installation](installation.md) has the command.
 - **Lazarus** — open `package/lazarus/ThreadSafeCollections.lpk`, rebuild
   the package and add it to the project requirements. Lazarus displays a
-  numeric version of `1.0.1`. Check that the description ends its first
-  line with `v1.0.1`. Rebuild even if the version number looks unchanged.
+  numeric version of `1.1.0`. Check that the description ends its first
+  line with `v1.1.0`. Rebuild even if the version number looks unchanged.
 
 If Lazarus reports an ambiguous unit, check for a stale `.ppu` in `src`
 and for old versions in the search path. Rebuild from a clean checkout.
@@ -75,10 +75,11 @@ python tools/check_upgrade.py
 python tools/check_api.py
 ```
 
-Look for eight passes. The first two reproduce the old hash and test the
-migration. The next six run the same v0.9.0 client against v0.9.0,
-v1.0.0-rc.1, v1.0.0, v1.0.1-rc.1 and the checked-out revision, then against an isolated copy
-of the freshly compiled Lazarus units.
+Look for ten passes. The first two reproduce the old hash and test the
+migration. The next seven run the same v0.9.0 client against v0.9.0,
+v1.0.0-rc.1, v1.0.0, v1.0.1-rc.1, v1.0.1 and the checked-out revision, then against an isolated copy
+of the freshly compiled Lazarus units. The last check runs the new
+[atomic jobs example](../../examples/documentation/AtomicJobs.pas) against those units.
 
 Build and run the [full suite](../project/building.md#running-the-tests)
 with `.\run-tests.ps1` on Windows or `bash ./run-tests.sh` on Linux.
@@ -91,17 +92,17 @@ python tools/run_stress.py --seed 7919
 
 | Check | Executions | What a pass tells you |
 |---|---:|---|
-| Full suite | 196 | No errors, failures or unfreed blocks |
+| Full suite | 202 | No errors, failures or unfreed blocks |
 | Concurrent operations | 11 | Workers finish and the checked results agree |
 | Deadlock tests | 12 | The tested lock sequences complete |
 | Six stress cases × 12 seeds | 72 | Each process reports the requested seed and a clean heap |
 
-**291 executions per locking mode and platform** include intentional repeats. Each extended
+**297 executions per locking mode and platform** include intentional repeats. Each extended
 process has a four-minute timeout. Seeds repeat the generated input, while
 thread scheduling can change. The poor-hash case uses a fixed workload.
 
 If a check fails, keep the seed log, FPCUnit summary and heap log from
 `build-temp/tests/bin/stress/`. Include the seed, OS, compiler and failing
 test name in a [report](https://github.com/ikelaiah/threadsafecollections-fp/issues).
-See the [v1.0.1 release notes](../history/RELEASE-NOTES-v1.0.1.md)
+See the [v1.1.0 release notes](../history/RELEASE-NOTES-v1.1.0.md)
 for the evidence behind the stable release.

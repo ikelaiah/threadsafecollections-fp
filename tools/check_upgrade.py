@@ -42,6 +42,7 @@ def main() -> None:
         first_candidate = export(work, "v1.0.0-rc.1", "src")
         stable = export(work, "v1.0.0", "src")
         candidate = export(work, "v1.0.1-rc.1", "src")
+        previous = export(work, "v1.0.1", "src")
         current = export(work, "HEAD", "src", "package/lazarus")
         migration = (ROOT / "tests/UpgradeHash.lpr").read_bytes()
         exercise(work, "legacy-hash", migration, old / "src", "-B", "-dLEGACY")
@@ -53,6 +54,7 @@ def main() -> None:
         exercise(work, "first-candidate-source", client, first_candidate / "src", "-B")
         exercise(work, "stable-source", client, stable / "src", "-B")
         exercise(work, "candidate-source", client, candidate / "src", "-B")
+        exercise(work, "previous-source", client, previous / "src", "-B")
         exercise(work, "upgrade-source", client, current / "src", "-B")
 
         package = current / "package/lazarus"
@@ -64,6 +66,8 @@ def main() -> None:
         units = work / "units"
         shutil.copytree(target, units, ignore=shutil.ignore_patterns("*.pas", "*.pp"))
         exercise(work, "upgrade-package", client, units)
+        example = git("show", "HEAD:examples/documentation/AtomicJobs.pas")
+        exercise(work, "atomic-package", example, units)
 
 
 if __name__ == "__main__":

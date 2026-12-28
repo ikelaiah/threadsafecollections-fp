@@ -14,6 +14,18 @@ type
   generic TValueArray<T> = array of T;
   generic TPairArray<TKey, TValue> = array of specialize TPair<TKey, TValue>;
 
+  // A shallow, read-only copy of a collection's ToArray result.
+  generic TReadOnlySnapshot<T> = record
+  private
+    FItems: array of T;
+    function GetCount: Integer;
+    function GetItem(Index: Integer): T;
+  public
+    constructor Create(const Values: array of T);
+    property Count: Integer read GetCount;
+    property Items[Index: Integer]: T read GetItem; default;
+  end;
+
   { ILockToken - Interface for managing thread-safe access }
   ILockToken = interface
     ['{A8F9D6B3-C2E4-4F5D-9E8A-1B7D3F2C8A0D}']
@@ -356,6 +368,26 @@ type
 function RoundedCollectionCapacity(Required: Int64): Integer;
 
 implementation
+
+constructor TReadOnlySnapshot.Create(const Values: array of T);
+var
+  I: Integer;
+begin
+  SetLength(FItems, Length(Values));
+  for I := 0 to High(Values) do FItems[I] := Values[I];
+end;
+
+function TReadOnlySnapshot.GetCount: Integer;
+begin
+  Result := Length(FItems);
+end;
+
+function TReadOnlySnapshot.GetItem(Index: Integer): T;
+begin
+  if (Index < 0) or (Index >= Length(FItems)) then
+    raise ERangeError.Create('Snapshot index out of range');
+  Result := FItems[Index];
+end;
 
 function RoundedCollectionCapacity(Required: Int64): Integer;
 begin

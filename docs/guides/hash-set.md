@@ -1,5 +1,7 @@
 # ThreadSafeCollections.HashSet Documentation
 
+See [atomic workflows](thread-safety-and-iteration.md#atomic-workflows) for the v1.1.0 concrete methods.
+
 [Documentation home](../index.md) · [Project README](../../README.md) ·
 [API cheat sheet](../start/cheat-sheet.md)
 

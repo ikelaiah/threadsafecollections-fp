@@ -9,6 +9,16 @@ from check_api import ROOT, declarations
 
 
 class FreezeTest(unittest.TestCase):
+    def test_original_declarations_kept_in_order(self):
+        old = (ROOT / "tests/api-v0.9.0.txt").read_text(encoding="utf-8")
+        new = (ROOT / "tests/api-v1.1.0.txt").read_text(encoding="utf-8")
+        lines = iter(new.splitlines())
+        for line in old.splitlines():
+            self.assertTrue(line in lines, f"Removed or reordered declaration: {line}")
+        # A new required interface member breaks third-party implementations.
+        start = "ILockToken = interface"
+        self.assertEqual(old.split(start, 1)[1], new.split(start, 1)[1])
+
     def test_consumer(self):
         with tempfile.TemporaryDirectory() as work:
             subprocess.run(["fpc", "-B", "-Cr", "-Co", "-Fusrc", f"-FU{work}", f"-FE{work}",

@@ -8,7 +8,7 @@
 >
 > Regenerate from the repository root with: `pwsh -File ./tools/generate-cheatsheet.ps1`
 
-Package version: `1.0.1`
+Package version: `1.1.0`
 
 ## Source Inputs
 
@@ -183,6 +183,17 @@ All four concrete classes expose `GetEnumerator` for `for..in`. See the [API fre
 - `procedure ResizeBuckets(NewSize: integer);`
 - `function GetBucketCount: integer;`
 - `property BucketCount: integer read GetBucketCount;`
+- `function GetOrAdd(const Key: TKey; const AddValue: TValue): TValue;`
+- `function TryUpdate(const Key: TKey; const NewValue, ExpectedValue: TValue): Boolean;`
+- `function AddOrUpdate(const Key: TKey; const AddValue: TValue; Update: specialize TDictionaryUpdater<TValue>): TValue;`
+- `function TryRemove(Key: TKey; out Value: TValue): Boolean;`
+
+### HashSet members outside IThreadSafeHashSet
+
+- `function Toggle(const Item: T): Boolean;`
+- `function TryTake(out Item: T): Boolean;`
+
+See [atomic workflows](../guides/thread-safety-and-iteration.md#atomic-workflows) for updater retries and `TReadOnlySnapshot<T>`.
 
 ## Built-In Comparers and Hash Helpers
 

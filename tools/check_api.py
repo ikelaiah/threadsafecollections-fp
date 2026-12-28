@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare objfpc declarations with the reviewed 0.9.0 source contract.
+"""Compare objfpc declarations with the reviewed 1.1.0 source contract.
 
 This reads the declaration style used in src, not arbitrary Pascal. The
 companion Pascal consumer checks real compiler binding on both platforms.
@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-FREEZE = ROOT / "tests" / "api-v0.9.0.txt"
+FREEZE = ROOT / "tests" / "api-v1.1.0.txt"
 # Keep string literals (including interface GUIDs) intact when removing comments.
 COMMENTS = re.compile(r"('(?:''|[^'])*')|//[^\n]*|\{.*?\}|\(\*.*?\*\)", re.S)
 BLOCK = re.compile(r"^(.+?)\s*=\s*(class|interface|record)\b", re.I)
@@ -81,4 +81,4 @@ if __name__ == "__main__":
                 expected.splitlines(True), current.splitlines(True),
                 fromfile=FREEZE.name, tofile="current declarations"))
             raise SystemExit("Public declarations changed. Review compatibility before changing the freeze.")
-        print("Public declarations match v0.9.0.")
+        print("Public declarations match v1.1.0.")

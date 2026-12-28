@@ -348,10 +348,20 @@ $dictionaryExtras = Select-DeclarationsByName -Statements $dictionaryStatements 
   'Last',
   'ResizeBuckets',
   'GetBucketCount',
-  'BucketCount'
+  'BucketCount',
+  'GetOrAdd',
+  'TryUpdate',
+  'AddOrUpdate',
+  'TryRemove'
 )
 Add-DeclarationList $lines 'Dictionary concrete members not present in IThreadSafeDictionary' $dictionaryExtras
 
+Add-DeclarationList $lines 'HashSet members outside IThreadSafeHashSet' (Select-DeclarationsByName -Statements $hashSetStatements -Names @(
+  'Toggle',
+  'TryTake'
+))
+$lines.Add('See [atomic workflows](../guides/thread-safety-and-iteration.md#atomic-workflows) for updater retries and `TReadOnlySnapshot<T>`.')
+$lines.Add('')
 $lines.Add('## Built-In Comparers and Hash Helpers')
 $lines.Add('')
 Add-DeclarationList $lines 'List comparers' (Select-GlobalFunctions -Statements $listStatements -Names @(

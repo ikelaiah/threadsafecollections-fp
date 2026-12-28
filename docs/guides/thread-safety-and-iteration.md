@@ -36,6 +36,64 @@ A dictionary snapshot takes all locks before copying any pairs.
 | Check and then append to the same list | [Hold a token across both calls](#manual-lock-tokens) |
 | Print a stable view without holding up writers | `ToArray` or a dictionary loop |
 
+## Atomic workflows
+
+Use these methods on concrete classes starting in v1.1.0. The existing
+interfaces remain unchanged. [Run the job example](recipes.md#claim-work-and-update-counts)
+to see all six operations together.
+
+| Call | What other threads observe | Result |
+|---|---|---|
+| Dictionary `GetOrAdd(Key, AddValue)` | One lookup and optional insertion under the instance lock | Existing or newly stored value |
+| Dictionary `TryUpdate(Key, NewValue, ExpectedValue)` | Compare and replace in one critical section | True only if present and equal to the expected value |
+| Dictionary `AddOrUpdate(Key, AddValue, Update)` | Commits at a successful insertion or conditional replacement | Value committed by this call |
+| Dictionary `TryRemove(Key, Value)` | Copies the value and removes that entry under one lock | True on removal, otherwise False and the default value |
+| HashSet `Toggle(Item)` | One membership change under one lock | True when added, False when removed |
+| HashSet `TryTake(Item)` | Selects and removes an arbitrary member under one lock | True on removal, otherwise False and the default item |
+
+An answer describes the instant of the operation. Another thread can
+change it before you inspect the result. Use distinct variables for input
+and output. Inputs such as `AddValue` are evaluated before the call, even
+on a hit. Hash operations take expected constant time with well-distributed
+keys, excluding growth, contention and callbacks. `TryTake` can scan the
+entire bucket array and provides no ordering or fairness guarantee.
+
+### Update functions
+
+Pass a plain function with signature `function(const Current: T): T`.
+A missing key takes the supplied initial value. On a hit the method copies
+the value, releases its internal lookup lock, calls the function and tries
+to replace the value. A conflict retries from lookup. Other threads can
+invoke their own functions concurrently. Reentry is allowed. A lock token
+you already hold remains in force.
+
+Keep the function free of external side effects. It can run zero or more
+times, even if this call eventually inserts. There is no retry limit or
+progress guarantee if other writers keep winning or the function keeps
+changing its own key. An exception propagates without committing that
+attempt. Independent changes made by the callback remain visible. A nil
+function raises `EArgumentException` even for a missing key.
+
+Comparison uses the RTL default value equality used by `ContainsValue`.
+An intervening change back to an equal value is indistinguishable from
+no change. Use a versioned value if that matters. Use types with stable,
+reflexive equality. `AddOrUpdate` rejects a current value that compares
+unequal to itself with `EArgumentException`. Synchronize the lifetime of
+objects separately. Value copies do not retain raw object pointers.
+Hash and key equality callbacks still run inside collection operations.
+They must be consistent and must not mutate the collection.
+
+### Read-only snapshots
+
+Use `specialize TReadOnlySnapshot<T>` from `ThreadSafeCollections.Interfaces`
+with `Create(Collection.ToArray)`. For a dictionary, use its pair type as
+the element. The record copies the array and exposes `Count` and a zero-based
+read-only index. An invalid index raises `ERangeError`. Building the record
+takes linear time and space in addition to producing the original array.
+Changes to the array or collection do not change the snapshot. Referenced
+objects and nested dynamic arrays are still shared. For multi-step changes,
+use a [scoped lock token](#manual-lock-tokens).
+
 ## Iterator policy — decided in v0.8.8
 
 ![A writer waits through list, deque and set loops. During dictionary iteration it waits only for the copy.](../assets/iteration.svg)

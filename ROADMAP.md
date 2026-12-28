@@ -2,9 +2,8 @@
 
 [Documentation home](docs/start/index.md) · [Project README](README.md) · [Changelog](CHANGELOG.md)
 
-**v1.0.1 keeps the native API stable.** The next milestone focuses on
-[atomic operations](#110--atomic-concurrent-workflows) for common multi-step
-workflows. Future milestones describe plans. The
+**v1.1.0 adds [atomic operations](#110--atomic-concurrent-workflows).**
+Read scalability is the next milestone. The
 [API contract](docs/reference/api-freeze.md) defines what you can rely on today.
 
 ## Product direction and sequencing
@@ -145,9 +144,9 @@ Deque, and HashSet; and snapshot enumeration for Dictionary.
 - package metadata was brought to 0.8.7 and the misdated v0.8.6 release
   record was corrected.
 
-## Current release — 1.0.1
+## Release under review — 1.1.0
 
-The four native collections have 196 FPCUnit tests. Windows and Linux CI
+The four native collections have 202 FPCUnit tests. Windows and Linux CI
 run the suite with leak checks, compile the examples, verify beginner
 output and build a Lazarus package consumer.
 
@@ -161,10 +160,11 @@ output and build a Lazarus package consumer.
 | [1.0.0](docs/history/RELEASE-NOTES-v1.0.0.md) | Stable native contracts, verified candidate upgrades and the default 1.0 manual |
 | [1.0.1-rc.1](docs/history/RELEASE-NOTES-v1.0.1-rc.1.md) | Opt-in adaptive dictionary locking |
 | [1.0.1](docs/history/RELEASE-NOTES-v1.0.1.md) | Verified upgrade paths, batch-size guidance and leak-free XML discovery |
+| [1.1.0](docs/history/RELEASE-NOTES-v1.1.0.md) | Atomic dictionary and set workflows and read-only snapshots |
 
-### What v1.0.1 guarantees
+### What v1.1.0 guarantees
 
-- The [source contract](docs/reference/api-freeze.md) matches v0.8.11.
+- The [source contract](docs/reference/api-freeze.md) preserves earlier calls.
   CI checks declarations and a compiled caller on Windows and Linux.
 - The [performance baseline](docs/guides/performance.md) covers 42 scenarios
   at three sizes with reproducible inputs, raw timings and a comparison tool.
@@ -174,7 +174,7 @@ output and build a Lazarus package consumer.
 ### Release review
 
 The [upgrade guide](docs/start/upgrading.md) covers clean builds from
-source and Lazarus, upgrades from v1.0.0 and v1.0.1-rc.1, and the legacy
+source and Lazarus, upgrades from v1.0.0 and v1.0.1, and the legacy
 byte-buffer hash migration. The [performance review](docs/guides/performance.md#stable-release-recheck)
 compares three runs on the baseline machine.
 
@@ -183,8 +183,7 @@ compares three runs on the baseline machine.
 1. Triage reports from real applications, especially custom comparers,
    object lifetimes and iteration under contention. Ship compatible fixes
    in 1.0.x and repeat the [release gates](#release-gates) for each patch.
-2. Define callback and lock behaviour before adding atomic operations in
-   1.1. Include deterministic race tests and runnable examples.
+2. Keep callback and locking contracts covered by race tests and runnable examples.
 3. Recheck throughput on representative hardware before changing locking
    or storage. Retain the original samples for comparison.
 
@@ -200,8 +199,8 @@ compares three runs on the baseline machine.
 | 0.9.0 | API freeze | **Delivered** — source contract, reproducible baseline and support matrix |
 | 1.0.0-rc.1 | Release candidate | **Delivered** — clean builds, upgrade checks and extended stress |
 | 1.0.0 | Stable native core | **Delivered** — stable contracts for four collection families |
-| 1.0.1 | Dictionary locking and measurement | **Current** — adaptive locking stays opt-in |
-| 1.1.0 | Atomic concurrent workflows | **Next** — compound operations for common check-then-act races |
+| 1.0.1 | Dictionary locking and measurement | **Delivered** — adaptive locking stays opt-in |
+| 1.1.0 | Atomic concurrent workflows | **Under review** — compound operations for common check-then-act races |
 | 1.2.0 | Read scalability | Measured parallel-read and contention improvements |
 | 1.3–1.4 | Conditional compatibility breadth | Ordered/advanced families only after the compatibility gate |
 | 1.5.0 | Conditional 2.0 preview | Feature-complete façade, migration tooling, and validation |
@@ -320,20 +319,18 @@ evidence and remaining limits. Repeat these gates on every release.
 
 ## 1.1.0 — Atomic concurrent workflows
 
-- Add Dictionary get-or-add, add-or-update, try-update, and remove-with-value
-  operations where their contracts can be made precise.
-- Add atomic set operations that eliminate common check-then-act races.
-- Provide immutable snapshots and safe scoped read/write access for supported
-  multi-operation workflows.
-- Complete bounded-queue cancellation, timeout, shutdown, drain, and metrics
-  behavior if the queue façade is accepted.
-- Define callback/factory retry, exception, ordering, lock, and re-entry behavior.
+The [atomicity table](docs/guides/thread-safety-and-iteration.md#atomic-workflows)
+and [runnable example](examples/documentation/AtomicJobs.pas) cover four
+Dictionary methods, two HashSet methods, and read-only snapshots.
+Use existing scoped lock tokens for exclusive multi-step access.
+The bounded queue façade has not been accepted, so cancellation, drain,
+shutdown and queue metrics remain outside this release.
 
 ### Exit criteria
 
-- Deterministic race fixtures and randomized history checks pass.
-- Re-entrant callbacks, exceptions, cancellation, shutdown, and destruction are covered.
-- The atomicity table and examples document every new operation.
+- Concurrent claims, contended increments and randomized operation histories pass.
+- Tests cover callback retries, reentry, exceptions and snapshot lifetimes.
+- The existing caller still compiles and all four typed interfaces remain unchanged.
 
 ## 1.2.0 — Read scalability
 
