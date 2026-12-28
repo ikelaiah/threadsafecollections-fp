@@ -5,6 +5,10 @@
   "repository_url": "https://github.com/ikelaiah/threadsafecollections-fp",
   "versions": [
     {
+      "release": "1.0.1-rc.1",
+      "source_ref": "v1.0.1-rc.1"
+    },
+    {
       "release": "1.0.0",
       "source_ref": "v1.0.0"
     },
@@ -32,5 +36,6 @@
       "release": "0.8.8",
       "source_ref": "v0.8.8"
     }
-  ]
+  ],
+  "candidate": "1.0.1-rc.1"
 }

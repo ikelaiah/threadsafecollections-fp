@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "release": "1.0.0",
+  "release": "1.0.1-rc.1",
   "site_title": "ThreadSafeCollections-FP documentation",
   "description": "Practical ThreadSafeCollections-FP documentation for concurrent Free Pascal collections.",
   "required_pages": [
@@ -41,6 +41,7 @@
     "history/RELEASE-NOTES-v0.9.0.md",
     "history/RELEASE-NOTES-v1.0.0-rc.1.md",
     "history/RELEASE-NOTES-v1.0.0.md",
+    "history/RELEASE-NOTES-v1.0.1-rc.1.md",
     "history/PR_v0.8.1.md",
     "history/PR_v0.8.5.md",
     "history/PR_v0.8.6.md",
@@ -52,6 +53,7 @@
     "history/PR_v0.9.0.md",
     "history/PR_v1.0.0-rc.1.md",
     "history/PR_v1.0.0.md",
+    "history/PR_v1.0.1-rc.1.md",
     "history/HashSet-Constructor-Evolution.md",
     "history/Debugging-Tale.md",
     "history/MAINTAINABILITY_IMPROVEMENTS.md"
@@ -111,6 +113,7 @@
     "history/RELEASE-NOTES-v0.9.0.md",
     "history/RELEASE-NOTES-v1.0.0-rc.1.md",
     "history/RELEASE-NOTES-v1.0.0.md",
+    "history/RELEASE-NOTES-v1.0.1-rc.1.md",
     "history/PR_v0.8.1.md",
     "history/PR_v0.8.5.md",
     "history/PR_v0.8.6.md",
@@ -122,6 +125,7 @@
     "history/PR_v0.9.0.md",
     "history/PR_v1.0.0-rc.1.md",
     "history/PR_v1.0.0.md",
+    "history/PR_v1.0.1-rc.1.md",
     "history/HashSet-Constructor-Evolution.md",
     "history/Debugging-Tale.md",
     "history/MAINTAINABILITY_IMPROVEMENTS.md"
