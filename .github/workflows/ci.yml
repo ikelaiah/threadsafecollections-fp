@@ -118,6 +118,9 @@ jobs:
       - name: Compile and run the FPCUnit suite with HeapTrc
         run: bash ./run-tests.sh
 
+      - name: Check XML and plain test listings with HeapTrc
+        run: python tools/check_test_listing.py
+
       - name: Repeat concurrency, deadlock and seeded stress suites
         run: python tools/test_stress.py && python tools/run_stress.py
 
@@ -165,6 +168,9 @@ jobs:
       - name: Compile and run the FPCUnit suite with HeapTrc
         shell: pwsh
         run: .\run-tests.ps1
+
+      - name: Check XML and plain test listings with HeapTrc
+        run: python tools/check_test_listing.py
 
       - name: Repeat concurrency, deadlock and seeded stress suites
         run: python tools/test_stress.py && python tools/run_stress.py
@@ -256,6 +262,7 @@ jobs:
         shell: pwsh
         run: |
           python benchmarks/dictionary/report.py --check
+          python benchmarks/reader-latency/test_report.py
           python tools/check_baseline.py
           python tools/test_build_docs.py
           python tools/test_build_all_docs.py

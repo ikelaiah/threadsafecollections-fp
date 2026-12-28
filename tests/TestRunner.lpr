@@ -5,6 +5,7 @@ program TestRunner;
 uses
   {$IFDEF UNIX} cthreads, {$ENDIF}
   Classes
+  , DOM, XMLWrite, XMLTestReport
   , consoletestrunner, testutils, testregistry, DateUtils, SysUtils
   , ThreadSafeListTests
   , ThreadSafeListStudentTests
@@ -24,8 +25,40 @@ type
 
   TMyTestRunner = class(TTestRunner)
   protected
-  procedure WriteCustomHelp; override;
+    procedure ShowTestList; override;
+    procedure WriteCustomHelp; override;
   end;
+
+procedure TMyTestRunner.ShowTestList;
+var
+  Doc: TXMLDocument;
+  Root: TDOMElement;
+  Stream: TStringStream;
+begin
+  if FormatParam <> fXML then
+  begin
+    inherited ShowTestList;
+    Exit;
+  end;
+
+  // FPCUnit 3.2.2 GetSuiteAsXML leaves the document allocated. Keep
+  // FPCUnit's suite traversal and own the document and stream here.
+  Doc := TXMLDocument.Create;
+  try
+    Root := Doc.CreateElement('TestSuites');
+    Doc.AppendChild(Root);
+    TestSuiteAsXML(Root, Doc, GetTestRegistry);
+    Stream := TStringStream.Create('');
+    try
+      WriteXMLFile(Doc, Stream);
+      Write(Stream.DataString);
+    finally
+      Stream.Free;
+    end;
+  finally
+    Doc.Free;
+  end;
+end;
 
 procedure TMyTestRunner.WriteCustomHelp;
 begin
