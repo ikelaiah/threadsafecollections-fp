@@ -10,13 +10,15 @@
 
 <p align="center">
   <a href="https://github.com/ikelaiah/threadsafecollections-fp/actions/workflows/ci.yml"><img alt="CI example builds" src="https://github.com/ikelaiah/threadsafecollections-fp/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="CHANGELOG.md"><img alt="Version 1.0.0" src="https://img.shields.io/badge/version-1.0.0-8B5CF6.svg"></a>
+  <a href="CHANGELOG.md"><img alt="Version 1.0.1-rc.1" src="https://img.shields.io/badge/version-1.0.1--rc.1-8B5CF6.svg"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-1E3A8A.svg"></a>
   <a href="#supported-and-verified-environments"><img alt="Free Pascal 3.2.2 verified" src="https://img.shields.io/badge/Free%20Pascal-3.2.2%20verified-3B82F6.svg"></a>
   <a href="#supported-and-verified-environments"><img alt="Example builds: Windows and Linux" src="https://img.shields.io/badge/example%20builds-Windows%20%7C%20Linux-F59E0B.svg"></a>
   <a href="https://ikelaiah.github.io/threadsafecollections-fp/"><img alt="Docs site" src="https://img.shields.io/badge/docs-site-10B981.svg"></a>
   <a href="https://ikelaiah.github.io/fp-toolkit/"><img alt="Part of FP Toolkit" src="https://img.shields.io/badge/part%20of-FP%20Toolkit-1D3EC2.svg"></a>
 </p>
+
+**Candidate v1.0.1-rc.1** includes experimental [adaptive dictionary locking](docs/guides/dictionary.md#adaptive-locking). The clone command below installs stable v1.0.0. To test the candidate, build from the candidate source tree.
 
 **v1.0.0 is the first stable release.** If you use v0.9.0 or the release
 candidate, [rebuild without changing your collection calls](docs/start/upgrading.md).
@@ -276,6 +278,10 @@ CI runs on Windows Server 2025 with Lazarus 4.0 and Ubuntu 26.04.1 with
 Lazarus 4.4. The Windows 11 package build also runs with Lazarus 4.8.
 See the [support matrix](docs/reference/contracts-and-limitations.md#supported-and-verified-environments)
 for the exact scope. Lazarus is optional for direct compiler builds.
+
+The [Linux dictionary comparison](benchmarks/dictionary/README.md) covers
+1–16 workers, successful lookups, mixed reads and writes, insertion and heap
+use with two FPC competitors. It includes the raw samples and build script.
 
 The [performance guide](docs/guides/performance.md) reports 42 workloads at
 three sizes. Reproduce the measurements or compare a change with the

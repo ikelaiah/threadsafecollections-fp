@@ -10,12 +10,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.1-rc.1]
+
 ### Added
+
+- The [Linux dictionary comparison](benchmarks/dictionary/README.md) includes
+  timings and heap measurements for both modes and two other FPC maps.
 
 - Source builds can enable [adaptive dictionary locking](docs/guides/dictionary.md#adaptive-locking)
   with `-dTSC_ADAPTIVE_DICTIONARY`. The default build keeps one recursive
-  lock per instance. Public declarations and the Lazarus package version
-  are unchanged.
+  lock per instance. Public declarations are unchanged.
 - Added dictionary tests for growth under contention, snapshot consistency,
   nested lock tokens and reentrant callbacks. Linux and Windows CI run the
   test suite in both locking modes.

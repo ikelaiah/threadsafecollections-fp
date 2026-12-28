@@ -1,5 +1,9 @@
 # Start Here
 
+ThreadSafeCollections-FP 1.0.1-rc.1 is a preview of adaptive dictionary locking.
+See the [candidate notes](../history/RELEASE-NOTES-v1.0.1-rc.1.md)
+and [change summary](../history/PR_v1.0.1-rc.1.md).
+
 ThreadSafeCollections-FP 1.0.0 is the first stable release.
 [Upgrade an existing project](upgrading.md) or
 [read the release notes](../history/RELEASE-NOTES-v1.0.0.md).
