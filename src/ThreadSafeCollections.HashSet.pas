@@ -52,6 +52,16 @@ type
   generic TThreadSafeHashSet<T> = class(TInterfacedObject, specialize IThreadSafeHashSet<T>)
   private
     type
+      // Experimental. Requires recursive critical sections in the active RTL.
+      TNativeToken = class(TInterfacedObject, ILockToken)
+      private
+        FSection: TCriticalSection;
+      public
+        constructor Create(ASection: TCriticalSection);
+        destructor Destroy; override;
+        procedure Release;
+      end;
+
       // PEntry is a pointer to a TEntry record, representing an individual entry in the hash set.
       PEntry = ^TEntry;
       
@@ -125,7 +135,7 @@ type
     private
       FBuckets: array of PEntry;   // Dynamic array holding pointers to the head of each bucket's entry chain.
       FCount: Integer;             // Current number of unique items stored in the hash set.
-      FLock: TRecursiveCriticalSection;  // Re-entrant lock; see ThreadSafeCollections.Interfaces
+      FLock: TCriticalSection;
       FEqualityComparer: _TEqualityComparer;  // Delegate for comparing two items for equality.
       FHashFunction: specialize THashFunction<T>;          // Delegate for computing the hash code of an item.
       FAllocator: TEntryAllocator; // Slab allocator for TEntry records
@@ -555,6 +565,28 @@ implementation
 
 uses Math;
 
+constructor TThreadSafeHashSet.TNativeToken.Create(ASection: TCriticalSection);
+begin
+  inherited Create;
+  ASection.Acquire;
+  FSection := ASection;
+end;
+
+destructor TThreadSafeHashSet.TNativeToken.Destroy;
+begin
+  Release;
+  inherited Destroy;
+end;
+
+procedure TThreadSafeHashSet.TNativeToken.Release;
+begin
+  if Assigned(FSection) then
+  begin
+    FSection.Release;
+    FSection := nil;
+  end;
+end;
+
 { TEntryAllocator implementation }
 
 procedure TThreadSafeHashSet.TEntryAllocator.Init;
@@ -678,7 +710,7 @@ begin
     raise Exception.Create(ERR_HASH_FUNCTION_REQUIRED);
 
   // Initialize with thread safety and hash functions
-  FLock := TRecursiveCriticalSection.Create;
+  FLock := TCriticalSection.Create;
   FAllocator.Init;
   FEqualityComparer := AEqualityComparer;
   FHashFunction := AHashFunction;
@@ -888,7 +920,7 @@ end;
 
 function TThreadSafeHashSet.Lock: ILockToken;
 begin
-  Result := TLockToken.Create(FLock);
+  Result := TNativeToken.Create(FLock);
 end;
 
 // Specialized types with their own constructors
