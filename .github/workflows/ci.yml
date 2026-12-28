@@ -255,6 +255,7 @@ jobs:
       - name: Run documentation tooling tests
         shell: pwsh
         run: |
+          python benchmarks/dictionary/report.py --check
           python tools/check_baseline.py
           python tools/test_build_docs.py
           python tools/test_build_all_docs.py

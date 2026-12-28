@@ -277,6 +277,10 @@ Lazarus 4.4. The Windows 11 package build also runs with Lazarus 4.8.
 See the [support matrix](docs/reference/contracts-and-limitations.md#supported-and-verified-environments)
 for the exact scope. Lazarus is optional for direct compiler builds.
 
+The [Linux dictionary comparison](benchmarks/dictionary/README.md) covers
+1–16 workers, successful lookups, mixed reads and writes, insertion and heap
+use with two FPC competitors. It includes the raw samples and build script.
+
 The [performance guide](docs/guides/performance.md) reports 42 workloads at
 three sizes. Reproduce the measurements or compare a change with the
 checked-in Windows baseline using Python 3.10+, Git and FPC.
