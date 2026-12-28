@@ -10,6 +10,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-28
+
+- The native library matches v1.0.1-rc.1. The default dictionary retains
+  one lock. Source builds can enable experimental adaptive locking.
+- Added [batch-size guidance](benchmarks/reader-latency/README.md) for
+  shared dictionaries and fixed the FPCUnit XML test listing leak.
+
 ## [1.0.1-rc.1]
 
 ### Added

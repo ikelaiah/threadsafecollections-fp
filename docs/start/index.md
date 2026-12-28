@@ -1,12 +1,9 @@
 # Start Here
 
-ThreadSafeCollections-FP 1.0.1-rc.1 is a preview of adaptive dictionary locking.
-See the [candidate notes](../history/RELEASE-NOTES-v1.0.1-rc.1.md)
-and [change summary](../history/PR_v1.0.1-rc.1.md).
-
-ThreadSafeCollections-FP 1.0.0 is the first stable release.
-[Upgrade an existing project](upgrading.md) or
-[read the release notes](../history/RELEASE-NOTES-v1.0.0.md).
+ThreadSafeCollections-FP 1.0.1 keeps the 1.x API and default locking.
+[Upgrade an existing project](upgrading.md), read the
+[release notes](../history/RELEASE-NOTES-v1.0.1.md) or review the
+[change summary](../history/PR_v1.0.1.md).
 
 [Project README](../../README.md) · [Quick Start](quick-start.md) ·
 [API cheat sheet](cheat-sheet.md) · [Roadmap](../../ROADMAP.md) ·
@@ -88,6 +85,8 @@ Release notes:
 - [v0.9.0](../history/RELEASE-NOTES-v0.9.0.md)
 - [v1.0.0-rc.1](../history/RELEASE-NOTES-v1.0.0-rc.1.md)
 - [v1.0.0](../history/RELEASE-NOTES-v1.0.0.md)
+- [v1.0.1-rc.1](../history/RELEASE-NOTES-v1.0.1-rc.1.md)
+- [v1.0.1](../history/RELEASE-NOTES-v1.0.1.md)
 
 Development and design records:
 
@@ -102,6 +101,8 @@ Development and design records:
 - [v0.9.0 change summary](../history/PR_v0.9.0.md)
 - [v1.0.0-rc.1 change summary](../history/PR_v1.0.0-rc.1.md)
 - [v1.0.0 change summary](../history/PR_v1.0.0.md)
+- [v1.0.1-rc.1 change summary](../history/PR_v1.0.1-rc.1.md)
+- [v1.0.1 change summary](../history/PR_v1.0.1.md)
 - [Maintainability improvements](../history/MAINTAINABILITY_IMPROVEMENTS.md)
 - [Debugging tale](../history/Debugging-Tale.md)
 - [Hash-set constructor evolution](../history/HashSet-Constructor-Evolution.md)

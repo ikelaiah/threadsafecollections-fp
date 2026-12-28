@@ -2,7 +2,7 @@
 
 [Documentation home](docs/start/index.md) · [Project README](README.md) · [Changelog](CHANGELOG.md)
 
-**v1.0.0 stabilizes the native collections.** The next milestone focuses on
+**v1.0.1 keeps the native API stable.** The next milestone focuses on
 [atomic operations](#110--atomic-concurrent-workflows) for common multi-step
 workflows. Future milestones describe plans. The
 [API contract](docs/reference/api-freeze.md) defines what you can rely on today.
@@ -145,9 +145,9 @@ Deque, and HashSet; and snapshot enumeration for Dictionary.
 - package metadata was brought to 0.8.7 and the misdated v0.8.6 release
   record was corrected.
 
-## Current release — 1.0.0
+## Current release — 1.0.1
 
-The four native collections have 193 FPCUnit tests. Windows and Linux CI
+The four native collections have 196 FPCUnit tests. Windows and Linux CI
 run the suite with leak checks, compile the examples, verify beginner
 output and build a Lazarus package consumer.
 
@@ -159,8 +159,10 @@ output and build a Lazarus package consumer.
 | [0.9.0](docs/history/RELEASE-NOTES-v0.9.0.md) | Frozen native source API, measured Windows baseline and verified support matrix |
 | [1.0.0-rc.1](docs/history/RELEASE-NOTES-v1.0.0-rc.1.md) | Clean installs, tagged upgrades, extended stress and repeat measurements |
 | [1.0.0](docs/history/RELEASE-NOTES-v1.0.0.md) | Stable native contracts, verified candidate upgrades and the default 1.0 manual |
+| [1.0.1-rc.1](docs/history/RELEASE-NOTES-v1.0.1-rc.1.md) | Opt-in adaptive dictionary locking |
+| [1.0.1](docs/history/RELEASE-NOTES-v1.0.1.md) | Verified upgrade paths, batch-size guidance and leak-free XML discovery |
 
-### What v1.0.0 guarantees
+### What v1.0.1 guarantees
 
 - The [source contract](docs/reference/api-freeze.md) matches v0.8.11.
   CI checks declarations and a compiled caller on Windows and Linux.
@@ -172,7 +174,7 @@ output and build a Lazarus package consumer.
 ### Release review
 
 The [upgrade guide](docs/start/upgrading.md) covers clean builds from
-source and Lazarus, upgrades from v0.9.0 and v1.0.0-rc.1, and the legacy
+source and Lazarus, upgrades from v1.0.0 and v1.0.1-rc.1, and the legacy
 byte-buffer hash migration. The [performance review](docs/guides/performance.md#stable-release-recheck)
 compares three runs on the baseline machine.
 
@@ -197,7 +199,8 @@ compares three runs on the baseline machine.
 | 0.8.11 | Hashing and set equality | **Delivered** — key distribution, real values and mixed comparers |
 | 0.9.0 | API freeze | **Delivered** — source contract, reproducible baseline and support matrix |
 | 1.0.0-rc.1 | Release candidate | **Delivered** — clean builds, upgrade checks and extended stress |
-| 1.0.0 | Stable native core | **Current** — stable contracts for four collection families |
+| 1.0.0 | Stable native core | **Delivered** — stable contracts for four collection families |
+| 1.0.1 | Dictionary locking and measurement | **Current** — adaptive locking stays opt-in |
 | 1.1.0 | Atomic concurrent workflows | **Next** — compound operations for common check-then-act races |
 | 1.2.0 | Read scalability | Measured parallel-read and contention improvements |
 | 1.3–1.4 | Conditional compatibility breadth | Ordered/advanced families only after the compatibility gate |

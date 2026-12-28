@@ -1,8 +1,8 @@
 # Public API freeze
 
-**The native collection API is stable throughout 1.x.** v1.0.0 keeps
+**The native collection API is stable throughout 1.x.** v1.0.1 keeps
 the declarations frozen in v0.9.0. Applications using the four native
-collections in v0.8.11, v0.9.0 or v1.0.0-rc.1 can
+collections in v0.8.11, v0.9.0, v1.0.0 or v1.0.1-rc.1 can
 [rebuild without changing collection calls](../start/upgrading.md).
 The benchmark CSV changed separately in v0.9.0. See the
 [performance guide](../guides/performance.md).

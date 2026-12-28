@@ -39,7 +39,9 @@ def main() -> None:
         work = Path(folder)
         old = export(work, "v0.8.10", "src")
         baseline = export(work, "v0.9.0", "src")
-        candidate = export(work, "v1.0.0-rc.1", "src")
+        first_candidate = export(work, "v1.0.0-rc.1", "src")
+        stable = export(work, "v1.0.0", "src")
+        candidate = export(work, "v1.0.1-rc.1", "src")
         current = export(work, "HEAD", "src", "package/lazarus")
         migration = (ROOT / "tests/UpgradeHash.lpr").read_bytes()
         exercise(work, "legacy-hash", migration, old / "src", "-B", "-dLEGACY")
@@ -48,6 +50,8 @@ def main() -> None:
         # Read the caller from the tag so a local edit cannot hide a break.
         client = git("show", "v0.9.0:tests/PublicApi.lpr")
         exercise(work, "baseline-source", client, baseline / "src", "-B")
+        exercise(work, "first-candidate-source", client, first_candidate / "src", "-B")
+        exercise(work, "stable-source", client, stable / "src", "-B")
         exercise(work, "candidate-source", client, candidate / "src", "-B")
         exercise(work, "upgrade-source", client, current / "src", "-B")
 

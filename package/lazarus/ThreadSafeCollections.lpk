@@ -15,7 +15,7 @@
         <CustomOptions Value="-FcUTF8"/>
       </Other>
     </CompilerOptions>
-    <Description Value="# 🔒 ThreadSafeCollections-FP v1.0.1-rc.1
+    <Description Value="# 🔒 ThreadSafeCollections-FP v1.0.1
 
 Thread-safe generic lists, deques, dictionaries and hash sets for Free Pascal."/>
     <License Value="MIT License

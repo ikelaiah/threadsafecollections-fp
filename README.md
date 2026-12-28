@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="https://github.com/ikelaiah/threadsafecollections-fp/actions/workflows/ci.yml"><img alt="CI example builds" src="https://github.com/ikelaiah/threadsafecollections-fp/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="CHANGELOG.md"><img alt="Version 1.0.1-rc.1" src="https://img.shields.io/badge/version-1.0.1--rc.1-8B5CF6.svg"></a>
+  <a href="CHANGELOG.md"><img alt="Version 1.0.1" src="https://img.shields.io/badge/version-1.0.1-8B5CF6.svg"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-1E3A8A.svg"></a>
   <a href="#supported-and-verified-environments"><img alt="Free Pascal 3.2.2 verified" src="https://img.shields.io/badge/Free%20Pascal-3.2.2%20verified-3B82F6.svg"></a>
   <a href="#supported-and-verified-environments"><img alt="Example builds: Windows and Linux" src="https://img.shields.io/badge/example%20builds-Windows%20%7C%20Linux-F59E0B.svg"></a>
@@ -18,10 +18,9 @@
   <a href="https://ikelaiah.github.io/fp-toolkit/"><img alt="Part of FP Toolkit" src="https://img.shields.io/badge/part%20of-FP%20Toolkit-1D3EC2.svg"></a>
 </p>
 
-**Candidate v1.0.1-rc.1** includes experimental [adaptive dictionary locking](docs/guides/dictionary.md#adaptive-locking). The clone command below installs stable v1.0.0. To test the candidate, build from the candidate source tree.
-
-**v1.0.0 is the first stable release.** If you use v0.9.0 or the release
-candidate, [rebuild without changing your collection calls](docs/start/upgrading.md).
+**v1.0.1** preserves the default dictionary lock and the native source API.
+[Upgrade from v1.0.0 or the candidate](docs/start/upgrading.md) and read
+the [release notes](docs/history/RELEASE-NOTES-v1.0.1.md).
 See [what the 1.x API guarantees](docs/reference/api-freeze.md).
 
 Choose a collection by the operation your program needs most. Each instance
@@ -69,7 +68,7 @@ under `build-temp/`.
 Clone the repository:
 
 ```text
-git clone --branch v1.0.0 https://github.com/ikelaiah/threadsafecollections-fp.git
+git clone --branch v1.0.1 https://github.com/ikelaiah/threadsafecollections-fp.git
 cd threadsafecollections-fp
 ```
 

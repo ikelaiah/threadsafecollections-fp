@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "release": "1.0.1-rc.1",
+  "release": "1.0.1",
   "site_title": "ThreadSafeCollections-FP documentation",
   "description": "Practical ThreadSafeCollections-FP documentation for concurrent Free Pascal collections.",
   "required_pages": [
@@ -42,6 +42,7 @@
     "history/RELEASE-NOTES-v1.0.0-rc.1.md",
     "history/RELEASE-NOTES-v1.0.0.md",
     "history/RELEASE-NOTES-v1.0.1-rc.1.md",
+    "history/RELEASE-NOTES-v1.0.1.md",
     "history/PR_v0.8.1.md",
     "history/PR_v0.8.5.md",
     "history/PR_v0.8.6.md",
@@ -54,6 +55,7 @@
     "history/PR_v1.0.0-rc.1.md",
     "history/PR_v1.0.0.md",
     "history/PR_v1.0.1-rc.1.md",
+    "history/PR_v1.0.1.md",
     "history/HashSet-Constructor-Evolution.md",
     "history/Debugging-Tale.md",
     "history/MAINTAINABILITY_IMPROVEMENTS.md"
@@ -65,7 +67,7 @@
         { "path": "index.md", "title": "Introduction" },
         { "path": "start/index.md", "title": "Start Here" },
         { "path": "start/installation.md", "title": "Installation" },
-        { "path": "start/upgrading.md", "title": "Upgrade to v1.0.0" },
+        { "path": "start/upgrading.md", "title": "Upgrade to v1.0.1" },
         { "path": "start/quick-start.md", "title": "Quick Start" },
         { "path": "start/learning-path.md", "title": "Learning Path" },
         { "path": "start/cheat-sheet.md", "title": "Cheat Sheet" }
@@ -114,6 +116,7 @@
     "history/RELEASE-NOTES-v1.0.0-rc.1.md",
     "history/RELEASE-NOTES-v1.0.0.md",
     "history/RELEASE-NOTES-v1.0.1-rc.1.md",
+    "history/RELEASE-NOTES-v1.0.1.md",
     "history/PR_v0.8.1.md",
     "history/PR_v0.8.5.md",
     "history/PR_v0.8.6.md",
@@ -126,6 +129,7 @@
     "history/PR_v1.0.0-rc.1.md",
     "history/PR_v1.0.0.md",
     "history/PR_v1.0.1-rc.1.md",
+    "history/PR_v1.0.1.md",
     "history/HashSet-Constructor-Evolution.md",
     "history/Debugging-Tale.md",
     "history/MAINTAINABILITY_IMPROVEMENTS.md"
@@ -144,7 +148,7 @@
     },
     "actions": [
       { "label": "Get Started", "path": "start/quick-start.md" },
-      { "label": "Upgrade to v1.0.0", "path": "start/upgrading.md" },
+      { "label": "Upgrade to v1.0.1", "path": "start/upgrading.md" },
       { "label": "API Reference", "path": "reference/api-overview.md" }
     ],
     "cards": [
