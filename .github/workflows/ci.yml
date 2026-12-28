@@ -36,6 +36,13 @@ jobs:
       - name: Check benchmark workloads, raw samples and operation counts
         run: python tools/test_benchmark.py --exe example-bin/Benchmark
 
+      - name: Reproduce sorted List comparison counts
+        run: |
+          mkdir -p build-temp/sorted
+          fpc -B -O3 -Cr -Co -Fusrc -FUbuild-temp/sorted -FEbuild-temp/sorted benchmarks/sorted-list/SortedRanges.pas
+          build-temp/sorted/SortedRanges >build-temp/sorted/comparisons.csv
+          diff benchmarks/sorted-list/comparisons.csv build-temp/sorted/comparisons.csv
+
       - name: Verify beginner examples and expected output
         run: python tools/test_docs_examples.py
 
@@ -204,7 +211,7 @@ jobs:
           sudo apt-get install --yes lazarus fpc
 
       - name: Build the Lazarus package and run the tiny consumer
-        run: bash ./smoke-package.sh 1.2.0
+        run: bash ./smoke-package.sh 1.3.0
 
       - name: Verify clean installs and upgrades from tagged sources
         run: python tools/check_upgrade.py
@@ -236,7 +243,7 @@ jobs:
 
       - name: Build the Lazarus package and run the tiny consumer
         shell: pwsh
-        run: .\smoke-package.ps1 -ExpectedVersion 1.2.0
+        run: .\smoke-package.ps1 -ExpectedVersion 1.3.0
 
       - name: Verify clean installs and upgrades from tagged sources
         run: python tools/check_upgrade.py
@@ -252,7 +259,7 @@ jobs:
 
       - name: Check release metadata consistency
         shell: pwsh
-        run: pwsh -NoProfile -File ./tools/check-release-metadata.ps1 -ExpectedVersion 1.2.0
+        run: pwsh -NoProfile -File ./tools/check-release-metadata.ps1 -ExpectedVersion 1.3.0
 
       - name: Check links, fences, example paths, and stale cheat sheet
         shell: pwsh

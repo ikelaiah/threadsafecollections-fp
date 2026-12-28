@@ -82,7 +82,7 @@ bucket arrays of the standard library collections.
 
 ## Supported and verified environments
 
-v1.2.0 supports Free Pascal 3.2.2 in `objfpc` mode
+v1.3.0 supports Free Pascal 3.2.2 in `objfpc` mode
 with long strings, on Windows and Linux x86-64. The Lazarus column applies
 only to the optional package build. A direct `-Fu` build needs FPC with
 `fcl-base` and `rtl-generics`.

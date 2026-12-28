@@ -8,6 +8,7 @@ const
   // Common error messages used across all thread-safe collections
 
   // Index and bounds errors
+  ERR_LIST_NOT_SORTED = 'Call Sort before using sorted list operations';
   ERR_INDEX_OUT_OF_BOUNDS = 'Index out of bounds';
   ERR_INVALID_INDEX_OR_COUNT = 'Invalid index or count';
   ERR_CAPACITY_LESS_THAN_COUNT = 'Capacity cannot be less than Count';

@@ -1,5 +1,7 @@
 # Performance baseline
 
+The [sorted List study](../../benchmarks/sorted-list/README.md) measures comparer calls for insertion and range counts. An array insertion may still shift every element.
+
 See the [v1.2 scaling study](../../benchmarks/scaling/README.md) for
 partitioned sets, concentrated keys, count overhead, latency and memory.
 

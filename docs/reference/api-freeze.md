@@ -1,8 +1,8 @@
 # Public API freeze
 
-**The native collection API is stable throughout 1.x.** v1.2.0 keeps
+**The native collection API is stable throughout 1.x.** v1.3.0 keeps
 the declarations frozen in v0.9.0. Applications using the four native
-collections in v0.8.11, v0.9.0, v1.0.x or v1.1.0 can
+collections in v0.8.11, v0.9.0, v1.0.x, v1.1.0 or v1.2.0 can
 [rebuild without changing collection calls](../start/upgrading.md).
 The benchmark CSV changed separately in v0.9.0. See the
 [performance guide](../guides/performance.md).
@@ -17,7 +17,7 @@ The benchmark CSV changed separately in v0.9.0. See the
 | Iteration | Concrete `GetEnumerator`, `MoveNext`, `Current` and the [documented lifetime and locking rules](../guides/thread-safety-and-iteration.md) |
 | Failures | [Documented exception classes and edge cases](contracts-and-limitations.md#exception-and-edge-contracts), including missing keys and empty collections |
 
-The [declaration snapshot](../../tests/api-v1.2.0.txt) lists the names and
+The [declaration snapshot](../../tests/api-v1.3.0.txt) lists the names and
 signatures by unit. The [original snapshot](../../tests/api-v0.9.0.txt) remains available for comparison. The [cheat sheet](../start/cheat-sheet.md) groups common
 operations by interface. For an example of code compiled against both
 surfaces, see the [compatibility client](../../tests/PublicApi.lpr).
@@ -34,6 +34,7 @@ interface release it.
 | Indexed list and dictionary access, batch updates or a lock token | The matching interface or concrete collection |
 | A `for..in` loop | The concrete collection for each of the four families |
 | Dictionary `GetOrAdd`, `AddOrUpdate`, `TryUpdate`, `TryRemove` or set `Toggle`, `TryTake` | [Concrete classes](../guides/thread-safety-and-iteration.md#atomic-workflows) |
+| [Sorted insertion, bounds and intervals](../guides/list.md#sorted-operations) | `TThreadSafeList<T>` |
 | Deque `ToArray` or `CopyTo` | `TThreadSafeDeque<T>` |
 | Dictionary `First`, `Last`, `ResizeBuckets`, `GetBucketCount` or `BucketCount` | `TThreadSafeDictionary<TKey, TValue>` for diagnostics |
 

@@ -10,6 +10,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.0]
+
+- Added [sorted operations](docs/guides/list.md#sorted-operations) on
+  `TThreadSafeList<T>`. Use `AddSorted` to insert after ties,
+  `LowerBound` and `UpperBound` to find positions, and `CountBetween`,
+  `CopyBetween` or `DeleteBetween` to process an inclusive value interval.
+- Added [comparison counts](benchmarks/sorted-list/README.md) and an
+  [upgrade example](examples/documentation/SortedScores.pas).
+
 ## [1.2.0] - 2026-12-28
 
 - Added opt-in `TStripedHashSet<T>`, `TStripedHashSetInteger` and

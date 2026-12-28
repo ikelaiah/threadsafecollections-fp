@@ -14,6 +14,7 @@ uses
   , ThreadSafeHashSetTests
   , AtomicWorkflowTests
   , StripedHashSetTests
+  , SortedListTests
   , ThreadSafeDequeTests
   , ThreadSafeCollections.ConcurrencyTests
   , ThreadSafeCollections.DeadlockTests

@@ -11,17 +11,23 @@ from check_api import ROOT, declarations
 class FreezeTest(unittest.TestCase):
     def test_original_declarations_kept_in_order(self):
         old = (ROOT / "tests/api-v0.9.0.txt").read_text(encoding="utf-8")
-        new = (ROOT / "tests/api-v1.2.0.txt").read_text(encoding="utf-8")
-        previous = (ROOT / "tests/api-v1.1.0.txt").read_text(encoding="utf-8")
+        new = (ROOT / "tests/api-v1.3.0.txt").read_text(encoding="utf-8")
+        previous = (ROOT / "tests/api-v1.2.0.txt").read_text(encoding="utf-8")
         lines = iter(new.splitlines())
         for line in previous.splitlines():
-            self.assertTrue(line in lines, f"Removed or reordered v1.1 declaration: {line}")
+            self.assertTrue(line in lines, f"Removed or reordered v1.2 declaration: {line}")
         lines = iter(new.splitlines())
         for line in old.splitlines():
             self.assertTrue(line in lines, f"Removed or reordered declaration: {line}")
         # A new required interface member breaks third-party implementations.
         start = "ILockToken = interface"
-        self.assertEqual(old.split(start, 1)[1], new.split(start, 1)[1])
+        end = "[ThreadSafeCollections.List.pas]"
+
+        def interfaces(snapshot):
+            return snapshot.split(start, 1)[1].split(end, 1)[0]
+
+        self.assertEqual(interfaces(old), interfaces(new))
+        self.assertEqual(previous.split(end)[0], new.split(end)[0])
 
     def test_consumer(self):
         with tempfile.TemporaryDirectory() as work:

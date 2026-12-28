@@ -339,6 +339,11 @@ $lines.Add('## Concrete Collection Members')
 $lines.Add('')
 $lines.Add('All four concrete classes expose `GetEnumerator` for `for..in`. See the [API freeze](../reference/api-freeze.md) for the scope of compatibility.')
 $lines.Add('')
+Add-DeclarationList $lines 'List members outside IThreadSafeList' (Select-DeclarationsByName -Statements $listStatements -Names @(
+  'LowerBound', 'UpperBound', 'AddSorted', 'CountBetween', 'CopyBetween', 'DeleteBetween'
+))
+$lines.Add('See [sorted operations](../guides/list.md#sorted-operations) for bounds, order and interval rules.')
+$lines.Add('')
 Add-DeclarationList $lines 'Deque members outside IThreadSafeDeque' (Select-DeclarationsByName -Statements $dequeStatements -Names @(
   'ToArray',
   'CopyTo'

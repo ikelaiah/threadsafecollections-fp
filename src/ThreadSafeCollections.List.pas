@@ -84,6 +84,11 @@ type
     procedure InternalSetCapacity(const Value: Integer);
     procedure InternalDelete(Index: Integer);
     function  InternalIndexOf(const Item: T): Integer;
+    procedure InternalInsert(Index: Integer; const Item: T);
+    procedure InternalDeleteRange(AIndex, ACount: Integer);
+    function Bound(const Item: T; AfterEquals: Boolean): Integer;
+    procedure Interval(const MinValue, MaxValue: T; out Start, Size: Integer);
+
     // Direction-aware binary search — only valid when FSorted = True.
     // Returns the first matching index, or -1 when Item is not present.
     function  InternalBinarySearch(const Item: T): Integer;
@@ -143,6 +148,16 @@ type
     // Returns:
     //   True if the list is sorted; otherwise, False
     function IsSorted: Boolean;
+
+    // Require IsSorted. Bounds are positions in the active sort direction.
+    // AddSorted inserts after ties. Value intervals include both endpoints
+    // and take the comparer minimum first, even when sorted descending.
+    function LowerBound(const Item: T): Integer;
+    function UpperBound(const Item: T): Integer;
+    function AddSorted(const Item: T): Integer;
+    function CountBetween(const MinValue, MaxValue: T): Integer;
+    function CopyBetween(const MinValue, MaxValue: T): specialize TArray<T>;
+    function DeleteBetween(const MinValue, MaxValue: T): Integer;
 
     // Replaces an item at a specified index with a new item in a thread-safe manner
     // Parameters:
@@ -533,6 +548,114 @@ begin
   end;
 end;
 
+function TThreadSafeList.Bound(const Item: T; AfterEquals: Boolean): Integer;
+var
+  Limit, Mid, Cmp: Integer;
+begin
+  if not FSorted then
+    raise EInvalidOperation.Create(ERR_LIST_NOT_SORTED);
+  // Half-open search. Never negate a comparator result (it can be Low(Integer)).
+  Result := 0;
+  Limit := FCount;
+  while Result < Limit do
+  begin
+    Mid := Result + (Limit - Result) div 2;
+    Cmp := FComparer(FList[Mid], Item);
+    if (FSortAscending and (Cmp < 0)) or (not FSortAscending and (Cmp > 0))
+       or (AfterEquals and (Cmp = 0)) then
+      Result := Mid + 1
+    else
+      Limit := Mid;
+  end;
+end;
+
+procedure TThreadSafeList.Interval(const MinValue, MaxValue: T; out Start, Size: Integer);
+begin
+  if FSortAscending then
+  begin
+    Start := Bound(MinValue, False);
+    Size := Bound(MaxValue, True) - Start;
+  end
+  else
+  begin
+    Start := Bound(MaxValue, False);
+    Size := Bound(MinValue, True) - Start;
+  end;
+  if Size < 0 then Size := 0;
+end;
+
+function TThreadSafeList.LowerBound(const Item: T): Integer;
+begin
+  FLock.Acquire;
+  try
+    Result := Bound(Item, False);
+  finally
+    FLock.Release;
+  end;
+end;
+
+function TThreadSafeList.UpperBound(const Item: T): Integer;
+begin
+  FLock.Acquire;
+  try
+    Result := Bound(Item, True);
+  finally
+    FLock.Release;
+  end;
+end;
+
+function TThreadSafeList.AddSorted(const Item: T): Integer;
+begin
+  FLock.Acquire;
+  try
+    Result := Bound(Item, True);
+    InternalInsert(Result, Item);
+  finally
+    FLock.Release;
+  end;
+end;
+
+function TThreadSafeList.CountBetween(const MinValue, MaxValue: T): Integer;
+var
+  Start: Integer;
+begin
+  FLock.Acquire;
+  try
+    Interval(MinValue, MaxValue, Start, Result);
+  finally
+    FLock.Release;
+  end;
+end;
+
+function TThreadSafeList.CopyBetween(const MinValue, MaxValue: T): specialize TArray<T>;
+var
+  Start, Size, I: Integer;
+begin
+  Result := nil;
+  FLock.Acquire;
+  try
+    Interval(MinValue, MaxValue, Start, Size);
+    SetLength(Result, Size);
+    for I := 0 to Size - 1 do
+      Result[I] := FList[Start + I];
+  finally
+    FLock.Release;
+  end;
+end;
+
+function TThreadSafeList.DeleteBetween(const MinValue, MaxValue: T): Integer;
+var
+  Start: Integer;
+begin
+  FLock.Acquire;
+  try
+    Interval(MinValue, MaxValue, Start, Result);
+    InternalDeleteRange(Start, Result);
+  finally
+    FLock.Release;
+  end;
+end;
+
 procedure TThreadSafeList.Replace(Index: Integer; const Item: T);
 begin
   FLock.Acquire;
@@ -863,28 +986,27 @@ begin
   InsertRange(Index, SourceArray);                         // Insert the range from the array
 end;
 
-procedure TThreadSafeList.DeleteRange(AIndex, ACount: Integer);
+procedure TThreadSafeList.InternalDeleteRange(AIndex, ACount: Integer);
 var
-  OldCount, I: Integer;
+  I: Integer;
 begin
-  FLock.Acquire;                                           // Enter critical section
+  if (AIndex < 0) or (ACount < 0) or (AIndex > FCount) or (ACount > FCount - AIndex) then
+    raise EArgumentOutOfRangeException.Create(ERR_INVALID_INDEX_OR_COUNT);
+  if ACount = 0 then Exit;
+  for I := AIndex to FCount - ACount - 1 do
+    FList[I] := FList[I + ACount];
+  for I := FCount - ACount to FCount - 1 do
+    FList[I] := Default(T);
+  Dec(FCount, ACount);
+end;
+
+procedure TThreadSafeList.DeleteRange(AIndex, ACount: Integer);
+begin
+  FLock.Acquire;
   try
-    if (AIndex < 0) or (ACount < 0) or (AIndex > FCount) or (ACount > FCount - AIndex) then
-      raise EArgumentOutOfRangeException.Create(ERR_INVALID_INDEX_OR_COUNT);
-
-    if ACount = 0 then
-      Exit;                                                 // Nothing to delete
-
-    OldCount := FCount;
-    // Shift remaining items left — element-wise for managed-type safety
-    for I := AIndex to OldCount - ACount - 1 do
-      FList[I] := FList[I + ACount];
-    // Clear vacated slots to release managed-type references
-    for I := OldCount - ACount to OldCount - 1 do
-      FList[I] := Default(T);
-    Dec(FCount, ACount);                                   // Update the count
+    InternalDeleteRange(AIndex, ACount);
   finally
-    FLock.Release;                                         // Exit critical section
+    FLock.Release;
   end;
 end;
 
@@ -989,28 +1111,27 @@ begin
     raise EArgumentOutOfRangeException.Create(ERR_INDEX_OUT_OF_BOUNDS);   // Raise exception for invalid index
 end;
 
-procedure TThreadSafeList.Insert(Index: Integer; const Item: T);
+procedure TThreadSafeList.InternalInsert(Index: Integer; const Item: T);
 var
   I: Integer;
 begin
-  FLock.Acquire;                                               // Enter critical section
+  if (Index < 0) or (Index > FCount) then
+    raise EArgumentOutOfRangeException.Create(ERR_INDEX_OUT_OF_BOUNDS);
+  if FCount = FCapacity then Grow;
+  for I := FCount - 1 downto Index do
+    FList[I + 1] := FList[I];
+  FList[Index] := Item;
+  Inc(FCount);
+end;
+
+procedure TThreadSafeList.Insert(Index: Integer; const Item: T);
+begin
+  FLock.Acquire;
   try
-    if (Index < 0) or (Index > FCount) then
-      raise EArgumentOutOfRangeException.Create(ERR_INDEX_OUT_OF_BOUNDS);
-
-    if FCount = FCapacity then
-      Grow;                                                   // Grow the list if capacity is reached
-
-    // Shift items right — element-wise for managed-type safety
-    if Index < FCount then
-      for I := FCount - 1 downto Index do
-        FList[I + 1] := FList[I];
-
-    FList[Index] := Item;                                     // Insert the new item
-    Inc(FCount);                                              // Update the count
-    FSorted := False;                                         // List is no longer sorted
+    InternalInsert(Index, Item);
+    FSorted := False;
   finally
-    FLock.Release;                                            // Exit critical section
+    FLock.Release;
   end;
 end;
 

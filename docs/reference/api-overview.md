@@ -4,6 +4,8 @@ The library ships four thread-safe collection families plus shared interface
 forms. Each public method synchronizes access to the collection. The original classes default to one lock per instance. See [Thread-Safety and Iteration](../guides/thread-safety-and-iteration.md)
 for the exact guarantees.
 
+See [sorted List operations](../guides/list.md#sorted-operations) for the six v1.3.0 methods on the concrete class.
+
 ## Units
 
 | Unit | Contents |

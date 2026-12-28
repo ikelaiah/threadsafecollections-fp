@@ -8,7 +8,7 @@
 >
 > Regenerate from the repository root with: `pwsh -File ./tools/generate-cheatsheet.ps1`
 
-Package version: `1.2.0`
+Package version: `1.3.0`
 
 ## Source Inputs
 
@@ -172,6 +172,17 @@ Package version: `1.2.0`
 ## Concrete Collection Members
 
 All four concrete classes expose `GetEnumerator` for `for..in`. See the [API freeze](../reference/api-freeze.md) for the scope of compatibility.
+
+### List members outside IThreadSafeList
+
+- `function LowerBound(const Item: T): Integer;`
+- `function UpperBound(const Item: T): Integer;`
+- `function AddSorted(const Item: T): Integer;`
+- `function CountBetween(const MinValue, MaxValue: T): Integer;`
+- `function CopyBetween(const MinValue, MaxValue: T): specialize TArray<T>;`
+- `function DeleteBetween(const MinValue, MaxValue: T): Integer;`
+
+See [sorted operations](../guides/list.md#sorted-operations) for bounds, order and interval rules.
 
 ### Deque members outside IThreadSafeDeque
 

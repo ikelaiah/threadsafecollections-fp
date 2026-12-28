@@ -17,6 +17,49 @@ using the [first-build commands](../project/building.md#first-build). It demonst
 specialization, the required comparer, snapshots, duplicate searches and both sort directions.
 Then return here for the complete API and behavior notes.
 
+## Sorted operations
+
+Starting in v1.3.0, keep a concrete `TThreadSafeList<T>` reference for the
+six operations below. The interface stays unchanged. A new or cleared
+list starts ascending. Call `Sort(False)` to choose descending order,
+even on an empty list. After `FromArray`, positional insertion or any
+edit that clears `IsSorted`, call `Sort` again. All six operations raise
+`EInvalidOperation` when the order flag is false, even if the values look
+ordered. They never silently sort.
+
+For a descending list containing `91, 88, 88, 72` the following calls
+each start with the same original values.
+
+| Call | Result | Cost |
+| --- | --- | --- |
+| `LowerBound(88)` | 1, before the first tie | O(log n) |
+| `UpperBound(88)` | 3, after the last tie | O(log n) |
+| `AddSorted(88)` | Inserts at index 3 and returns 3 | O(n) worst case |
+| `CountBetween(88, 91)` | 3 | O(log n) |
+| `CopyBetween(88, 91)` | An independent array containing 91, 88, 88 | O(log n + k) for k results |
+| `DeleteBetween(88, 91)` | Removes three entries and returns 3 | O(n) worst case |
+
+Bounds are zero-based insertion positions in the active direction and can
+equal `Count`. If the key is absent, both return the same position.
+`AddSorted` preserves the order of existing ties. Sorting the full list
+with `Sort` does not guarantee stable ties.
+
+Intervals include both endpoints. Pass the smaller value first according
+to the comparer, regardless of the list direction. Reversed endpoints
+select nothing. A copy is shallow. Objects remain caller-owned, and
+sort keys must remain stable. Use a consistent, non-reentrant comparer.
+If comparison raises during one of these six operations, the list is
+unchanged and the call releases its lock.
+
+Each call holds the list lock for its full duration. Another thread can
+move an item after a bound is returned. Use `AddSorted` for one atomic
+insertion or hold a [token](lock-tokens.md) across dependent calls.
+Array shifts and copies can delay writers. For repeated reads, process
+a copied interval outside the lock.
+
+[Run the scores example](../../examples/documentation/SortedScores.pas) ·
+[Compare search costs](../../benchmarks/sorted-list/README.md)
+
 ## Dependencies
 
 - Free Pascal 3.2.2 is verified; newer compatible releases are expected but are
@@ -77,6 +120,12 @@ function First: T;
 function Last: T;
 procedure Sort(Ascending: Boolean = True);
 function IsSorted: Boolean;
+function LowerBound(const Item: T): Integer;
+function UpperBound(const Item: T): Integer;
+function AddSorted(const Item: T): Integer;
+function CountBetween(const MinValue, MaxValue: T): Integer;
+function CopyBetween(const MinValue, MaxValue: T): specialize TArray<T>;
+function DeleteBetween(const MinValue, MaxValue: T): Integer;
 procedure Replace(Index: Integer; const Item: T);
 procedure Clear;
 function IsEmpty: Boolean;

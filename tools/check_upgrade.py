@@ -44,6 +44,7 @@ def main() -> None:
         candidate = export(work, "v1.0.1-rc.1", "src")
         previous = export(work, "v1.0.1", "src")
         atomic = export(work, "v1.1.0", "src")
+        sets = export(work, "v1.2.0", "src")
         current = export(work, "HEAD", "src", "package/lazarus")
         migration = (ROOT / "tests/UpgradeHash.lpr").read_bytes()
         exercise(work, "legacy-hash", migration, old / "src", "-B", "-dLEGACY")
@@ -57,6 +58,7 @@ def main() -> None:
         exercise(work, "candidate-source", client, candidate / "src", "-B")
         exercise(work, "previous-source", client, previous / "src", "-B")
         exercise(work, "atomic-source", client, atomic / "src", "-B")
+        exercise(work, "striped-source", client, sets / "src", "-B")
         exercise(work, "upgrade-source", client, current / "src", "-B")
 
         package = current / "package/lazarus"
@@ -70,8 +72,11 @@ def main() -> None:
         exercise(work, "upgrade-package", client, units)
         example = git("show", "v1.1.0:examples/documentation/AtomicJobs.pas")
         exercise(work, "atomic-package", example, units)
-        striped = git("show", "HEAD:examples/documentation/StripedJobs.pas")
+        striped = git("show", "v1.2.0:examples/documentation/StripedJobs.pas")
         exercise(work, "striped-package", striped, units)
+        scores = git("show", "HEAD:examples/documentation/SortedScores.pas")
+        exercise(work, "sorted-package", scores, units)
+        exercise(work, "delphi-package", git("show", "HEAD:tests/SortedListDelphi.lpr"), units)
 
 
 if __name__ == "__main__":
