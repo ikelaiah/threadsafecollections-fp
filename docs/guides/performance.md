@@ -3,8 +3,8 @@
 For the current dictionary, see the [Linux scaling results](../../benchmarks/dictionary/README.md).
 Across 100,000 successful short-string lookups with four workers, the
 experimental build took a median 18.14 ms versus 67.84 ms by default and
-71.35 ms for a locked FPC TDictionary. The locked FPC map led on mixed
-integer access. See the [adaptive locking guide](dictionary.md#adaptive-locking)
+71.35 ms for a locked FPC TDictionary. In a repeat run, adaptive again led on
+lookups. Mixed integer rankings changed between runs. See the [adaptive locking guide](dictionary.md#adaptive-locking)
 for supported types and build flags.
 
 This is the **v0.9.0 Windows x86-64 reference run**. It covers 42 workloads

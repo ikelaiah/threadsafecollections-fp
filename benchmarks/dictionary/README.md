@@ -28,7 +28,27 @@ than locked TDictionary for integers and less for strings.
 
 Keep the default for general use. Try adaptive for contended read-heavy
 maps and [share your results](https://github.com/ikelaiah/threadsafecollections-fp/issues/25).
-These samples cover one Linux host and five measured batches per case.
+These samples cover one Linux host and five measured batches per case in each run.
+
+## Repeat run at four workers
+
+The [repeat samples](repeat.csv) come from rebuilding the same driver from
+the candidate ZIP on this host. Each cell gives the first and repeat medians
+in ms per 100,000 operations. Adaptive led both lookup workloads and mixed
+string access twice. **Mixed integer rankings reversed**, as did the
+default versus adaptive ranking for fresh string inserts. No consistent
+winner emerged for those cases. Heap measurements were identical.
+
+| Key | Workload | Default | Adaptive | Locked TDictionary | Sorted TFPGMap |
+|---|---|---:|---:|---:|---:|
+| integer | Hit | 20.76 / 21.28 | 10.36 / 7.79 | 14.00 / 15.65 | 58.33 / 57.57 |
+| integer | Mixed | 21.18 / 25.37 | 20.72 / 14.92 | 13.95 / 17.34 | 150.36 / 146.39 |
+| integer | InsertNew | 22.50 / 25.09 | 21.58 / 17.43 | 21.60 / 22.60 | — |
+| integer | Presized | 23.69 / 18.83 | 26.27 / 17.55 | — | — |
+| string | Hit | 67.84 / 70.79 | 18.14 / 17.70 | 71.35 / 84.86 | 197.15 / 180.91 |
+| string | Mixed | 66.16 / 58.03 | 50.70 / 47.99 | 85.68 / 86.54 | 397.38 / 391.04 |
+| string | InsertNew | 57.23 / 47.66 | 53.80 / 61.17 | 169.20 / 139.69 | — |
+| string | Presized | 37.97 / 45.37 | 62.31 / 53.83 | — | — |
 
 ## Method
 
@@ -82,7 +102,7 @@ outputs, raw.csv and results.md. The second command validates the checked-in
 [raw samples](raw.csv) and tables. To summarize another run, pass its CSV path
 to [report.py](report.py). See [Scaling.pas](Scaling.pas) for the driver.
 
-## Results
+## First run results
 
 Times are **milliseconds per 100,000 operations**, lower is faster. Column
 headings are worker counts. Compare across rows at a fixed worker count to

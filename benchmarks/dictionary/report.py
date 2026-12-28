@@ -78,10 +78,31 @@ def render(samples):
     return "\n".join(lines)
 
 
+def comparison(first, repeat):
+    lines = ["| Key | Workload | Default | Adaptive | Locked TDictionary | Sorted TFPGMap |",
+             "|---|---|---:|---:|---:|---:|"]
+    for key in KEYS:
+        for job in JOBS:
+            cells = []
+            for name in MAPS:
+                case = key, name, job, 4
+                if case not in first:
+                    cells.append("—")
+                else:
+                    cells.append(" / ".join(f"{median(run[case])/1e6:.2f}"
+                                            for run in (first, repeat)))
+            lines.append(f"| {key} | {job} | " + " | ".join(cells) + " |")
+    return "\n".join(lines)
+
+
 if __name__ == "__main__":
     root = Path(__file__).resolve().parent
     if sys.argv[1:] == ["--check"]:
-        tables = render(load(root / "raw.csv"))
+        first = load(root / "raw.csv")
+        repeat = load(root / "repeat.csv")
+        if comparison(first, repeat) not in (root / "README.md").read_text(encoding="utf-8"):
+            raise SystemExit("Repeat comparison differs from recorded samples")
+        tables = render(first)
         if tables not in (root / "README.md").read_text(encoding="utf-8"):
             raise SystemExit("Rebuild the dictionary tables with report.py raw.csv")
         print("Dictionary matrix and tables verified.")

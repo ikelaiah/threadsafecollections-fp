@@ -15,7 +15,7 @@ for eligibility and limits.
 The [Linux comparison](../../benchmarks/dictionary/README.md) measures
 100,000 operations across one to sixteen workers. With four workers,
 adaptive short-string lookups took a median 18.14 ms versus 67.84 ms by
-default. A locked FPC TDictionary led the mixed integer workload. Adaptive
+default. The mixed integer winner changed in a repeat run. Adaptive
 locking added 224 bytes of live heap per eligible dictionary on this host.
 
 Measure your own workload and [report results in issue #25](https://github.com/ikelaiah/threadsafecollections-fp/issues/25).
