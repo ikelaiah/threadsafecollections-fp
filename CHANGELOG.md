@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [1.2.0]
+## [1.2.0] - 2026-12-28
 
 - Added opt-in `TStripedHashSet<T>`, `TStripedHashSetInteger` and
   `TStripedHashSetString` in the existing HashSet unit. They implement
