@@ -1,9 +1,9 @@
 # Insertion contention
 
 For bulk imports of unique keys, try the existing array overload of
-`AddRange`. Give each writer its own buffer. A batch of 64 is a useful
-starting point if responsiveness matters. Compare it with 16 and 256 on your
-workload. For four workers, 256 was fastest among the tested median times
+`AddRange`. Give each writer its own buffer. When the map also serves readers, see the
+[reader latency experiment](../reader-latency/README.md) before choosing
+a batch size. For four workers, 256 was fastest among the tested median times
 with both locking modes and both key types.
 
 **Keep individual calls when duplicate handling or visibility matters.**
