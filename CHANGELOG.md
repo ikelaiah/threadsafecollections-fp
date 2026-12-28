@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [1.1.0]
+## [1.1.0] - 2026-12-28
 
 - Added Dictionary GetOrAdd, AddOrUpdate, TryUpdate and TryRemove on the concrete class.
 - Added HashSet Toggle and TryTake and a read-only snapshot type.
