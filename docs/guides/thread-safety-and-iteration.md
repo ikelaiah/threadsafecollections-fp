@@ -19,7 +19,7 @@ the deque releases its lock.
 
 ## Synchronization model
 
-By default each instance owns a `TRecursiveCriticalSection`. A thread can
+Each original collection normally owns a `TRecursiveCriticalSection`. A thread can
 enter its own lock again. Other threads wait, including readers. Separate
 collections have independent locks.
 
@@ -36,6 +36,10 @@ A dictionary snapshot takes all locks before copying any pairs.
 | Check and then append to the same list | [Hold a token across both calls](#manual-lock-tokens) |
 | Print a stable view without holding up writers | `ToArray` or a dictionary loop |
 
+[Striped sets](hash-set.md#striped-sets) use 16 locks. A single-key call
+locks one partition. An exact count, range update, snapshot or manual
+token acquires all of them in the same order. No lock guarantees fairness.
+
 ## Atomic workflows
 
 Use these methods on concrete classes starting in v1.1.0. The existing
@@ -48,8 +52,8 @@ to see all six operations together.
 | Dictionary `TryUpdate(Key, NewValue, ExpectedValue)` | Compare and replace in one critical section | True only if present and equal to the expected value |
 | Dictionary `AddOrUpdate(Key, AddValue, Update)` | Commits at a successful insertion or conditional replacement | Value committed by this call |
 | Dictionary `TryRemove(Key, Value)` | Copies the value and removes that entry under one lock | True on removal, otherwise False and the default value |
-| HashSet `Toggle(Item)` | One membership change under one lock | True when added, False when removed |
-| HashSet `TryTake(Item)` | Selects and removes an arbitrary member under one lock | True on removal, otherwise False and the default item |
+| HashSet `Toggle(Item)` | One membership change under the key’s lock | True when added, False when removed |
+| HashSet `TryTake(Item)` | Selects and removes an arbitrary member under exclusive access | True on removal, otherwise False and the default item |
 
 An answer describes the instant of the operation. Another thread can
 change it before you inspect the result. Use distinct variables for input
@@ -98,9 +102,9 @@ use a [scoped lock token](#manual-lock-tokens).
 
 ![A writer waits through list, deque and set loops. During dictionary iteration it waits only for the copy.](../assets/iteration.svg)
 
-A list, deque or hash set reads directly from its storage. The enumerator
+A list, deque or original hash set reads directly from its storage. The enumerator
 holds the lock from construction through destruction, using constant extra
-storage. A dictionary copies all pairs under the lock. Its loop then reads
+storage. A striped set copies its members and a dictionary copies all pairs under the lock. Its loop then reads
 the copy, which takes O(n) extra space. Writers can proceed during the loop
 and their updates appear in the next snapshot.
 

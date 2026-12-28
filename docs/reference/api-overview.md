@@ -1,8 +1,7 @@
 # API Overview
 
-The library ships four concrete thread-safe collections plus shared interface
-forms. Each public method synchronizes access to the collection. The default
-build uses one `TRecursiveCriticalSection` per instance. See [Thread-Safety and Iteration](../guides/thread-safety-and-iteration.md)
+The library ships four thread-safe collection families plus shared interface
+forms. Each public method synchronizes access to the collection. The original classes default to one lock per instance. See [Thread-Safety and Iteration](../guides/thread-safety-and-iteration.md)
 for the exact guarantees.
 
 ## Units
@@ -12,7 +11,7 @@ for the exact guarantees.
 | `ThreadSafeCollections.List` | `TThreadSafeList<T>`, callback type and built-in comparers |
 | `ThreadSafeCollections.Deque` | `TThreadSafeDeque<T>` |
 | `ThreadSafeCollections.Dictionary` | `TThreadSafeDictionary<TKey, TValue>` |
-| `ThreadSafeCollections.HashSet` | `TThreadSafeHashSet<T>` and specialized forms, callback types and helpers |
+| `ThreadSafeCollections.HashSet` | `TThreadSafeHashSet<T>`, `TStripedHashSet<T>` and specialized forms, callback types and helpers |
 | `ThreadSafeCollections.Interfaces` | `ILockToken`, the shared collection interface, all four collection interfaces and snapshot aliases |
 | `ThreadSafeCollections.ErrorMessages` | shared error-message constants |
 | `HashFunctions` | hash primitives: `XXHash32`, `FNV1aHash`, `MultiplicativeHash`, `DefaultHash` |
@@ -29,6 +28,9 @@ lists interface methods, complexity, constructors and selected concrete members.
 | `specialize TThreadSafeDeque<T>` | Elements | nothing | `specialize TThreadSafeDeque<Integer>.Create` |
 | `specialize TThreadSafeDictionary<TKey, TValue>` | Key/value pairs | optional matching hash and equality callbacks | `specialize TThreadSafeDictionary<string, integer>.Create` |
 | `specialize TThreadSafeHashSet<T>` | Unique elements | equality and hash functions | `TThreadSafeHashSetInteger.Create` |
+
+See [striped sets](../guides/hash-set.md#striped-sets) for the optional
+partitioned implementation, its constructors and snapshot semantics.
 
 Generic classes implement matching interface forms, so a concrete instance can
 be assigned to `IThreadSafeList<T>`, `IThreadSafeDeque<T>`, and so on. Interface

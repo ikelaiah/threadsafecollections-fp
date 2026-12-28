@@ -369,3 +369,52 @@ snapshot: backup
 
 [Source program](../../examples/documentation/AtomicJobs.pas) ·
 [Atomicity and retry rules](thread-safety-and-iteration.md#atomic-workflows)
+
+## Claim jobs from a striped set
+
+Hold a token to add a job and inspect the exact size together. The loop
+then visits a snapshot. Only the worker whose removal succeeds has
+claimed that job. Keep the interface alive while using the concrete object.
+
+```pascal
+program StripedJobs;
+
+{$mode objfpc}{$H+}
+
+uses
+  ThreadSafeCollections.Interfaces, ThreadSafeCollections.HashSet;
+
+var
+  Jobs: TStripedHashSetString;
+  Shared: specialize IThreadSafeHashSet<string>;
+  Token: ILockToken;
+  Job: string;
+  Visited: Integer;
+begin
+  Jobs := TStripedHashSetString.Create;
+  Shared := Jobs;
+  Shared.AddRange(['build', 'test', 'build']);
+  Token := Shared.Lock;
+  try
+    Shared.Add('publish');
+    WriteLn('queued: ', Shared.Count);
+  finally
+    Token.Release;
+  end;
+
+  Visited := 0;
+  for Job in Jobs do
+    if Shared.Remove(Job) then Inc(Visited);
+  WriteLn('claimed: ', Visited);
+  WriteLn('remaining: ', Shared.Count);
+end.
+```
+
+```output
+queued: 3
+claimed: 3
+remaining: 0
+```
+
+[Source program](../../examples/documentation/StripedJobs.pas) ·
+[Locking and callback requirements](hash-set.md#striped-sets)

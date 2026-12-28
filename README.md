@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="https://github.com/ikelaiah/threadsafecollections-fp/actions/workflows/ci.yml"><img alt="CI example builds" src="https://github.com/ikelaiah/threadsafecollections-fp/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="CHANGELOG.md"><img alt="Version 1.1.0" src="https://img.shields.io/badge/version-1.1.0-8B5CF6.svg"></a>
+  <a href="CHANGELOG.md"><img alt="Version 1.2.0" src="https://img.shields.io/badge/version-1.2.0-8B5CF6.svg"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-1E3A8A.svg"></a>
   <a href="#supported-and-verified-environments"><img alt="Free Pascal 3.2.2 verified" src="https://img.shields.io/badge/Free%20Pascal-3.2.2%20verified-3B82F6.svg"></a>
   <a href="#supported-and-verified-environments"><img alt="Example builds: Windows and Linux" src="https://img.shields.io/badge/example%20builds-Windows%20%7C%20Linux-F59E0B.svg"></a>
@@ -18,15 +18,15 @@
   <a href="https://ikelaiah.github.io/fp-toolkit/"><img alt="Part of FP Toolkit" src="https://img.shields.io/badge/part%20of-FP%20Toolkit-1D3EC2.svg"></a>
 </p>
 
-**v1.1.0** adds [atomic dictionary and set operations](docs/guides/thread-safety-and-iteration.md#atomic-workflows) and read-only snapshots. Existing interfaces and lock defaults stay unchanged.
-[Upgrade from v1.0.1](docs/start/upgrading.md) and read
-the [release notes](docs/history/RELEASE-NOTES-v1.1.0.md).
+**v1.2.0** adds an opt-in [striped hash set](docs/guides/hash-set.md#striped-sets) for concurrent membership checks. Existing interfaces and lock defaults stay unchanged.
+[Upgrade from v1.1.0](docs/start/upgrading.md) and read
+the [release notes](docs/history/RELEASE-NOTES-v1.2.0.md).
 See [what the 1.x API guarantees](docs/reference/api-freeze.md).
 
 Choose a collection by the operation your program needs most. Each instance
 synchronizes access to its own storage using standard Free Pascal units.
 
-The default build keeps one lock per collection. Source builds can opt into
+The original classes keep their default single lock. Source builds can opt into
 [experimental adaptive dictionary locking](docs/guides/dictionary.md#adaptive-locking)
 for workloads with competing readers and updates.
 
@@ -68,7 +68,7 @@ under `build-temp/`.
 Clone the repository:
 
 ```text
-git clone --branch v1.1.0 https://github.com/ikelaiah/threadsafecollections-fp.git
+git clone --branch v1.2.0 https://github.com/ikelaiah/threadsafecollections-fp.git
 cd threadsafecollections-fp
 ```
 
@@ -239,6 +239,10 @@ updates, lookup, removal, intersection, union, difference, overlap checks, and
 set equality. Specialized integer, string, Boolean, and real set classes provide
 built-in hash/equality choices.
 
+For concurrent workers accessing different keys, try `TStripedHashSetInteger`
+or `TStripedHashSetString`. They use 16 independent partitions and snapshot
+iteration. See the [measurements and tradeoffs](benchmarks/scaling/README.md).
+
 [Hash-set guide](docs/guides/hash-set.md) ·
 [Client example](examples/HashSetClientDemo/HashSetClientDemo.lpr)
 
@@ -253,15 +257,14 @@ two operations must happen together. Release it on the acquiring thread.
 
 ## Thread-safety model
 
-Each collection has a re-entrant, exclusive lock. Prefer one call such as
+A manual token gives re-entrant, exclusive access to the whole collection. Prefer one call such as
 `TryPopFront` to checking `Count` and then popping. Another worker can take
 the last item between those two calls.
 
 ![A list, deque or set blocks a writer through the loop. A dictionary blocks it only while copying pairs.](docs/assets/iteration.svg)
 
-- Keep list, deque and set loops short. Use `ToArray` before slow work.
-- A dictionary loop sees the pairs captured at the start, even if another
-  thread changes the dictionary later.
+- Keep list, deque and original set loops short. Use `ToArray` before slow work.
+- Dictionary and striped set loops use a snapshot taken at the start.
 - Keep collections alive until all workers, tokens and enumerators finish.
   The collection protects its structure. You manage the lifetime and
   synchronization of any objects stored inside.

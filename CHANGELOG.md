@@ -10,6 +10,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0]
+
+- Added opt-in `TStripedHashSet<T>`, `TStripedHashSetInteger` and
+  `TStripedHashSetString` in the existing HashSet unit. They implement
+  `IThreadSafeHashSet<T>` and use snapshot enumeration.
+- Added [scaling measurements](benchmarks/scaling/README.md) and
+  [migration guidance](docs/start/upgrading.md). Existing lock defaults remain unchanged.
+
 ## [1.1.0] - 2026-12-28
 
 - Added Dictionary GetOrAdd, AddOrUpdate, TryUpdate and TryRemove on the concrete class.

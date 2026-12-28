@@ -8,7 +8,7 @@
 >
 > Regenerate from the repository root with: `pwsh -File ./tools/generate-cheatsheet.ps1`
 
-Package version: `1.1.0`
+Package version: `1.2.0`
 
 ## Source Inputs
 
@@ -28,6 +28,7 @@ Package version: `1.1.0`
 | `TThreadSafeDeque<T>` | `ThreadSafeCollections.Deque` | Circular array | Holds lock for full `for..in` loop |
 | `TThreadSafeDictionary<TKey, TValue>` | `ThreadSafeCollections.Dictionary` | Bucket array with chained entries | Snapshot at enumerator construction |
 | `TThreadSafeHashSet<T>` | `ThreadSafeCollections.HashSet` | Bucket array with chained entries | Holds lock for full `for..in` loop |
+| `TStripedHashSet<T>` | `ThreadSafeCollections.HashSet` | 16 independent hash sets | Snapshot at enumerator construction |
 
 ## Shared Interfaces
 
@@ -165,6 +166,8 @@ Package version: `1.1.0`
 - `constructor Create(AEqualityComparer: specialize THashSetEqualityComparer<T>; AHashFunction: specialize THashFunction<T>; AInitialCapacity: Integer = INITIAL_BUCKET_COUNT);`
 - `constructor Create(AInitialCapacity: Integer = INITIAL_BUCKET_COUNT); overload;`
 - `constructor Create(AHashFunction: specialize THashFunction<string>; AInitialCapacity: Integer = INITIAL_BUCKET_COUNT); overload;`
+- `constructor Create(AEqualityComparer: specialize THashSetEqualityComparer<T>; AHashFunction: specialize THashFunction<T>; AInitialCapacity: Integer = 256);`
+- `constructor Create(AInitialCapacity: Integer = 256);`
 
 ## Concrete Collection Members
 
@@ -233,8 +236,8 @@ See [atomic workflows](../guides/thread-safety-and-iteration.md#atomic-workflows
 - Each instance synchronizes its own storage. See [adaptive dictionary locking](../guides/dictionary.md#adaptive-locking) for the opt-in mode.
 - Hold a [lock token](../guides/lock-tokens.md) across a sequence of public calls on the same instance.
 - Release each token on the thread that acquired it. Other threads wait until the last release.
-- List, HashSet, and Deque iterators hold the lock for the full loop.
-- Dictionary iterators copy a snapshot, release the lock, then iterate over the snapshot.
+- List, original HashSet, and Deque iterators hold the lock for the full loop.
+- Dictionary and [striped set](../guides/hash-set.md#striped-sets) iterators copy a snapshot, release the lock, then iterate over the snapshot.
 
 ## Behaviour Notes
 

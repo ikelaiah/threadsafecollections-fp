@@ -2,8 +2,8 @@
 
 [Documentation home](docs/start/index.md) · [Project README](README.md) · [Changelog](CHANGELOG.md)
 
-**v1.1.0 adds [atomic operations](#110--atomic-concurrent-workflows).**
-Read scalability is the next milestone. The
+**v1.2.0 adds [striped sets](#120--read-scalability).**
+The next compatibility milestone depends on a demonstrated migration need. The
 [API contract](docs/reference/api-freeze.md) defines what you can rely on today.
 
 ## Product direction and sequencing
@@ -144,9 +144,9 @@ Deque, and HashSet; and snapshot enumeration for Dictionary.
 - package metadata was brought to 0.8.7 and the misdated v0.8.6 release
   record was corrected.
 
-## Current release — 1.1.0
+## Release under review — 1.2.0
 
-The four native collections have 202 FPCUnit tests. Windows and Linux CI
+The four native collections have 210 FPCUnit tests. Windows and Linux CI
 run the suite with leak checks, compile the examples, verify beginner
 output and build a Lazarus package consumer.
 
@@ -161,8 +161,9 @@ output and build a Lazarus package consumer.
 | [1.0.1-rc.1](docs/history/RELEASE-NOTES-v1.0.1-rc.1.md) | Opt-in adaptive dictionary locking |
 | [1.0.1](docs/history/RELEASE-NOTES-v1.0.1.md) | Verified upgrade paths, batch-size guidance and leak-free XML discovery |
 | [1.1.0](docs/history/RELEASE-NOTES-v1.1.0.md) | Atomic dictionary and set workflows and read-only snapshots |
+| [1.2.0](docs/history/RELEASE-NOTES-v1.2.0.md) | Opt-in striped sets with snapshot iteration |
 
-### What v1.1.0 guarantees
+### What v1.2.0 guarantees
 
 - The [source contract](docs/reference/api-freeze.md) preserves earlier calls.
   CI checks declarations and a compiled caller on Windows and Linux.
@@ -174,7 +175,7 @@ output and build a Lazarus package consumer.
 ### Release review
 
 The [upgrade guide](docs/start/upgrading.md) covers clean builds from
-source and Lazarus, upgrades from v1.0.0 and v1.0.1, and the legacy
+source and Lazarus, upgrades from v1.0.x and v1.1.0, and the legacy
 byte-buffer hash migration. The [performance review](docs/guides/performance.md#stable-release-recheck)
 compares three runs on the baseline machine.
 
@@ -200,8 +201,8 @@ compares three runs on the baseline machine.
 | 1.0.0-rc.1 | Release candidate | **Delivered** — clean builds, upgrade checks and extended stress |
 | 1.0.0 | Stable native core | **Delivered** — stable contracts for four collection families |
 | 1.0.1 | Dictionary locking and measurement | **Delivered** — adaptive locking stays opt-in |
-| 1.1.0 | Atomic concurrent workflows | **Current** — compound operations for common check-then-act races |
-| 1.2.0 | Read scalability | Measured parallel-read and contention improvements |
+| 1.1.0 | Atomic concurrent workflows | **Delivered** — compound operations for common check-then-act races |
+| 1.2.0 | Read scalability | **Under review** — opt-in striped sets and measured contention |
 | 1.3–1.4 | Conditional compatibility breadth | Ordered/advanced families only after the compatibility gate |
 | 1.5.0 | Conditional 2.0 preview | Feature-complete façade, migration tooling, and validation |
 | 2.0.0 | Conditional compatibility guarantee | Release-gated replacement surface for accepted profiles |
@@ -334,15 +335,16 @@ shutdown and queue metrics remain outside this release.
 
 ## 1.2.0 — Read scalability
 
-- Introduce an internal lock abstraction and evaluate reader/writer locking.
-- Allow concurrent reads where safe; evaluate sharding/striping for Dictionary
-  and HashSet and low-contention `Count`/`IsEmpty` paths.
-- Reduce write-lock duration by preparing resize/bulk-operation data outside a
-  lock when correctness permits.
-- Evaluate lock-free paths only with a design review, safety argument, stress
-  tests, and benchmarks; retain the simpler implementation when gates are unmet.
-- Record throughput, p50/p95/p99 latency, allocations, and peak memory for
-  single-threaded and contended workloads.
+[Striped sets](docs/guides/hash-set.md#striped-sets) give each partition its
+own storage and lock. Single-key operations can proceed in parallel.
+Ordered acquisition protects exact counts, consistent snapshots and scoped
+access. Each partition resizes independently. Intersection prepares its
+source index before acquiring the destination locks.
+
+The [scaling study](benchmarks/scaling/README.md) evaluates single locks,
+reader/writer synchronization, partitioning and adaptive dictionary locks.
+Keep existing defaults. Defer lock-free paths and approximate counts.
+No fairness guarantee is added.
 
 ### Exit criteria
 

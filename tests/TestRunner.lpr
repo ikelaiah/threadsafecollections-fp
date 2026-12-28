@@ -13,6 +13,7 @@ uses
   , ThreadSafeCollections.DictionaryLockTests
   , ThreadSafeHashSetTests
   , AtomicWorkflowTests
+  , StripedHashSetTests
   , ThreadSafeDequeTests
   , ThreadSafeCollections.ConcurrencyTests
   , ThreadSafeCollections.DeadlockTests

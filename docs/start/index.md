@@ -1,9 +1,9 @@
 # Start Here
 
-ThreadSafeCollections-FP 1.1.0 adds [atomic operations](../guides/thread-safety-and-iteration.md#atomic-workflows) while keeping existing calls and lock defaults.
+ThreadSafeCollections-FP 1.2.0 adds [striped sets](../guides/hash-set.md#striped-sets) while keeping existing calls and lock defaults.
 [Upgrade an existing project](upgrading.md), read the
-[release notes](../history/RELEASE-NOTES-v1.1.0.md) or review the
-[change summary](../history/PR_v1.1.0.md).
+[release notes](../history/RELEASE-NOTES-v1.2.0.md) or review the
+[change summary](../history/PR_v1.2.0.md).
 
 [Project README](../../README.md) · [Quick Start](quick-start.md) ·
 [API cheat sheet](cheat-sheet.md) · [Roadmap](../../ROADMAP.md) ·
@@ -88,6 +88,7 @@ Release notes:
 - [v1.0.1-rc.1](../history/RELEASE-NOTES-v1.0.1-rc.1.md)
 - [v1.0.1](../history/RELEASE-NOTES-v1.0.1.md)
 - [v1.1.0](../history/RELEASE-NOTES-v1.1.0.md)
+- [v1.2.0](../history/RELEASE-NOTES-v1.2.0.md)
 
 Development and design records:
 
@@ -105,6 +106,7 @@ Development and design records:
 - [v1.0.1-rc.1 change summary](../history/PR_v1.0.1-rc.1.md)
 - [v1.0.1 change summary](../history/PR_v1.0.1.md)
 - [v1.1.0 change summary](../history/PR_v1.1.0.md)
+- [v1.2.0 change summary](../history/PR_v1.2.0.md)
 - [Maintainability improvements](../history/MAINTAINABILITY_IMPROVEMENTS.md)
 - [Debugging tale](../history/Debugging-Tale.md)
 - [Hash-set constructor evolution](../history/HashSet-Constructor-Evolution.md)

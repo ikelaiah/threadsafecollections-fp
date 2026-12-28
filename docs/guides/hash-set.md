@@ -21,6 +21,63 @@ integer and string set types, membership, removal, and uniqueness. Continue with
 [HashSetClientDemo](../../examples/HashSetClientDemo/HashSetClientDemo.lpr) for a
 custom value type and bulk/set operations.
 
+## Striped sets
+
+Starting in v1.2.0, use `TStripedHashSetInteger` or `TStripedHashSetString`
+when several workers frequently access different keys. Both implement the
+existing `IThreadSafeHashSet<T>` interface. No compiler flag is needed.
+[Run the example](recipes.md#claim-jobs-from-a-striped-set) or
+[compare measured workloads](../../benchmarks/scaling/README.md).
+
+Choose the original set for small or mostly single-threaded collections,
+frequent counts or whole-set operations, callbacks requiring serialization,
+or code that depends on writers waiting throughout enumeration.
+
+### Routing and synchronization
+
+Each instance owns 16 independent sets. The top four bits of the 32-bit
+hash select a partition. Low bits select the bucket inside that partition.
+The optional initial capacity (default 256) is a total bucket hint. It is
+rounded up to a power of two, divided among partitions, with a minimum
+of four buckets per partition. Each partition allocates entries and grows
+independently. Small sets pay extra space for the partition structures.
+
+| Operation | Locking and cost |
+|---|---|
+| `Contains`, `TryGetValue`, `Add`, `Remove`, `Toggle` | One partition. Expected O(1) with well-distributed hashes, excluding hash cost. Growth can visit every entry in that partition. |
+| `Count`, `IsEmpty`, `Lock` | Acquire all 16 locks in increasing order. Count and emptiness are exact at one instant. |
+| `TryTake`, `Clear` | Acquire all locks. May visit all buckets. Taking an item has no ordering guarantee. |
+| `ToArray`, `for..in` | Acquire all locks for the copy, then release them. O(n) extra space. Traversal includes scanning the bucket arrays. |
+| `AddRange`, `RemoveRange`, union, intersection and difference | Copy a collection source first. Hold all destination locks during the change. Intersection indexes the source using destination equality before taking the locks. |
+| `Overlaps`, `SetEquals` | Compare a snapshot with the other set. Equality requires both comparers to agree. No joint snapshot of two sets is promised. |
+
+A lock token excludes other threads from all partitions. Release it on
+the acquiring thread before destroying the set. The owner can call set
+methods and nest tokens. Release order for partitions is descending.
+Avoid holding a token while acquiring another collection's locks. The
+lock policy provides mutual exclusion without FIFO ordering or a bound
+on waiting time. A busy partition can delay a whole-set operation.
+
+A loop sees a shallow snapshot. Workers can change the live set while the
+loop runs. Recheck with `Remove` if you must claim an item. An outer token
+still holds the locks. No operation extends the lifetime of raw objects.
+Stop all workers before destroying the set.
+
+### Custom keys
+
+Construct `specialize TStripedHashSet<T>` with equality and hash functions
+in that order. Use deterministic, thread-safe callbacks. Equal keys must
+hash identically. Spread the high bits as well as the low bits. A hash
+that returns only small integers routes everything to one partition.
+
+Single-key routing can call the hash function before a lock is acquired.
+Callbacks can run concurrently and must never reenter the set, wait for
+a worker needing it or acquire locks in conflicting order. This also applies
+to managed-value finalizers. Keep keys immutable while stored. A callback
+exception propagates and releases acquired locks. A bulk update can retain
+items changed before the exception. Prefer the original class when these
+restrictions do not fit.
+
 ## Dependencies
 
 - Free Pascal 3.2.2 is verified; newer compatible releases are expected but are

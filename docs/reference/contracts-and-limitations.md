@@ -7,7 +7,7 @@ The authoritative discussion lives in
 
 ## Thread-safety contract
 
-By default each instance owns one `TRecursiveCriticalSection`. The optional
+The original classes default to one lock. [Striped sets](../guides/hash-set.md#striped-sets) use 16 recursive locks. The optional
 [adaptive dictionary build](../guides/dictionary.md#adaptive-locking) can
 use four recursive critical sections per eligible dictionary. Both builds
 provide the guarantees below.
@@ -15,9 +15,9 @@ provide the guarantees below.
 - **Single operations.** Use `TryAdd`, `AddOrSetValue` or `TryPopFront` to
   check and update in one call. A separate check can become stale. Operations
   spanning two collections do not provide a joint snapshot.
-- **Iteration is either lock-holding or snapshot.** List, deque, and hash-set
+- **Iteration is either lock-holding or snapshot.** List, deque, and original hash-set
   `for..in` enumerators hold the collection lock for the enumerator's lifetime;
-  dictionary iteration snapshots the pairs first and then releases the lock.
+  dictionary and striped set iteration take a snapshot first.
 - **Lifetime.** A collection must outlive every thread, enumerator, and lock
   token that uses it.
 - **Structure, not contents.** Synchronization protects collection structure.
@@ -82,7 +82,7 @@ bucket arrays of the standard library collections.
 
 ## Supported and verified environments
 
-v1.1.0 supports Free Pascal 3.2.2 in `objfpc` mode
+v1.2.0 supports Free Pascal 3.2.2 in `objfpc` mode
 with long strings, on Windows and Linux x86-64. The Lazarus column applies
 only to the optional package build. A direct `-Fu` build needs FPC with
 `fcl-base` and `rtl-generics`.

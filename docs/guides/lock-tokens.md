@@ -72,9 +72,9 @@ without the previous lock.
 
 ## Current iteration models
 
-A list, deque or hash-set enumerator owns a token. A dictionary enumerator
-calls `ToArray` and traverses the returned pairs. An outer manual token
-still holds the dictionary lock, even after the copy finishes.
+A list, deque or original hash-set enumerator owns a token. Dictionary and
+[striped set](hash-set.md#striped-sets) enumerators traverse a snapshot.
+An outer token still holds every lock after the copy finishes.
 [Compare writer timing](thread-safety-and-iteration.md).
 
 ## Follow the implementation

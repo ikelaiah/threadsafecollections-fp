@@ -1,9 +1,13 @@
 {
   "schema_version": 1,
-  "current": "1.1.0",
+  "current": "1.2.0",
   "site_url": "https://ikelaiah.github.io/threadsafecollections-fp",
   "repository_url": "https://github.com/ikelaiah/threadsafecollections-fp",
   "versions": [
+    {
+      "release": "1.2.0",
+      "source_ref": "v1.2.0"
+    },
     {
       "release": "1.1.0",
       "source_ref": "v1.1.0"

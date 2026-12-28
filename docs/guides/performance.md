@@ -1,5 +1,8 @@
 # Performance baseline
 
+See the [v1.2 scaling study](../../benchmarks/scaling/README.md) for
+partitioned sets, concentrated keys, count overhead, latency and memory.
+
 For the current dictionary, see the [Linux scaling results](../../benchmarks/dictionary/README.md).
 Across 100,000 successful short-string lookups with four workers, the
 experimental build took a median 18.14 ms versus 67.84 ms by default and

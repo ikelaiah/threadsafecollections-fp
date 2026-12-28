@@ -197,8 +197,10 @@ type
       function GetCount: Integer;
 
       // Internal unlocked helpers — must only be called while FLock is already held.
-      function  InternalAdd(const Item: T): Boolean;
-      function  InternalRemove(const Item: T): Boolean;
+      function  InternalAdd(const Item: T): Boolean; inline;
+      function  AddHashed(const Item: T; Hash: Cardinal): Boolean;
+      function  InternalRemove(const Item: T): Boolean; inline;
+      function  RemoveHashed(const Item: T; Hash: Cardinal): Boolean;
 
   public
     { 
@@ -542,6 +544,77 @@ type
     constructor Create(AInitialCapacity: Integer = INITIAL_BUCKET_COUNT); overload;
   end;
 
+  // Opt-in partitioned set. Routing and equality callbacks must be stable,
+  // thread-safe and must not reenter the set. No partition escapes this class.
+  generic TStripedHashSet<T> = class(TInterfacedObject, specialize IThreadSafeHashSet<T>)
+  private
+    type
+      TPart = specialize TThreadSafeHashSet<T>;
+      TItems = specialize TArray<T>;
+      TAllLocks = class(TInterfacedObject, ILockToken)
+      private
+        FOwner: TStripedHashSet;
+      public
+        constructor Create(Owner: TStripedHashSet);
+        destructor Destroy; override;
+        procedure Release;
+      end;
+      TEnumerator = class
+      private
+        FItems: TItems;
+        FIndex: Integer;
+        function GetCurrent: T;
+      public
+        constructor Create(const Items: TItems);
+        function MoveNext: Boolean;
+        property Current: T read GetCurrent;
+      end;
+    var
+      FParts: array[0..15] of TPart;
+      FHash: specialize THashFunction<T>;
+      FEqual: specialize THashSetEqualityComparer<T>;
+    function Part(Hash: Cardinal): TPart; inline;
+    procedure AcquireAll;
+    procedure ReleaseAll;
+    function LockedCount: Integer;
+  public
+    constructor Create(AEqualityComparer: specialize THashSetEqualityComparer<T>;
+      AHashFunction: specialize THashFunction<T>; AInitialCapacity: Integer = 256);
+    destructor Destroy; override;
+    function Add(const Item: T): Boolean;
+    function Contains(const Item: T): Boolean;
+    function Remove(const Item: T): Boolean;
+    function Toggle(const Item: T): Boolean;
+    function TryTake(out Item: T): Boolean;
+    function TryGetValue(const Item: T; out Value: T): Boolean;
+    function GetCount: Integer;
+    property Count: Integer read GetCount;
+    function IsEmpty: Boolean;
+    procedure Clear;
+    function Lock: ILockToken;
+    function ToArray: specialize TArray<T>;
+    function GetEnumerator: TEnumerator;
+    procedure AddRange(const Items: array of T); overload;
+    procedure AddRange(const Collection: specialize IThreadSafeHashSet<T>); overload;
+    function RemoveRange(const Items: array of T): Integer; overload;
+    function RemoveRange(const Collection: specialize IThreadSafeHashSet<T>): Integer; overload;
+    procedure IntersectWith(const Collection: specialize IThreadSafeHashSet<T>);
+    procedure UnionWith(const Collection: specialize IThreadSafeHashSet<T>);
+    procedure ExceptWith(const Collection: specialize IThreadSafeHashSet<T>);
+    function Overlaps(const Collection: specialize IThreadSafeHashSet<T>): Boolean;
+    function SetEquals(const Collection: specialize IThreadSafeHashSet<T>): Boolean;
+  end;
+
+  TStripedHashSetInteger = class(specialize TStripedHashSet<Integer>)
+  public
+    constructor Create(AInitialCapacity: Integer = 256);
+  end;
+
+  TStripedHashSetString = class(specialize TStripedHashSet<string>)
+  public
+    constructor Create(AInitialCapacity: Integer = 256);
+  end;
+
 // Basic equality comparers for primitive types
 function IntegerEquals(const A, B: Integer): Boolean;
 function StringEquals(const A, B: string): Boolean;
@@ -705,13 +778,16 @@ end;
 
 // Internal: add item without acquiring the lock. Caller must hold FLock.
 function TThreadSafeHashSet.InternalAdd(const Item: T): Boolean;
+begin
+  Result := AddHashed(Item, FHashFunction(Item));
+end;
+
+function TThreadSafeHashSet.AddHashed(const Item: T; Hash: Cardinal): Boolean;
 var
-  Hash: Cardinal;
   BucketIdx: Integer;
   Entry: PEntry;
 begin
   Result := False;
-  Hash := FHashFunction(Item);
   BucketIdx := GetBucketIndex(Hash);
   if FindEntry(Item, Hash, BucketIdx) <> nil then
     Exit;
@@ -727,13 +803,16 @@ end;
 
 // Internal: remove item without acquiring the lock. Caller must hold FLock.
 function TThreadSafeHashSet.InternalRemove(const Item: T): Boolean;
+begin
+  Result := RemoveHashed(Item, FHashFunction(Item));
+end;
+
+function TThreadSafeHashSet.RemoveHashed(const Item: T; Hash: Cardinal): Boolean;
 var
-  Hash: Cardinal;
   BucketIdx: Integer;
   Current, Previous: PEntry;
 begin
   Result := False;
-  Hash := FHashFunction(Item);
   BucketIdx := GetBucketIndex(Hash);
   Current := FBuckets[BucketIdx];
   Previous := nil;
@@ -1296,6 +1375,410 @@ begin
     Result := True;
   finally
     FLock.Release;
+  end;
+end;
+
+{ TStripedHashSet }
+
+constructor TStripedHashSet.Create(AEqualityComparer: specialize THashSetEqualityComparer<T>;
+  AHashFunction: specialize THashFunction<T>; AInitialCapacity: Integer);
+var
+  I, Capacity: Integer;
+begin
+  inherited Create;
+  FHash := AHashFunction;
+  FEqual := AEqualityComparer;
+  Capacity := RoundedCollectionCapacity(AInitialCapacity) div Length(FParts);
+  for I := 0 to High(FParts) do
+    FParts[I] := TPart.Create(FEqual, FHash, Capacity);
+end;
+
+constructor TStripedHashSetInteger.Create(AInitialCapacity: Integer);
+begin
+  inherited Create(@IntegerEquals, @IntegerHash, AInitialCapacity);
+end;
+
+constructor TStripedHashSetString.Create(AInitialCapacity: Integer);
+begin
+  inherited Create(@StringEquals, @StringHash, AInitialCapacity);
+end;
+
+destructor TStripedHashSet.Destroy;
+var
+  I: Integer;
+begin
+  for I := High(FParts) downto 0 do FParts[I].Free;
+  inherited Destroy;
+end;
+
+function TStripedHashSet.Part(Hash: Cardinal): TPart;
+begin
+  // Use the top four bits. The local bucket mask uses the low bits.
+  Result := FParts[Hash shr 28];
+end;
+
+procedure TStripedHashSet.AcquireAll;
+var
+  I: Integer;
+begin
+  I := 0;
+  try
+    while I < Length(FParts) do
+    begin
+      FParts[I].FLock.Acquire;
+      Inc(I);
+    end;
+  except
+    while I > 0 do
+    begin
+      Dec(I);
+      FParts[I].FLock.Release;
+    end;
+    raise;
+  end;
+end;
+
+procedure TStripedHashSet.ReleaseAll;
+var
+  I: Integer;
+begin
+  for I := High(FParts) downto 0 do FParts[I].FLock.Release;
+end;
+
+constructor TStripedHashSet.TAllLocks.Create(Owner: TStripedHashSet);
+begin
+  inherited Create;
+  Owner.AcquireAll;
+  FOwner := Owner;
+end;
+
+procedure TStripedHashSet.TAllLocks.Release;
+begin
+  if FOwner = nil then Exit;
+  FOwner.ReleaseAll;
+  FOwner := nil;
+end;
+
+destructor TStripedHashSet.TAllLocks.Destroy;
+begin
+  Release;
+  inherited Destroy;
+end;
+
+function TStripedHashSet.Lock: ILockToken;
+begin
+  Result := TAllLocks.Create(Self);
+end;
+
+function TStripedHashSet.Add(const Item: T): Boolean;
+var
+  P: TPart;
+  Hash: Cardinal;
+begin
+  Hash := FHash(Item);
+  P := Part(Hash);
+  P.FLock.Acquire;
+  try
+    Result := P.AddHashed(Item, Hash);
+  finally
+    P.FLock.Release;
+  end;
+end;
+
+function TStripedHashSet.Contains(const Item: T): Boolean;
+var
+  P: TPart;
+  Hash: Cardinal;
+begin
+  Hash := FHash(Item);
+  P := Part(Hash);
+  P.FLock.Acquire;
+  try
+    Result := P.FindEntry(Item, Hash, P.GetBucketIndex(Hash)) <> nil;
+  finally
+    P.FLock.Release;
+  end;
+end;
+
+function TStripedHashSet.Remove(const Item: T): Boolean;
+var
+  P: TPart;
+  Hash: Cardinal;
+begin
+  Hash := FHash(Item);
+  P := Part(Hash);
+  P.FLock.Acquire;
+  try
+    Result := P.RemoveHashed(Item, Hash);
+  finally
+    P.FLock.Release;
+  end;
+end;
+
+function TStripedHashSet.Toggle(const Item: T): Boolean;
+var
+  P: TPart;
+  Hash: Cardinal;
+begin
+  Hash := FHash(Item);
+  P := Part(Hash);
+  P.FLock.Acquire;
+  try
+    if P.RemoveHashed(Item, Hash) then Exit(False);
+    Result := P.AddHashed(Item, Hash);
+  finally
+    P.FLock.Release;
+  end;
+end;
+
+function TStripedHashSet.TryGetValue(const Item: T; out Value: T): Boolean;
+var
+  P: TPart;
+  Hash: Cardinal;
+  Entry: TPart.PEntry;
+begin
+  Hash := FHash(Item);
+  P := Part(Hash);
+  P.FLock.Acquire;
+  try
+    Entry := P.FindEntry(Item, Hash, P.GetBucketIndex(Hash));
+    Result := Entry <> nil;
+    if Result then Value := Entry^.Value;
+  finally
+    P.FLock.Release;
+  end;
+end;
+
+function TStripedHashSet.TryTake(out Item: T): Boolean;
+var
+  I: Integer;
+begin
+  // An unsuccessful scan must also correspond to one instant of emptiness.
+  AcquireAll;
+  try
+    for I := 0 to High(FParts) do
+      if FParts[I].TryTake(Item) then Exit(True);
+    Result := False;
+  finally
+    ReleaseAll;
+  end;
+end;
+
+function TStripedHashSet.LockedCount: Integer;
+var
+  I: Integer;
+  Total: Int64;
+begin
+  Total := 0;
+  for I := 0 to High(FParts) do Inc(Total, FParts[I].FCount);
+  if Total > High(Integer) then
+    raise ERangeError.Create('Set count exceeds Integer range');
+  Result := Total;
+end;
+
+function TStripedHashSet.GetCount: Integer;
+begin
+  AcquireAll;
+  try
+    Result := LockedCount;
+  finally
+    ReleaseAll;
+  end;
+end;
+
+function TStripedHashSet.IsEmpty: Boolean;
+var
+  I: Integer;
+begin
+  AcquireAll;
+  try
+    for I := 0 to High(FParts) do
+      if FParts[I].FCount <> 0 then Exit(False);
+    Result := True;
+  finally
+    ReleaseAll;
+  end;
+end;
+
+procedure TStripedHashSet.Clear;
+var
+  I: Integer;
+begin
+  AcquireAll;
+  try
+    for I := 0 to High(FParts) do FParts[I].Clear;
+  finally
+    ReleaseAll;
+  end;
+end;
+
+function TStripedHashSet.ToArray: specialize TArray<T>;
+var
+  I, J, Offset: Integer;
+  Items: TItems;
+begin
+  Result := nil;
+  AcquireAll;
+  try
+    SetLength(Result, LockedCount);
+    Offset := 0;
+    for I := 0 to High(FParts) do
+    begin
+      Items := FParts[I].ToArray;
+      for J := 0 to High(Items) do
+      begin
+        Result[Offset] := Items[J];
+        Inc(Offset);
+      end;
+    end;
+  finally
+    ReleaseAll;
+  end;
+end;
+
+constructor TStripedHashSet.TEnumerator.Create(const Items: TItems);
+begin
+  inherited Create;
+  FItems := Items;
+  FIndex := -1;
+end;
+
+function TStripedHashSet.TEnumerator.MoveNext: Boolean;
+begin
+  if FIndex < Length(FItems) then Inc(FIndex);
+  Result := FIndex < Length(FItems);
+end;
+
+function TStripedHashSet.TEnumerator.GetCurrent: T;
+begin
+  if (FIndex < 0) or (FIndex >= Length(FItems)) then
+    raise EInvalidOperation.Create('Enumerator is not on a set member');
+  Result := FItems[FIndex];
+end;
+
+function TStripedHashSet.GetEnumerator: TEnumerator;
+begin
+  Result := TEnumerator.Create(ToArray);
+end;
+
+procedure TStripedHashSet.AddRange(const Items: array of T);
+var
+  Hash: Cardinal;
+  I: Integer;
+begin
+  AcquireAll;
+  try
+    for I := 0 to High(Items) do
+    begin
+      Hash := FHash(Items[I]);
+      Part(Hash).AddHashed(Items[I], Hash);
+    end;
+  finally
+    ReleaseAll;
+  end;
+end;
+
+procedure TStripedHashSet.AddRange(const Collection: specialize IThreadSafeHashSet<T>);
+begin
+  if Collection <> nil then AddRange(Collection.ToArray);
+end;
+
+function TStripedHashSet.RemoveRange(const Items: array of T): Integer;
+var
+  Hash: Cardinal;
+  I: Integer;
+begin
+  Result := 0;
+  AcquireAll;
+  try
+    for I := 0 to High(Items) do
+    begin
+      Hash := FHash(Items[I]);
+      if Part(Hash).RemoveHashed(Items[I], Hash) then Inc(Result);
+    end;
+  finally
+    ReleaseAll;
+  end;
+end;
+
+function TStripedHashSet.RemoveRange(const Collection: specialize IThreadSafeHashSet<T>): Integer;
+begin
+  if Collection = nil then Exit(0);
+  Result := RemoveRange(Collection.ToArray);
+end;
+
+procedure TStripedHashSet.IntersectWith(const Collection: specialize IThreadSafeHashSet<T>);
+var
+  Lookup: TPart;
+  Items: TItems;
+  Hash: Cardinal;
+  I: Integer;
+begin
+  if Collection = nil then
+  begin
+    Clear;
+    Exit;
+  end;
+  // Prepare a private index using destination equality before locking Self.
+  Lookup := TPart.Create(FEqual, FHash);
+  try
+    Lookup.AddRange(Collection.ToArray);
+    AcquireAll;
+    try
+      Items := ToArray;
+      for I := 0 to High(Items) do
+        if not Lookup.Contains(Items[I]) then
+        begin
+          Hash := FHash(Items[I]);
+          Part(Hash).RemoveHashed(Items[I], Hash);
+        end;
+    finally
+      ReleaseAll;
+    end;
+  finally
+    Lookup.Free;
+  end;
+end;
+
+procedure TStripedHashSet.UnionWith(const Collection: specialize IThreadSafeHashSet<T>);
+begin
+  AddRange(Collection);
+end;
+
+procedure TStripedHashSet.ExceptWith(const Collection: specialize IThreadSafeHashSet<T>);
+begin
+  RemoveRange(Collection);
+end;
+
+function TStripedHashSet.Overlaps(const Collection: specialize IThreadSafeHashSet<T>): Boolean;
+var
+  Items: TItems;
+  I: Integer;
+begin
+  if Collection = nil then Exit(False);
+  Items := Collection.ToArray;
+  AcquireAll;
+  try
+    for I := 0 to High(Items) do
+      if Contains(Items[I]) then Exit(True);
+    Result := False;
+  finally
+    ReleaseAll;
+  end;
+end;
+
+function TStripedHashSet.SetEquals(const Collection: specialize IThreadSafeHashSet<T>): Boolean;
+var
+  Snapshot: TPart;
+begin
+  if Collection = nil then Exit(False);
+  // Reuse the symmetric comparer check. Never hold two live sets' locks.
+  Snapshot := TPart.Create(FEqual, FHash);
+  try
+    Snapshot.AddRange(ToArray);
+    Result := Snapshot.SetEquals(Collection);
+  finally
+    Snapshot.Free;
   end;
 end;
 
