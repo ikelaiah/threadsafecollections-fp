@@ -2,8 +2,7 @@
 
 Start with [Performance engineering](performance-engineering.md) for
 the design decisions, trade-offs and a hands-on experiment. Each study
-below records a particular revision and workload. v1.3.1 changes documentation
-and release metadata only.
+below records a particular revision and workload. The [v1.3.2 lock striping guide](lock-striping.md) explains the existing v1.2.0 measurements.
 
 ## Studies by revision
 

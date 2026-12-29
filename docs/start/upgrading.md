@@ -1,7 +1,7 @@
-# Upgrade to v1.3.1
+# Upgrade to v1.3.2
 
-**Using v1.0.x through v1.3.0? Rebuild with the same collection calls.**
-v1.3.1 keeps the [frozen source API](../reference/api-freeze.md). Keep
+**Using v1.0.x through v1.3.1? Rebuild with the same collection calls.**
+v1.3.2 keeps the [frozen source API](../reference/api-freeze.md). Keep
 your current build so you can run the same workload on both versions.
 
 ## Choose your starting point
@@ -9,7 +9,7 @@ your current build so you can run the same workload on both versions.
 | Starting point | First step | What to check |
 |---|---|---|
 | New project | Follow the [five-minute example](quick-start.md) | The first `10` moves from index 0 to 3 when you reverse the sort. |
-| v1.3.0 | Keep the same calls | This patch updates the [manual](../guides/performance-engineering.md) and package metadata. Library sources are identical. |
+| v1.3.0 or v1.3.1 | Keep the same calls | The [lock striping guide](../guides/lock-striping.md) and example use the existing API. Library sources are identical. |
 | v1.2.0 | Rebuild with the same calls | Use the concrete List for [sorted operations](../guides/list.md#sorted-operations). Sort after unordered edits. |
 | v1.1.0 | Rebuild with the same types to keep existing behavior | [Striped sets](../guides/hash-set.md#striped-sets) are optional. Review snapshot iteration and callback restrictions before switching. |
 | v1.0.1 | Rebuild from source or the package | Use concrete classes to call the new [atomic operations](../guides/thread-safety-and-iteration.md#atomic-workflows). |
@@ -20,12 +20,12 @@ your current build so you can run the same workload on both versions.
 
 ## Build side by side
 
-Clone v1.3.1 into its own directory. These commands keep your current
+Clone v1.3.2 into its own directory. These commands keep your current
 checkout untouched and retain the tags needed for the upgrade check.
 
 ```console
-git clone --branch v1.3.1 https://github.com/ikelaiah/threadsafecollections-fp.git tsc-1.3.1
-cd tsc-1.3.1
+git clone --branch v1.3.2 https://github.com/ikelaiah/threadsafecollections-fp.git tsc-1.3.2
+cd tsc-1.3.2
 ```
 
 Choose **one** route for your application. Both use FPC 3.2.2 on
@@ -37,8 +37,8 @@ Choose **one** route for your application. Both use FPC 3.2.2 on
   directory for compiled units. [Installation](installation.md) has the command.
 - **Lazarus** — open `package/lazarus/ThreadSafeCollections.lpk`, rebuild
   the package and add it to the project requirements. Lazarus displays a
-  numeric version of `1.3.1`. Check that the description ends its first
-  line with `v1.3.1`. Rebuild even if the version number looks unchanged.
+  numeric version of `1.3.2`. Check that the description ends its first
+  line with `v1.3.2`. Rebuild even if the version number looks unchanged.
 
 If Lazarus reports an ambiguous unit, check for a stale `.ppu` in `src`
 and for old versions in the search path. Rebuild from a clean checkout.
@@ -110,5 +110,5 @@ thread scheduling can change. The poor-hash case uses a fixed workload.
 If a check fails, keep the seed log, FPCUnit summary and heap log from
 `build-temp/tests/bin/stress/`. Include the seed, OS, compiler and failing
 test name in a [report](https://github.com/ikelaiah/threadsafecollections-fp/issues).
-See the [v1.3.1 release notes](../history/RELEASE-NOTES-v1.3.1.md)
+See the [v1.3.2 release notes](../history/RELEASE-NOTES-v1.3.2.md)
 for the evidence behind the stable release.

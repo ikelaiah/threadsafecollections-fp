@@ -2,7 +2,7 @@
 
 [Documentation home](docs/start/index.md) · [Project README](README.md) · [Changelog](CHANGELOG.md)
 
-**v1.3.1 documents the [performance engineering strategy](docs/guides/performance-engineering.md).**
+**v1.3.2 explains [lock striping](docs/guides/lock-striping.md) with a runnable hash trace.**
 The next compatibility milestone depends on a demonstrated migration need. The
 [API contract](docs/reference/api-freeze.md) defines what you can rely on today.
 
@@ -144,7 +144,7 @@ Deque, and HashSet; and snapshot enumeration for Dictionary.
 - package metadata was brought to 0.8.7 and the misdated v0.8.6 release
   record was corrected.
 
-## Current release — 1.3.1
+## Current release — 1.3.2
 
 The four native collections have 218 FPCUnit tests. Windows and Linux CI
 run the suite with leak checks, compile the examples, verify beginner
@@ -164,8 +164,9 @@ output and build a Lazarus package consumer.
 | [1.2.0](docs/history/RELEASE-NOTES-v1.2.0.md) | Opt-in striped sets with snapshot iteration |
 | [1.3.0](docs/history/RELEASE-NOTES-v1.3.0.md) | Sorted List insertion, bounds and inclusive ranges |
 | [1.3.1](docs/history/RELEASE-NOTES-v1.3.1.md) | Performance engineering tutorial and reference corrections |
+| [1.3.2](docs/history/RELEASE-NOTES-v1.3.2.md) | Lock striping guide and hash trace |
 
-### What v1.3.1 guarantees
+### What v1.3.2 guarantees
 
 - The [source contract](docs/reference/api-freeze.md) preserves earlier calls.
   CI checks declarations and a compiled caller on Windows and Linux.
@@ -177,7 +178,7 @@ output and build a Lazarus package consumer.
 ### Release review
 
 The [upgrade guide](docs/start/upgrading.md) covers clean builds from
-source and Lazarus, upgrades from v1.0.x through v1.3.0, and the legacy
+source and Lazarus, upgrades from v1.0.x through v1.3.1, and the legacy
 byte-buffer hash migration. The [performance review](docs/guides/performance.md#stable-release-recheck)
 compares three runs on the baseline machine.
 
@@ -206,7 +207,8 @@ compares three runs on the baseline machine.
 | 1.1.0 | Atomic concurrent workflows | **Delivered** — compound operations for common check-then-act races |
 | 1.2.0 | Read scalability | **Delivered** — opt-in striped sets and measured contention |
 | 1.3.0 | Native sorted List operations | **Delivered** — atomic insertion and inclusive ranges |
-| 1.3.1 | Performance engineering | **Current** — documentation and reference corrections |
+| 1.3.1 | Performance engineering | **Delivered** — documentation and reference corrections |
+| 1.3.2 | Lock striping in depth | **Current** — guide and runnable example |
 | 1.4+ | Conditional compatibility breadth | Ordered/advanced families only after the compatibility gate |
 | 1.5.0 | Conditional 2.0 preview | Feature-complete façade, migration tooling, and validation |
 | 2.0.0 | Conditional compatibility guarantee | Release-gated replacement surface for accepted profiles |

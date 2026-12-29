@@ -8,7 +8,7 @@
 >
 > Regenerate from the repository root with: `pwsh -File ./tools/generate-cheatsheet.ps1`
 
-Package version: `1.3.1`
+Package version: `1.3.2`
 
 ## Source Inputs
 

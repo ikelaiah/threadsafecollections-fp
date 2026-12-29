@@ -10,6 +10,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.2] - 2026-12-29
+
+- Added [Lock striping in depth](docs/guides/lock-striping.md) and
+  [TraceStripes](examples/documentation/TraceStripes.pas) to demonstrate
+  how integer keys select partitions and buckets. The article explains
+  independent resizing, lock ordering and the cost of exact counts.
+- Library sources and the public API are unchanged from v1.3.1.
+
 ## [1.3.1] - 2026-12-29
 
 - Added a [performance engineering guide](docs/guides/performance-engineering.md)
