@@ -144,7 +144,7 @@ Deque, and HashSet; and snapshot enumeration for Dictionary.
 - package metadata was brought to 0.8.7 and the misdated v0.8.6 release
   record was corrected.
 
-## Release under review — 1.3.0
+## Current release — 1.3.0
 
 The four native collections have 218 FPCUnit tests. Windows and Linux CI
 run the suite with leak checks, compile the examples, verify beginner
@@ -204,7 +204,7 @@ compares three runs on the baseline machine.
 | 1.0.1 | Dictionary locking and measurement | **Delivered** — adaptive locking stays opt-in |
 | 1.1.0 | Atomic concurrent workflows | **Delivered** — compound operations for common check-then-act races |
 | 1.2.0 | Read scalability | **Delivered** — opt-in striped sets and measured contention |
-| 1.3.0 | Native sorted List operations | **Under review** — atomic insertion and inclusive ranges |
+| 1.3.0 | Native sorted List operations | **Current** — atomic insertion and inclusive ranges |
 | 1.4+ | Conditional compatibility breadth | Ordered/advanced families only after the compatibility gate |
 | 1.5.0 | Conditional 2.0 preview | Feature-complete façade, migration tooling, and validation |
 | 2.0.0 | Conditional compatibility guarantee | Release-gated replacement surface for accepted profiles |
