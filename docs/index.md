@@ -3,6 +3,8 @@
 [Learn how we measured and improved performance](guides/performance-engineering.md)
 with diagrams, a repeatable experiment and examples of trade-offs.
 
+[Explore lock striping](guides/lock-striping.md) with a runnable Free Pascal hash trace.
+
 ## One queue, two workers
 
 A build job is waiting. Two workers reach for it. Which one gets it?

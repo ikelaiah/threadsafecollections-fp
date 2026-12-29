@@ -289,6 +289,8 @@ for the exact scope. Lazarus is optional for direct compiler builds.
 and hash distribution to adaptive locking, striped sets and sorted List
 queries. Learn when faster imports slow readers and how to reproduce the results.
 
+Read [Lock striping in depth](docs/guides/lock-striping.md) to trace a key from its hash to its lock and see why exact counts cost more.
+
 The [Linux dictionary comparison](benchmarks/dictionary/README.md) at revision `7b94bad` covers
 1–16 workers, successful lookups, mixed reads and writes, insertion and heap
 use with two FPC competitors. It includes the raw samples and build script.

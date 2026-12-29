@@ -83,6 +83,8 @@ that exactly one worker wins before timing competing consumers.
 
 ### Partition independent work
 
+[Trace four keys through the striped HashSet](lock-striping.md) to see how routing, growth and exact counts interact.
+
 The [v1.2.0 striped set](hash-set.md#striped-sets) uses 16 independent
 tables. The top four hash bits select a partition. Low bits select a
 bucket inside it. Two keys can use different buckets but still wait for

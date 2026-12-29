@@ -20,6 +20,7 @@
     "guides/hashing.md",
     "guides/recipes.md",
     "guides/performance-engineering.md",
+    "guides/lock-striping.md",
     "guides/performance.md",
     "reference/api-overview.md",
     "reference/api-freeze.md",
@@ -94,6 +95,7 @@
         { "path": "guides/thread-safety-and-iteration.md", "title": "Thread-Safety & Iteration" },
         { "path": "guides/recipes.md", "title": "Recipes" },
         { "path": "guides/performance-engineering.md", "title": "Performance engineering" },
+        { "path": "guides/lock-striping.md", "title": "Lock striping in depth" },
         { "path": "guides/performance.md", "title": "Performance baseline" },
         { "path": "project/building.md", "title": "Building & Verification" }
       ]

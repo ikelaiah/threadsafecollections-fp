@@ -33,6 +33,8 @@ Choose the original set for small or mostly single-threaded collections,
 frequent counts or whole-set operations, callbacks requiring serialization,
 or code that depends on writers waiting throughout enumeration.
 
+For a worked example, see [Lock striping in depth](lock-striping.md).
+
 ### Routing and synchronization
 
 Each instance owns 16 independent sets. The top four bits of the 32-bit
