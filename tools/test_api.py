@@ -33,6 +33,14 @@ class FreezeTest(unittest.TestCase):
         self.assertTrue(new.startswith(prefix.rstrip() + "\ngeneric TStripedDictionary<"))
         self.assertEqual(suffix, new.split(boundary)[1])
 
+    def test_threshold_additions(self):
+        before = (ROOT / "tests/api-v1.4.0.txt").read_text(encoding="utf-8")
+        current = (ROOT / "tests/api-v1.5.0.txt").read_text(encoding="utf-8")
+        query = "  function HasAtLeast(Minimum: Integer): Boolean;\n"
+        empty = "  function IsEmpty: Boolean;\n"
+        self.assertEqual(current.count(query), 2)
+        self.assertEqual(current.replace(query + empty, "", 1).replace(query, ""), before)
+
     def test_consumer(self):
         with tempfile.TemporaryDirectory() as work:
             subprocess.run(["fpc", "-B", "-Cr", "-Co", "-Fusrc", f"-FU{work}", f"-FE{work}",

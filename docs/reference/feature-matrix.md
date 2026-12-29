@@ -37,8 +37,9 @@ and the [interface declarations](../start/cheat-sheet.md).
   [Striped dictionaries](../guides/dictionary.md#striped-dictionary) take all 4–64 locks for exact counts and snapshots.
   Original dictionaries also support [adaptive locking](../guides/dictionary.md#adaptive-locking)
   in opt-in source builds.
-- All four expose `Count` in O(1), `Clear` and `Lock`. Check a dictionary
-  for emptiness with `Count = 0`. The other three also offer `IsEmpty`.
+- All four expose `Count` in O(1), `Clear` and `Lock`. Use `Count = 0` for the original Dictionary.
+  The striped Dictionary and the other three families offer `IsEmpty`.
+  Both concrete striped types support [threshold checks](../guides/lock-striping.md#exact-threshold-checks).
 - Callers own stored class instances. Interface values use reference counting.
 - A [lock token](../guides/lock-tokens.md) lets its owning thread call public
   methods on the same instance while other threads wait.

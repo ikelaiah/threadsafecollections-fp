@@ -10,6 +10,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.0]
+
+- Added `HasAtLeast(Minimum)` to concrete striped dictionaries and sets.
+  Added `IsEmpty` to striped dictionaries and made striped set `IsEmpty`
+  stop at the first occupied stripe. All three checks remain exact.
+- Added a [batch example](examples/documentation/BatchReady.pas),
+  [benchmark](benchmarks/thresholds/README.md) and concurrent threshold tests.
+
 ## [1.4.0] - 2026-12-29
 
 - Added the opt-in [striped Dictionary](docs/guides/dictionary.md#striped-dictionary)

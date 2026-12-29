@@ -13,5 +13,6 @@ begin
   if not D.TryUpdate('key', 2, 1) then Halt(2);
   if Shared['key'] <> 2 then Halt(3);
   if not D.TryRemove('key', V) or (V <> 2) then Halt(4);
+  if not D.IsEmpty or D.HasAtLeast(1) then Halt(6);
   if Shared.Count <> 0 then Halt(5);
 end.

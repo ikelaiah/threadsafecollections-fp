@@ -575,6 +575,7 @@ type
       FEqual: specialize THashSetEqualityComparer<T>;
     function Part(Hash: Cardinal): TPart; inline;
     procedure AcquireAll;
+    procedure ReleasePrefix(Held: Integer);
     procedure ReleaseAll;
     function LockedCount: Integer;
   public
@@ -589,6 +590,8 @@ type
     function TryGetValue(const Item: T; out Value: T): Boolean;
     function GetCount: Integer;
     property Count: Integer read GetCount;
+    // Exact at one instant. Nonpositive thresholds always succeed.
+    function HasAtLeast(Minimum: Integer): Boolean;
     function IsEmpty: Boolean;
     procedure Clear;
     function Lock: ILockToken;
@@ -1429,20 +1432,23 @@ begin
       Inc(I);
     end;
   except
-    while I > 0 do
-    begin
-      Dec(I);
-      FParts[I].FLock.Release;
-    end;
+    ReleasePrefix(I);
     raise;
   end;
 end;
 
-procedure TStripedHashSet.ReleaseAll;
-var
-  I: Integer;
+procedure TStripedHashSet.ReleasePrefix(Held: Integer);
 begin
-  for I := High(FParts) downto 0 do FParts[I].FLock.Release;
+  while Held > 0 do
+  begin
+    Dec(Held);
+    FParts[Held].FLock.Release;
+  end;
+end;
+
+procedure TStripedHashSet.ReleaseAll;
+begin
+  ReleasePrefix(Length(FParts));
 end;
 
 constructor TStripedHashSet.TAllLocks.Create(Owner: TStripedHashSet);
@@ -1586,18 +1592,31 @@ begin
   end;
 end;
 
-function TStripedHashSet.IsEmpty: Boolean;
+function TStripedHashSet.HasAtLeast(Minimum: Integer): Boolean;
 var
-  I: Integer;
+  Held: Integer;
 begin
-  AcquireAll;
+  if Minimum <= 0 then Exit(True);
+  Held := 0;
   try
-    for I := 0 to High(FParts) do
-      if FParts[I].FCount <> 0 then Exit(False);
-    Result := True;
+    // Keep the prefix locked so a moving item cannot be counted twice.
+    // Subtract from the threshold to avoid overflowing a total count.
+    while Held < Length(FParts) do
+    begin
+      FParts[Held].FLock.Acquire;
+      Inc(Held);
+      Dec(Minimum, FParts[Held - 1].FCount);
+      if Minimum <= 0 then Exit(True);
+    end;
+    Result := False;
   finally
-    ReleaseAll;
+    ReleasePrefix(Held);
   end;
+end;
+
+function TStripedHashSet.IsEmpty: Boolean;
+begin
+  Result := not HasAtLeast(1);
 end;
 
 procedure TStripedHashSet.Clear;

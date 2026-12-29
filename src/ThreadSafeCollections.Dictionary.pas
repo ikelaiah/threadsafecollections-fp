@@ -757,6 +757,7 @@ type
     FShift: Integer;
     function Route(const Key: TKey; out Hash: Cardinal): TPart; inline;
     procedure AcquireAll;
+    procedure ReleasePrefix(Held: Integer);
     procedure ReleaseAll;
     function LockedCount: Integer;
     function GetCount: Integer;
@@ -792,6 +793,9 @@ type
     function Lock: ILockToken;
     procedure Clear;
     procedure TrimExcess;
+    // Exact at one instant. Nonpositive thresholds always succeed.
+    function HasAtLeast(Minimum: Integer): Boolean;
+    function IsEmpty: Boolean;
     property StripeCount: Integer read GetStripeCount;
     property Count: Integer read GetCount;
     property Items[const Key: TKey]: TValue read GetItem write AddOrSetValue; default;
@@ -2058,20 +2062,23 @@ begin
       Inc(I);
     end;
   except
-    while I > 0 do
-    begin
-      Dec(I);
-      FParts[I].FLock.Release;
-    end;
+    ReleasePrefix(I);
     raise;
   end;
 end;
 
-procedure TStripedDictionary.ReleaseAll;
-var
-  I: Integer;
+procedure TStripedDictionary.ReleasePrefix(Held: Integer);
 begin
-  for I := High(FParts) downto 0 do FParts[I].FLock.Release;
+  while Held > 0 do
+  begin
+    Dec(Held);
+    FParts[Held].FLock.Release;
+  end;
+end;
+
+procedure TStripedDictionary.ReleaseAll;
+begin
+  ReleasePrefix(Length(FParts));
 end;
 
 constructor TStripedDictionary.TAllLocks.Create(Owner: TStripedDictionary);
@@ -2119,6 +2126,33 @@ begin
   finally
     ReleaseAll;
   end;
+end;
+
+function TStripedDictionary.HasAtLeast(Minimum: Integer): Boolean;
+var
+  Held: Integer;
+begin
+  if Minimum <= 0 then Exit(True);
+  Held := 0;
+  try
+    // Keep the prefix locked so a moving item cannot be counted twice.
+    // Subtract from the threshold to avoid overflowing a total count.
+    while Held < Length(FParts) do
+    begin
+      FParts[Held].FLock.Acquire;
+      Inc(Held);
+      Dec(Minimum, FParts[Held - 1].FCount);
+      if Minimum <= 0 then Exit(True);
+    end;
+    Result := False;
+  finally
+    ReleasePrefix(Held);
+  end;
+end;
+
+function TStripedDictionary.IsEmpty: Boolean;
+begin
+  Result := not HasAtLeast(1);
 end;
 
 procedure TStripedDictionary.Clear;

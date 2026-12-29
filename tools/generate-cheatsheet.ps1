@@ -337,6 +337,8 @@ Add-DeclarationList $lines 'List constructors' (Select-Constructors $listStateme
 Add-DeclarationList $lines 'Deque constructors' (Select-Constructors $dequeStatements)
 Add-DeclarationList $lines 'Dictionary constructors' (Select-Constructors $dictionaryStatements)
 Add-DeclarationList $lines 'Striped Dictionary constructors' (Select-Constructors $stripedStatements)
+$lines.Add('Both striped classes expose `HasAtLeast(Minimum: Integer): Boolean` and `IsEmpty`. See [exact threshold checks](../guides/lock-striping.md#exact-threshold-checks).')
+$lines.Add('')
 $lines.Add('See [striped Dictionary](../guides/dictionary.md#striped-dictionary) for `StripeCount`, atomic operations and locking.')
 $lines.Add('')
 Add-DeclarationList $lines 'HashSet constructors' (Select-Constructors $hashSetStatements)

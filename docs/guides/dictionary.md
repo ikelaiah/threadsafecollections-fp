@@ -89,6 +89,7 @@ class keeps one lock per partition in both builds.
 |---|---|
 | Indexed access, Add, TryAdd, Remove, TryRemove, ContainsKey, TryGetValue, AddOrSetValue, GetOrAdd, TryUpdate | One stripe. Expected O(1) plus hash and comparison costs. Growth can visit every entry in that stripe. |
 | AddOrUpdate | Reads and commits in separate attempts. The updater runs outside internal locks and can run multiple times. |
+| `IsEmpty`, `HasAtLeast(N)` | [Exact threshold checks](lock-striping.md#exact-threshold-checks) stop once the locked stripes contain enough entries. |
 | Count, Lock | All stripes in increasing order. Count is exact at one instant. The token owner may nest calls. |
 | AddRange, Clear, TrimExcess, ContainsValue | All stripes. Each partition trims independently. |
 | ToArray, GetKeys, GetValues, enumeration | Copy a consistent shallow snapshot under all locks. The loop releases its internal locks before visiting the copy. |

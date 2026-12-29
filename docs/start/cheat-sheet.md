@@ -8,7 +8,7 @@
 >
 > Regenerate from the repository root with: `pwsh -File ./tools/generate-cheatsheet.ps1`
 
-Package version: `1.4.0`
+Package version: `1.5.0`
 
 ## Source Inputs
 
@@ -166,6 +166,8 @@ Package version: `1.4.0`
 
 - `constructor Create(InitialCapacity: Integer = 256; AStripeCount: Integer = 16);`
 - `constructor Create(const AHashFunc: specialize THashFunction<TKey>; const AEqualityComparer: specialize TEqualityComparison<TKey>; InitialCapacity: Integer = 256; AStripeCount: Integer = 16);`
+
+Both striped classes expose `HasAtLeast(Minimum: Integer): Boolean` and `IsEmpty`. See [exact threshold checks](../guides/lock-striping.md#exact-threshold-checks).
 
 See [striped Dictionary](../guides/dictionary.md#striped-dictionary) for `StripeCount`, atomic operations and locking.
 

@@ -65,6 +65,11 @@ parameters).
     `THashFunction<T>`.
   - List: `specialize TComparer<T>` from `ThreadSafeCollections.List`.
 
+## Striped size checks
+
+The concrete striped Dictionary and HashSet expose `HasAtLeast(Minimum: Integer): Boolean`
+and `IsEmpty: Boolean`. See [threshold semantics](../guides/lock-striping.md#exact-threshold-checks).
+
 ## Dictionary surface
 
 The interface, original class and [striped Dictionary](../guides/dictionary.md#striped-dictionary) expose a

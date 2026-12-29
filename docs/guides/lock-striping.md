@@ -180,6 +180,38 @@ experimental build. Update the benchmark's hot-stripe filter too. Keep
 total capacity, seeds and worker counts fixed, record actual bucket
 counts after rounding, and compare lookup, update, count and memory costs.
 
+## Exact threshold checks
+
+A batch worker may only need to know whether 32 items are available.
+On a concrete striped Dictionary or HashSet, `HasAtLeast(32)` gives
+an exact answer at one instant. Both types also expose `IsEmpty`,
+equivalent to `not HasAtLeast(1)`. A zero or negative minimum always
+succeeds without taking a lock.
+
+Suppose four stripes contain 12, 25, 0 and 8 entries.
+
+| Step | Locks held | Entries still needed | Decision |
+|---|---|---:|---|
+| Start | None | 32 | Inspect stripe 0 |
+| Read 12 | 0 | 20 | Keep lock 0 and acquire lock 1 |
+| Read 25 | 0 and 1 | 0 | Return true and release 1 then 0 |
+
+The 37 entries in the locked stripes exist together. Changes to stripes
+2 and 3 cannot invalidate that observation. For a minimum of 46, the
+reader must hold all four locks to prove that 45 is too few. The code
+subtracts each count from a positive remaining minimum, so it never
+needs to store the total. With S stripes the worst case is O(S) time
+excluding lock waits and O(1) extra storage. No shared counter changes
+on insertion or removal.
+
+The result can go stale immediately. Use a successful `TryRemove` or
+`TryTake` to claim an item. For a compound operation on one collection,
+hold its `Lock` token across the check and changes. That takes every
+stripe up front. Keep processing outside the token.
+
+[Run the batch example](../../examples/documentation/BatchReady.pas) ·
+[Compare early returns and full scans](../../benchmarks/thresholds/README.md)
+
 ## Why exact counts need all the locks
 
 Imagine counting stripe 3, unlocking it and then counting stripe 9.

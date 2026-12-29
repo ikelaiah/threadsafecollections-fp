@@ -1,7 +1,7 @@
-# Upgrade to v1.4.0
+# Upgrade to v1.5.0
 
-**Using v1.0.x through v1.3.2? Rebuild with the same collection calls.**
-v1.4.0 keeps the [frozen source API](../reference/api-freeze.md). Keep
+**Using v1.0.x through v1.4.0? Rebuild with the same collection calls.**
+v1.5.0 keeps the [frozen source API](../reference/api-freeze.md). Keep
 your current build so you can run the same workload on both versions.
 
 ## Choose your starting point
@@ -9,6 +9,7 @@ your current build so you can run the same workload on both versions.
 | Starting point | First step | What to check |
 |---|---|---|
 | New project | Follow the [five-minute example](quick-start.md) | The first `10` moves from index 0 to 3 when you reverse the sort. |
+| v1.4.0 | Rebuild as usual | Use [threshold checks](../guides/lock-striping.md#exact-threshold-checks) on concrete striped types. Existing set `IsEmpty` calls can finish early. |
 | v1.3.x | Keep the same calls | [Striped dictionaries](../guides/dictionary.md#striped-dictionary) require explicit construction. Check callback safety and whole-map costs before switching. |
 | v1.2.0 | Rebuild with the same calls | Use the concrete List for [sorted operations](../guides/list.md#sorted-operations). Sort after unordered edits. |
 | v1.1.0 | Rebuild with the same types to keep existing behavior | [Striped sets](../guides/hash-set.md#striped-sets) are optional. Review snapshot iteration and callback restrictions before switching. |
@@ -20,12 +21,12 @@ your current build so you can run the same workload on both versions.
 
 ## Build side by side
 
-Clone v1.4.0 into its own directory. These commands keep your current
+Clone v1.5.0 into its own directory. These commands keep your current
 checkout untouched and retain the tags needed for the upgrade check.
 
 ```console
-git clone --branch v1.4.0 https://github.com/ikelaiah/threadsafecollections-fp.git tsc-1.4.0
-cd tsc-1.4.0
+git clone --branch v1.5.0 https://github.com/ikelaiah/threadsafecollections-fp.git tsc-1.5.0
+cd tsc-1.5.0
 ```
 
 Choose **one** route for your application. Both use FPC 3.2.2 on
@@ -37,8 +38,8 @@ Choose **one** route for your application. Both use FPC 3.2.2 on
   directory for compiled units. [Installation](installation.md) has the command.
 - **Lazarus** — open `package/lazarus/ThreadSafeCollections.lpk`, rebuild
   the package and add it to the project requirements. Lazarus displays a
-  numeric version of `1.4.0`. Check that the description ends its first
-  line with `v1.4.0`. Rebuild even if the version number looks unchanged.
+  numeric version of `1.5.0`. Check that the description ends its first
+  line with `v1.5.0`. Rebuild even if the version number looks unchanged.
 
 If Lazarus reports an ambiguous unit, check for a stale `.ppu` in `src`
 and for old versions in the search path. Rebuild from a clean checkout.
@@ -78,14 +79,14 @@ python tools/check_upgrade.py
 python tools/check_api.py
 ```
 
-Look for eighteen passes. The first two reproduce the old hash and test the
-migration. The next ten run the same v0.9.0 client against v0.9.0,
-v1.0.0-rc.1, v1.0.0, v1.0.1-rc.1, v1.0.1, v1.1.0, v1.2.0, v1.3.2 and the checked-out revision, then against an isolated copy
-of the freshly compiled Lazarus units. The final six checks run the
+Look for 21 passes. Two check the hash migration. Ten run a v0.9.0
+client against earlier tags, current source and isolated package units.
+Two run the v1.4.0 counter example against tagged and current source.
+The remaining seven checks run the
 [v1.1.0 atomic jobs example](../../examples/documentation/AtomicJobs.pas),
 [striped jobs](../../examples/documentation/StripedJobs.pas),
 [sorted scores](../../examples/documentation/SortedScores.pas),
-[striped counters](../../examples/documentation/StripedCounts.pas) and Delphi-mode FPC consumers for
+[striped counters](../../examples/documentation/StripedCounts.pas), [batch checks](../../examples/documentation/BatchReady.pas) and Delphi-mode FPC consumers for
 [List](../../tests/SortedListDelphi.lpr) and [Dictionary](../../tests/StripedDictionaryDelphi.lpr) against those units.
 
 Build and run the [full suite](../project/building.md#running-the-tests)
@@ -99,17 +100,18 @@ python tools/run_stress.py --seed 7919
 
 | Check | Executions | What a pass tells you |
 |---|---:|---|
-| Full suite | 229 | No errors, failures or unfreed blocks |
+| Full suite | 233 | No errors, failures or unfreed blocks |
 | Concurrent operations | 11 | Workers finish and the checked results agree |
+| Striped thresholds | 4 | Boundary, growth, transfer and independent lock checks pass |
 | Deadlock tests | 12 | The tested lock sequences complete |
 | Six stress cases × 12 seeds | 72 | Each process reports the requested seed and a clean heap |
 
-**324 executions per locking mode and platform** include intentional repeats. Each extended
+**332 executions per locking mode and platform** include intentional repeats. Each extended
 process has a four-minute timeout. Seeds repeat the generated input, while
 thread scheduling can change. The poor-hash case uses a fixed workload.
 
 If a check fails, keep the seed log, FPCUnit summary and heap log from
 `build-temp/tests/bin/stress/`. Include the seed, OS, compiler and failing
 test name in a [report](https://github.com/ikelaiah/threadsafecollections-fp/issues).
-See the [v1.4.0 release notes](../history/RELEASE-NOTES-v1.4.0.md)
+See the [v1.5.0 release notes](../history/RELEASE-NOTES-v1.5.0.md)
 for the evidence behind the stable release.

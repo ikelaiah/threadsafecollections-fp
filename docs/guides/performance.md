@@ -6,6 +6,10 @@ below records a particular revision and workload. The [v1.3.2 lock striping guid
 
 ## Studies by revision
 
+The [v1.5.0 threshold study](../../benchmarks/thresholds/README.md)
+compares small batches, half-full batches, unmet thresholds and empty
+collections. See [why early exit is safe](lock-striping.md#exact-threshold-checks).
+
 The [v1.4.0 striped Dictionary study](../../benchmarks/striped-dictionary/README.md)
 compares five stripe counts with the original and adaptive modes. See
 [configuration and trade-offs](dictionary.md#striped-dictionary).

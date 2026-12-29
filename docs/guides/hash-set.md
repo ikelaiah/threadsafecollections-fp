@@ -47,7 +47,8 @@ independently. Small sets pay extra space for the partition structures.
 | Operation | Locking and cost |
 |---|---|
 | `Contains`, `TryGetValue`, `Add`, `Remove`, `Toggle` | One partition. Expected O(1) with well-distributed hashes, excluding hash cost. Growth can visit every entry in that partition. |
-| `Count`, `IsEmpty`, `Lock` | Acquire all 16 locks in increasing order. Count and emptiness are exact at one instant. |
+| `IsEmpty`, `HasAtLeast(N)` | [Exact threshold checks](lock-striping.md#exact-threshold-checks) stop once the locked stripes contain enough entries. |
+| `Count`, `Lock` | Acquire all 16 locks in increasing order. Count is exact at one instant. |
 | `TryTake`, `Clear` | Acquire all locks. May visit all buckets. Taking an item has no ordering guarantee. |
 | `ToArray`, `for..in` | Acquire all locks for the copy, then release them. O(n) extra space. Traversal includes scanning the bucket arrays. |
 | `AddRange`, `RemoveRange`, union, intersection and difference | Copy a collection source first. Hold all destination locks during the change. Intersection indexes the source using destination equality before taking the locks. |
