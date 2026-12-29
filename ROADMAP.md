@@ -144,7 +144,7 @@ Deque, and HashSet; and snapshot enumeration for Dictionary.
 - package metadata was brought to 0.8.7 and the misdated v0.8.6 release
   record was corrected.
 
-## Release under review — 1.5.0
+## Current release — 1.5.0
 
 The four native collections have 233 FPCUnit tests. Windows and Linux CI
 run the suite with leak checks, compile the examples, verify beginner
@@ -212,7 +212,7 @@ compares three runs on the baseline machine.
 | 1.3.1 | Performance engineering | **Delivered** — documentation and reference corrections |
 | 1.3.2 | Lock striping in depth | **Delivered** — guide and runnable example |
 | 1.4.0 | Native striped Dictionary | **Delivered** — independent tables and atomic updates |
-| 1.5.0 | Striped thresholds | **Under review** — early exit for size checks |
+| 1.5.0 | Striped thresholds | **Delivered** — early exit for size checks |
 | Future | Conditional compatibility breadth | Ordered/advanced families only after the compatibility gate |
 | 1.5.0 | Conditional 2.0 preview | Feature-complete façade, migration tooling, and validation |
 | 2.0.0 | Conditional compatibility guarantee | Release-gated replacement surface for accepted profiles |
