@@ -1,8 +1,8 @@
 # Public API freeze
 
-**The native collection API is stable throughout 1.x.** v1.3.2 keeps
+**The native collection API is stable throughout 1.x.** v1.4.0 keeps
 the declarations frozen in v0.9.0. Applications using the four native
-collections in v0.8.11, v0.9.0, v1.0.x, v1.1.0, v1.2.0, v1.3.0 or v1.3.1 can
+collections in v0.8.11, v0.9.0, v1.0.x, v1.1.0, v1.2.0, v1.3.x can
 [rebuild without changing collection calls](../start/upgrading.md).
 The benchmark CSV changed separately in v0.9.0. See the
 [performance guide](../guides/performance.md).
@@ -11,13 +11,13 @@ The benchmark CSV changed separately in v0.9.0. See the
 
 | Surface | What the freeze covers |
 |---|---|
-| Collections | List, Deque, Dictionary and HashSet generic classes, constructors, overloads, properties and the original and [striped hash sets](../guides/hash-set.md#striped-sets) |
+| Collections | List, Deque, Dictionary and HashSet generic classes, constructors, overloads, properties including [striped dictionaries](../guides/dictionary.md#striped-dictionary) and [striped hash sets](../guides/hash-set.md#striped-sets) |
 | Interfaces | `ILockToken`, `IThreadSafeCollection<T>` and all four typed collection interfaces, including GUIDs, ancestors and method order |
 | Helpers | Callback signatures, array and pair aliases, built-in comparers and hash helpers including all four `DefaultHash` overloads |
 | Iteration | Concrete `GetEnumerator`, `MoveNext`, `Current` and the [documented lifetime and locking rules](../guides/thread-safety-and-iteration.md) |
 | Failures | [Documented exception classes and edge cases](contracts-and-limitations.md#exception-and-edge-contracts), including missing keys and empty collections |
 
-The [declaration snapshot](../../tests/api-v1.3.0.txt) lists the names and
+The [declaration snapshot](../../tests/api-v1.4.0.txt) lists the names and
 signatures by unit. The [original snapshot](../../tests/api-v0.9.0.txt) remains available for comparison. The [cheat sheet](../start/cheat-sheet.md) groups common
 operations by interface. For an example of code compiled against both
 surfaces, see the [compatibility client](../../tests/PublicApi.lpr).

@@ -6,6 +6,10 @@ below records a particular revision and workload. The [v1.3.2 lock striping guid
 
 ## Studies by revision
 
+The [v1.4.0 striped Dictionary study](../../benchmarks/striped-dictionary/README.md)
+compares five stripe counts with the original and adaptive modes. See
+[configuration and trade-offs](dictionary.md#striped-dictionary).
+
 The [v1.3.0 sorted List study](../../benchmarks/sorted-list/README.md) measures comparer calls for insertion and range counts. An array insertion may still shift every element.
 
 See the [v1.2.0 scaling study](../../benchmarks/scaling/README.md) for

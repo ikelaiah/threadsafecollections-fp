@@ -331,6 +331,10 @@ type
     function GetCount: Integer;
     procedure SetItem(const Key: TKey; const Value: TValue);
 
+    constructor CreateStorage(InitialCapacity: Integer;
+      const AHashFunc: specialize THashFunction<TKey>;
+      const AEqualityComparer: specialize TEqualityComparison<TKey>; AllowAdaptive: Boolean);
+    function RemoveHashed(const Key: TKey; Hash: Cardinal; Destination: PStoredValue): Boolean;
     function RemoveEntry(const Key: TKey; Destination: PStoredValue): Boolean;
     procedure InternalInsertNew(const Key: TKey; const Value: TValue;
       Hash: Cardinal; BucketIdx: Integer);
@@ -718,6 +722,76 @@ type
     function ContainsValue(const Value: TValue): Boolean;
   end;
 
+  // Independent tables. Routing uses the high bits of the Dictionary's
+  // 31-bit hash. Each bucket mask uses the low bits of the same hash.
+  generic TStripedDictionary<TKey, TValue> = class(TInterfacedObject, specialize IThreadSafeDictionary<TKey, TValue>)
+  private
+    type
+      TPart = specialize TThreadSafeDictionary<TKey, TValue>;
+      TPairs = specialize TPairArray<TKey, TValue>;
+      TAllLocks = class(TInterfacedObject, ILockToken)
+      private
+        FOwner: TStripedDictionary;
+      public
+        constructor Create(Owner: TStripedDictionary);
+        destructor Destroy; override;
+        procedure Release;
+      end;
+      TEnumerator = class
+      private
+        FSnapshot: specialize TPairArray<TKey, TValue>;
+        FIndex: Integer;
+        function GetCurrent: specialize TPair<TKey, TValue>;
+      public
+        constructor Create(Owner: TStripedDictionary);
+        function MoveNext: Boolean;
+        property Current: specialize TPair<TKey, TValue> read GetCurrent;
+      end;
+  private
+    FParts: array of TPart;
+    FShift: Integer;
+    function Route(const Key: TKey; out Hash: Cardinal): TPart; inline;
+    procedure AcquireAll;
+    procedure ReleaseAll;
+    function LockedCount: Integer;
+    function GetCount: Integer;
+    function GetStripeCount: Integer;
+    procedure SetItem(const Key: TKey; const Value: TValue);
+    function Put(const Key: TKey; const Value: TValue; Replace: Boolean): Boolean;
+    function Erase(const Key: TKey; Destination: TPart.PStoredValue): Boolean;
+  public
+    constructor Create(InitialCapacity: Integer = 256; AStripeCount: Integer = 16);
+    constructor Create(const AHashFunc: specialize THashFunction<TKey>;
+      const AEqualityComparer: specialize TEqualityComparison<TKey>;
+      InitialCapacity: Integer = 256; AStripeCount: Integer = 16);
+    destructor Destroy; override;
+    procedure Add(const Key: TKey; const Value: TValue);
+    function TryAdd(const Key: TKey; const Value: TValue): Boolean;
+    procedure AddOrSetValue(const Key: TKey; const Value: TValue);
+    function ContainsKey(const Key: TKey): Boolean;
+    function ContainsValue(const Value: TValue): Boolean;
+    function GetItem(const Key: TKey): TValue;
+    function TryGetValue(const Key: TKey; out Value: TValue): Boolean;
+    function Remove(const Key: TKey): Boolean;
+    function TryRemove(Key: TKey; out Value: TValue): Boolean;
+    function GetOrAdd(const Key: TKey; const AddValue: TValue): TValue;
+    function TryUpdate(const Key: TKey; const NewValue, ExpectedValue: TValue): Boolean;
+    function AddOrUpdate(const Key: TKey; const AddValue: TValue;
+      Update: specialize TDictionaryUpdater<TValue>): TValue;
+    procedure AddRange(const ADictionary: specialize IThreadSafeDictionary<TKey, TValue>); overload;
+    procedure AddRange(const AArray: specialize TPairArray<TKey, TValue>); overload;
+    function ToArray: specialize TPairArray<TKey, TValue>;
+    function GetKeys: specialize TKeyArray<TKey>;
+    function GetValues: specialize TValueArray<TValue>;
+    function GetEnumerator: TEnumerator;
+    function Lock: ILockToken;
+    procedure Clear;
+    procedure TrimExcess;
+    property StripeCount: Integer read GetStripeCount;
+    property Count: Integer read GetCount;
+    property Items[const Key: TKey]: TValue read GetItem write AddOrSetValue; default;
+  end;
+
 implementation
 
 uses Math;
@@ -897,13 +971,20 @@ end;
 constructor TThreadSafeDictionary.Create(InitialCapacity: integer;
                                        const AHashFunc: specialize THashFunction<TKey>;
                                        const AEqualityComparer: specialize TEqualityComparison<TKey>);
+begin
+  CreateStorage(InitialCapacity, AHashFunc, AEqualityComparer, True);
+end;
+
+constructor TThreadSafeDictionary.CreateStorage(InitialCapacity: Integer;
+  const AHashFunc: specialize THashFunction<TKey>;
+  const AEqualityComparer: specialize TEqualityComparison<TKey>; AllowAdaptive: Boolean);
 var
   AdjustedSize:Integer;
 begin
   inherited Create;
   {$IFDEF TSC_ADAPTIVE_DICTIONARY}
   // Keep callback and managed-value paths exclusive for safe reentry.
-  FStriped := not Assigned(AHashFunc) and not Assigned(AEqualityComparer)
+  FStriped := AllowAdaptive and not Assigned(AHashFunc) and not Assigned(AEqualityComparer)
     and ((TypeInfo(TKey) = TypeInfo(Integer)) or (TypeInfo(TKey) = TypeInfo(string)))
     and (TypeInfo(TValue) = TypeInfo(Integer));
   FLock := TDictionaryLock.Create(FStriped);
@@ -944,7 +1025,7 @@ end;
 
 destructor TThreadSafeDictionary.Destroy;
 begin
-  Clear;  // Clean up all entries before destroying
+  if Assigned(FLock) then Clear;
   FLock.Free;
   inherited Destroy;
 end;
@@ -1260,40 +1341,45 @@ end;
 
 function TThreadSafeDictionary.RemoveEntry(const Key: TKey;
   Destination: PStoredValue): Boolean;
+begin
+  FLock.Acquire;
+  try
+    Result := RemoveHashed(Key, GetHashValue(Key), Destination);
+  finally
+    FLock.Release;
+  end;
+end;
+
+// Caller holds the table lock. Reuse the routing hash for striped removal.
+function TThreadSafeDictionary.RemoveHashed(const Key: TKey; Hash: Cardinal;
+  Destination: PStoredValue): Boolean;
 var
-  Hash: cardinal;
-  BucketIdx: integer;
+  BucketIdx: Integer;
   Entry, Prev: PEntry;
 begin
   Result := False;
-  FLock.Acquire;
-  try
-    Hash := GetHashValue(Key);
-    BucketIdx := GetBucketIndex(Hash);
+  BucketIdx := GetBucketIndex(Hash);
 
-    Entry := FBuckets[BucketIdx];
-    Prev := nil;
+  Entry := FBuckets[BucketIdx];
+  Prev := nil;
 
-    while Entry <> nil do
+  while Entry <> nil do
+  begin
+    if (Entry^.Hash = Hash) and CompareKeys(Entry^.Key, Key) then
     begin
-      if (Entry^.Hash = Hash) and CompareKeys(Entry^.Key, Key) then
-      begin
-        if Destination <> nil then Destination^ := Entry^.Value;
-        if Prev = nil then
-          FBuckets[BucketIdx] := Entry^.Next
-        else
-          Prev^.Next := Entry^.Next;
+      if Destination <> nil then Destination^ := Entry^.Value;
+      if Prev = nil then
+        FBuckets[BucketIdx] := Entry^.Next
+      else
+        Prev^.Next := Entry^.Next;
 
-        FAllocator.RecycleEntry(Entry);
-        Dec(FCount);
-        Result := True;
-        Exit;
-      end;
-      Prev := Entry;
-      Entry := Entry^.Next;
+      FAllocator.RecycleEntry(Entry);
+      Dec(FCount);
+      Result := True;
+      Exit;
     end;
-  finally
-    FLock.Release;
+    Prev := Entry;
+    Entry := Entry^.Next;
   end;
 end;
 
@@ -1735,6 +1821,422 @@ begin
   finally
     FLock.Release;
   end;
+end;
+
+{ TStripedDictionary }
+
+constructor TStripedDictionary.Create(InitialCapacity: Integer; AStripeCount: Integer);
+begin
+  Create(nil, nil, InitialCapacity, AStripeCount);
+end;
+
+constructor TStripedDictionary.Create(const AHashFunc: specialize THashFunction<TKey>;
+  const AEqualityComparer: specialize TEqualityComparison<TKey>;
+  InitialCapacity: Integer; AStripeCount: Integer);
+var
+  I, Capacity: Integer;
+begin
+  inherited Create;
+  case AStripeCount of
+    4: FShift := 29;
+    8: FShift := 28;
+    16: FShift := 27;
+    32: FShift := 26;
+    64: FShift := 25;
+    else raise EArgumentOutOfRangeException.Create('Stripe count must be 4, 8, 16, 32 or 64');
+  end;
+  Capacity := RoundedCollectionCapacity(InitialCapacity) div AStripeCount;
+  SetLength(FParts, AStripeCount);
+  for I := 0 to High(FParts) do
+    FParts[I] := TPart.CreateStorage(Capacity, AHashFunc, AEqualityComparer, False);
+end;
+
+destructor TStripedDictionary.Destroy;
+var
+  I: Integer;
+begin
+  for I := High(FParts) downto 0 do FParts[I].Free;
+  inherited Destroy;
+end;
+
+function TStripedDictionary.GetStripeCount: Integer;
+begin
+  Result := Length(FParts);
+end;
+
+function TStripedDictionary.Route(const Key: TKey; out Hash: Cardinal): TPart;
+begin
+  // Only immutable key policy is read here. Callbacks may run concurrently.
+  Hash := FParts[0].GetHashValue(Key);
+  Result := FParts[Hash shr FShift];
+end;
+
+function TStripedDictionary.Put(const Key: TKey; const Value: TValue; Replace: Boolean): Boolean;
+var
+  P: TPart;
+  Hash: Cardinal;
+  Index: Integer;
+  Entry: TPart.PEntry;
+begin
+  P := Route(Key, Hash);
+  P.FLock.Acquire;
+  try
+    Index := P.GetBucketIndex(Hash);
+    Entry := P.FindEntry(Key, Hash, Index);
+    Result := Entry = nil;
+    if Result then P.InternalInsertNew(Key, Value, Hash, Index)
+    else if Replace then Entry^.Value := Value;
+  finally
+    P.FLock.Release;
+  end;
+end;
+
+function TStripedDictionary.TryAdd(const Key: TKey; const Value: TValue): Boolean;
+begin
+  Result := Put(Key, Value, False);
+end;
+
+procedure TStripedDictionary.Add(const Key: TKey; const Value: TValue);
+begin
+  if not TryAdd(Key, Value) then
+    raise EArgumentException.Create(ERR_DUPLICATE_KEY);
+end;
+
+procedure TStripedDictionary.AddOrSetValue(const Key: TKey; const Value: TValue);
+begin
+  Put(Key, Value, True);
+end;
+
+procedure TStripedDictionary.SetItem(const Key: TKey; const Value: TValue);
+begin
+  AddOrSetValue(Key, Value);
+end;
+
+function TStripedDictionary.TryGetValue(const Key: TKey; out Value: TValue): Boolean;
+var
+  P: TPart;
+  Hash: Cardinal;
+  Entry: TPart.PEntry;
+begin
+  P := Route(Key, Hash);
+  P.FLock.Acquire;
+  try
+    Entry := P.FindEntry(Key, Hash, P.GetBucketIndex(Hash));
+    Result := Entry <> nil;
+    if Result then Value := Entry^.Value;
+  finally
+    P.FLock.Release;
+  end;
+end;
+
+function TStripedDictionary.ContainsKey(const Key: TKey): Boolean;
+var
+  P: TPart;
+  Hash: Cardinal;
+begin
+  P := Route(Key, Hash);
+  P.FLock.Acquire;
+  try
+    Result := P.FindEntry(Key, Hash, P.GetBucketIndex(Hash)) <> nil;
+  finally
+    P.FLock.Release;
+  end;
+end;
+
+function TStripedDictionary.GetItem(const Key: TKey): TValue;
+begin
+  if not TryGetValue(Key, Result) then
+    raise EKeyNotFoundException.Create(ERR_KEY_NOT_FOUND);
+end;
+
+function TStripedDictionary.Erase(const Key: TKey; Destination: TPart.PStoredValue): Boolean;
+var
+  P: TPart;
+  Hash: Cardinal;
+begin
+  P := Route(Key, Hash);
+  P.FLock.Acquire;
+  try
+    Result := P.RemoveHashed(Key, Hash, Destination);
+  finally
+    P.FLock.Release;
+  end;
+end;
+
+function TStripedDictionary.Remove(const Key: TKey): Boolean;
+begin
+  Result := Erase(Key, nil);
+end;
+
+function TStripedDictionary.TryRemove(Key: TKey; out Value: TValue): Boolean;
+begin
+  Value := Default(TValue);
+  Result := Erase(Key, @Value);
+end;
+
+function TStripedDictionary.GetOrAdd(const Key: TKey; const AddValue: TValue): TValue;
+var
+  P: TPart;
+  Hash: Cardinal;
+  Index: Integer;
+  Entry: TPart.PEntry;
+begin
+  P := Route(Key, Hash);
+  P.FLock.Acquire;
+  try
+    Index := P.GetBucketIndex(Hash);
+    Entry := P.FindEntry(Key, Hash, Index);
+    if Entry <> nil then Exit(Entry^.Value);
+    Result := AddValue;
+    P.InternalInsertNew(Key, Result, Hash, Index);
+  finally
+    P.FLock.Release;
+  end;
+end;
+
+function TStripedDictionary.TryUpdate(const Key: TKey; const NewValue, ExpectedValue: TValue): Boolean;
+var
+  P: TPart;
+  Hash: Cardinal;
+  Entry: TPart.PEntry;
+begin
+  P := Route(Key, Hash);
+  P.FLock.Acquire;
+  try
+    Entry := P.FindEntry(Key, Hash, P.GetBucketIndex(Hash));
+    Result := (Entry <> nil) and P.FValueComparer.Equals(Entry^.Value, ExpectedValue);
+    if Result then Entry^.Value := NewValue;
+  finally
+    P.FLock.Release;
+  end;
+end;
+
+function TStripedDictionary.AddOrUpdate(const Key: TKey; const AddValue: TValue;
+  Update: specialize TDictionaryUpdater<TValue>): TValue;
+var
+  Current, Next: TValue;
+begin
+  if not Assigned(Update) then
+    raise EArgumentException.Create('AddOrUpdate requires an update function');
+  // Each attempt reads and commits separately. No lock or entry survives
+  // the call to Update, which may reenter the dictionary and be retried.
+  repeat
+    if TryGetValue(Key, Current) then
+    begin
+      if not FParts[0].FValueComparer.Equals(Current, Current) then
+        raise EArgumentException.Create('AddOrUpdate requires reflexive value equality');
+      Next := Update(Current);
+      if TryUpdate(Key, Next, Current) then Exit(Next);
+    end
+    else if TryAdd(Key, AddValue) then Exit(AddValue);
+  until False;
+end;
+
+procedure TStripedDictionary.AcquireAll;
+var
+  I: Integer;
+begin
+  I := 0;
+  try
+    while I < Length(FParts) do
+    begin
+      FParts[I].FLock.Acquire;
+      Inc(I);
+    end;
+  except
+    while I > 0 do
+    begin
+      Dec(I);
+      FParts[I].FLock.Release;
+    end;
+    raise;
+  end;
+end;
+
+procedure TStripedDictionary.ReleaseAll;
+var
+  I: Integer;
+begin
+  for I := High(FParts) downto 0 do FParts[I].FLock.Release;
+end;
+
+constructor TStripedDictionary.TAllLocks.Create(Owner: TStripedDictionary);
+begin
+  inherited Create;
+  Owner.AcquireAll;
+  FOwner := Owner;
+end;
+
+procedure TStripedDictionary.TAllLocks.Release;
+begin
+  if FOwner = nil then Exit;
+  FOwner.ReleaseAll;
+  FOwner := nil;
+end;
+
+destructor TStripedDictionary.TAllLocks.Destroy;
+begin
+  Release;
+  inherited Destroy;
+end;
+
+function TStripedDictionary.Lock: ILockToken;
+begin
+  Result := TAllLocks.Create(Self);
+end;
+
+function TStripedDictionary.LockedCount: Integer;
+var
+  I: Integer;
+  Total: Int64;
+begin
+  Total := 0;
+  for I := 0 to High(FParts) do Inc(Total, FParts[I].FCount);
+  if Total > High(Integer) then
+    raise ERangeError.Create('Dictionary count exceeds Integer range');
+  Result := Total;
+end;
+
+function TStripedDictionary.GetCount: Integer;
+begin
+  AcquireAll;
+  try
+    Result := LockedCount;
+  finally
+    ReleaseAll;
+  end;
+end;
+
+procedure TStripedDictionary.Clear;
+var
+  I: Integer;
+begin
+  AcquireAll;
+  try
+    for I := 0 to High(FParts) do FParts[I].Clear;
+  finally
+    ReleaseAll;
+  end;
+end;
+
+procedure TStripedDictionary.TrimExcess;
+var
+  I: Integer;
+begin
+  AcquireAll;
+  try
+    for I := 0 to High(FParts) do FParts[I].TrimExcess;
+  finally
+    ReleaseAll;
+  end;
+end;
+
+function TStripedDictionary.ContainsValue(const Value: TValue): Boolean;
+var
+  I: Integer;
+begin
+  AcquireAll;
+  try
+    for I := 0 to High(FParts) do
+      if FParts[I].FindValue(Value) then Exit(True);
+    Result := False;
+  finally
+    ReleaseAll;
+  end;
+end;
+
+procedure TStripedDictionary.AddRange(const ADictionary: specialize IThreadSafeDictionary<TKey, TValue>);
+begin
+  if ADictionary <> nil then AddRange(ADictionary.ToArray);
+end;
+
+procedure TStripedDictionary.AddRange(const AArray: specialize TPairArray<TKey, TValue>);
+var
+  I: Integer;
+begin
+  if Length(AArray) = 0 then Exit;
+  AcquireAll;
+  try
+    for I := 0 to High(AArray) do
+      AddOrSetValue(AArray[I].Key, AArray[I].Value);
+  finally
+    ReleaseAll;
+  end;
+end;
+
+function TStripedDictionary.ToArray: specialize TPairArray<TKey, TValue>;
+var
+  P: TPart;
+  I, J: Integer;
+  Entry: TPart.PEntry;
+begin
+  Result := nil;
+  AcquireAll;
+  try
+    SetLength(Result, LockedCount);
+    J := 0;
+    for P in FParts do
+      for I := 0 to High(P.FBuckets) do
+      begin
+        Entry := P.FBuckets[I];
+        while Entry <> nil do
+        begin
+          Result[J].Key := Entry^.Key;
+          Result[J].Value := Entry^.Value;
+          Inc(J);
+          Entry := Entry^.Next;
+        end;
+      end;
+  finally
+    ReleaseAll;
+  end;
+end;
+
+function TStripedDictionary.GetKeys: specialize TKeyArray<TKey>;
+var
+  Pairs: TPairs;
+  I: Integer;
+begin
+  Pairs := ToArray;
+  Result := nil;
+  SetLength(Result, Length(Pairs));
+  for I := 0 to High(Pairs) do Result[I] := Pairs[I].Key;
+end;
+
+function TStripedDictionary.GetValues: specialize TValueArray<TValue>;
+var
+  Pairs: TPairs;
+  I: Integer;
+begin
+  Pairs := ToArray;
+  Result := nil;
+  SetLength(Result, Length(Pairs));
+  for I := 0 to High(Pairs) do Result[I] := Pairs[I].Value;
+end;
+
+constructor TStripedDictionary.TEnumerator.Create(Owner: TStripedDictionary);
+begin
+  inherited Create;
+  FIndex := -1;
+  FSnapshot := Owner.ToArray;
+end;
+
+function TStripedDictionary.TEnumerator.GetCurrent: specialize TPair<TKey, TValue>;
+begin
+  if (FIndex < 0) or (FIndex >= Length(FSnapshot)) then
+    raise EInvalidOperation.Create(ERR_INVALID_ENUMERATOR_POSITION);
+  Result := FSnapshot[FIndex];
+end;
+
+function TStripedDictionary.TEnumerator.MoveNext: Boolean;
+begin
+  Inc(FIndex);
+  Result := FIndex < Length(FSnapshot);
+end;
+
+function TStripedDictionary.GetEnumerator: TEnumerator;
+begin
+  Result := TEnumerator.Create(Self);
 end;
 
 end.

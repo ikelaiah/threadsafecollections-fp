@@ -23,6 +23,90 @@ insertion and snapshot iteration. Continue with
 [DictionaryWithCustomType](../../examples/DictionaryWithCustomType/DictionaryWithCustomType.lpr)
 when you need custom hash and equality functions.
 
+## Striped Dictionary
+
+Starting in v1.4.0, use `TStripedDictionary<TKey, TValue>` when several
+workers frequently access unrelated keys. This class lives in the same
+unit and implements the existing `IThreadSafeDictionary<TKey, TValue>`.
+The original class remains the default in existing programs. No compiler
+flag is needed. See [StripedCounts.pas](../../examples/documentation/StripedCounts.pas)
+and the [measurements](../../benchmarks/striped-dictionary/README.md).
+
+```pascal
+type
+  TCounters = specialize TStripedDictionary<string, Integer>;
+var
+  Counters: TCounters;
+  Shared: specialize IThreadSafeDictionary<string, Integer>;
+begin
+  Counters := TCounters.Create(256, 16);
+  Shared := Counters;
+  Shared['build'] := 1;
+  Counters.TryUpdate('build', 2, 1);
+end;
+```
+
+The interface owns the reference above. Keep it alive while using the
+concrete pointer and never call Free on an interface-owned object.
+Stop workers and release tokens before dropping the final reference.
+
+### Configuration and routing
+
+`Create` defaults to a total bucket hint of 256 and 16 stripes.
+`Create(InitialCapacity, AStripeCount)` accepts 4, 8, 16, 32 or 64 stripes.
+Other stripe counts raise `EArgumentOutOfRangeException`. The read-only
+`StripeCount` is fixed for the instance. The capacity hint rounds up to
+a power of two and is split among tables with at least four buckets each.
+For custom keys use `Create(HashFunc, EqualityComparer, InitialCapacity, AStripeCount)`.
+Both numeric arguments are optional for this overload.
+
+```text
+ Key --> Dictionary hash AND $7FFFFFFF
+          |
+          +-- high bits of 31-bit result --> stripe and recursive lock
+          +-- low bits AND bucket mask ----> chain in that table
+
+ Count or snapshot --> lock 0 --> lock 1 --> ... --> last lock
+                       release in reverse after reading all tables
+```
+
+With 16 stripes, hash bits 30 through 27 select the table. The
+[striped HashSet](lock-striping.md) uses a different 32-bit routing rule.
+A custom hash returning only small integers can send every key to stripe
+zero. Equal keys must hash identically. Keep key state stable. Hash and
+equality callbacks must be deterministic, thread-safe and non-reentrant.
+Hashing can run before locking. Equality, value comparison and managed
+value finalization can run under a stripe lock. Avoid acquiring other
+collection locks or reentering the map from those callbacks.
+
+Each stripe has separate buckets, allocator, count and growth.
+The adaptive build flag affects the original Dictionary. The striped
+class keeps one lock per partition in both builds.
+
+### Atomicity and costs
+
+| Calls | Synchronization |
+|---|---|
+| Indexed access, Add, TryAdd, Remove, TryRemove, ContainsKey, TryGetValue, AddOrSetValue, GetOrAdd, TryUpdate | One stripe. Expected O(1) plus hash and comparison costs. Growth can visit every entry in that stripe. |
+| AddOrUpdate | Reads and commits in separate attempts. The updater runs outside internal locks and can run multiple times. |
+| Count, Lock | All stripes in increasing order. Count is exact at one instant. The token owner may nest calls. |
+| AddRange, Clear, TrimExcess, ContainsValue | All stripes. Each partition trims independently. |
+| ToArray, GetKeys, GetValues, enumeration | Copy a consistent shallow snapshot under all locks. The loop releases its internal locks before visiting the copy. |
+
+The [atomic method contracts](thread-safety-and-iteration.md#atomic-workflows)
+apply to both classes. Keep the concrete reference for these methods.
+An updater must tolerate retries. It may reenter the map, but an outer
+manual token remains held. Avoid holding a token while locking another
+collection. There is no guarantee of FIFO order, bounded retries or
+starvation freedom. Exact counts cost more as stripe count increases.
+
+AddRange snapshots a source dictionary before locking the destination.
+Later duplicate keys overwrite earlier values. Exceptions can leave a
+prefix applied. Separate snapshots of keys and values may reflect
+different instants. Use ToArray for corresponding pairs. Shallow copies
+do not keep raw objects alive. Whole-map scans can visit all buckets and
+entries. Bucket diagnostics and First/Last belong to the original class.
+
 ## Dependencies
 
 - Free Pascal 3.2.2 is verified; newer compatible releases are expected but are

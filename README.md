@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="https://github.com/ikelaiah/threadsafecollections-fp/actions/workflows/ci.yml"><img alt="CI example builds" src="https://github.com/ikelaiah/threadsafecollections-fp/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="CHANGELOG.md"><img alt="Version 1.3.2" src="https://img.shields.io/badge/version-1.3.2-8B5CF6.svg"></a>
+  <a href="CHANGELOG.md"><img alt="Version 1.4.0" src="https://img.shields.io/badge/version-1.4.0-8B5CF6.svg"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-1E3A8A.svg"></a>
   <a href="#supported-and-verified-environments"><img alt="Free Pascal 3.2.2 verified" src="https://img.shields.io/badge/Free%20Pascal-3.2.2%20verified-3B82F6.svg"></a>
   <a href="#supported-and-verified-environments"><img alt="Example builds: Windows and Linux" src="https://img.shields.io/badge/example%20builds-Windows%20%7C%20Linux-F59E0B.svg"></a>
@@ -18,11 +18,10 @@
   <a href="https://ikelaiah.github.io/fp-toolkit/"><img alt="Part of FP Toolkit" src="https://img.shields.io/badge/part%20of-FP%20Toolkit-1D3EC2.svg"></a>
 </p>
 
-**v1.3.2** adds [Lock striping in depth](docs/guides/lock-striping.md) and a
-[runnable hash trace](examples/documentation/TraceStripes.pas).
-Library code and the public API are unchanged.
-[Upgrade from v1.3.1](docs/start/upgrading.md) and read
-the [release notes](docs/history/RELEASE-NOTES-v1.3.2.md).
+**v1.4.0** adds an opt-in [striped Dictionary](docs/guides/dictionary.md#striped-dictionary)
+for workers updating independent keys. Existing interfaces and locking defaults stay unchanged.
+[Upgrade from v1.3.2](docs/start/upgrading.md) and read
+the [release notes](docs/history/RELEASE-NOTES-v1.4.0.md).
 See [what the 1.x API guarantees](docs/reference/api-freeze.md).
 
 Choose a collection by the operation your program needs most. Each instance
@@ -70,7 +69,7 @@ under `build-temp/`.
 Clone the repository:
 
 ```text
-git clone --branch v1.3.2 https://github.com/ikelaiah/threadsafecollections-fp.git
+git clone --branch v1.4.0 https://github.com/ikelaiah/threadsafecollections-fp.git
 cd threadsafecollections-fp
 ```
 
@@ -230,6 +229,10 @@ operations.
 `TThreadSafeDictionary<TKey, TValue>` stores key/value pairs in chained hash
 buckets. It supports add, update, lookup, removal, bulk operations, key/value
 snapshots, and custom hash and equality functions.
+
+Try `TStripedDictionary<TKey, TValue>` for concurrent key operations.
+Exact counts and snapshots acquire every stripe. See the [counter example](examples/documentation/StripedCounts.pas)
+and [benchmarks across five stripe counts](benchmarks/striped-dictionary/README.md).
 
 [Dictionary guide](docs/guides/dictionary.md) ·
 [Iterator example](examples/DictionaryIterator/DictionaryIterator.lpr)

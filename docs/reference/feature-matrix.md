@@ -19,7 +19,7 @@ the [API Overview](api-overview.md) and the generated
 | Set algebra | — | — | — | `IntersectWith`, `UnionWith`, `ExceptWith`, `Overlaps`, `SetEquals` |
 | `Try*` variants | no | `TryPopFront/Back`, `TryPeekFront/Back` | `TryGetValue`, `TryAdd`, `TryUpdate`, `TryRemove` | `TryGetValue`, `TryTake` |
 | Additional concrete operations | `AddSorted`, `LowerBound`, `UpperBound`, `CountBetween`, `CopyBetween`, `DeleteBetween` | `CopyTo` | `GetOrAdd`, `AddOrUpdate` | `Toggle` |
-| Capacity control | `Capacity`, `TrimExcess` | initial capacity | `ResizeBuckets`, `TrimExcess` | initial capacity |
+| Capacity control | `Capacity`, `TrimExcess` | initial capacity | `TrimExcess`, original also has `ResizeBuckets` | initial capacity |
 | Array conversion | `ToArray`, `FromArray` | `ToArray`, `CopyTo` on the concrete class | `ToArray` (pairs), `GetKeys`, `GetValues` | `ToArray` |
 | Specialized classes | — | — | — | original Integer, String, Boolean, Real and striped Integer, String |
 | Interface form | `IThreadSafeList<T>` | `IThreadSafeDeque<T>` | `IThreadSafeDictionary<TKey, TValue>` | `IThreadSafeHashSet<T>` |
@@ -34,7 +34,8 @@ and the [interface declarations](../start/cheat-sheet.md).
 - Each public method synchronizes. The original classes default to one lock per instance.
   [Striped sets](../guides/hash-set.md#striped-sets) use 16 partitions.
   Exact counts and manual tokens acquire all 16 locks.
-  Dictionaries also support [adaptive locking](../guides/dictionary.md#adaptive-locking)
+  [Striped dictionaries](../guides/dictionary.md#striped-dictionary) take all 4–64 locks for exact counts and snapshots.
+  Original dictionaries also support [adaptive locking](../guides/dictionary.md#adaptive-locking)
   in opt-in source builds.
 - All four expose `Count` in O(1), `Clear` and `Lock`. Check a dictionary
   for emptiness with `Count = 0`. The other three also offer `IsEmpty`.

@@ -272,7 +272,9 @@ $hashFunctionsText = Read-RepoFile 'src/HashFunctions.pas'
 
 $listStatements = ConvertTo-ApiStatements $listText
 $dequeStatements = ConvertTo-ApiStatements $dequeText
-$dictionaryStatements = ConvertTo-ApiStatements $dictionaryText
+$dictionaryClasses = $dictionaryText -split 'generic TStripedDictionary<', 2
+$dictionaryStatements = ConvertTo-ApiStatements ($dictionaryClasses[0] + "`nimplementation")
+$stripedStatements = ConvertTo-ApiStatements ("interface`ngeneric TStripedDictionary<" + $dictionaryClasses[1])
 $hashSetStatements = ConvertTo-ApiStatements $hashSetText
 $hashFunctionStatements = ConvertTo-ApiStatements $hashFunctionsText
 
@@ -317,6 +319,7 @@ $lines.Add('|---|---|---|---|')
 $lines.Add('| `TThreadSafeList<T>` | `ThreadSafeCollections.List` | Dynamic array | Holds lock for full `for..in` loop |')
 $lines.Add('| `TThreadSafeDeque<T>` | `ThreadSafeCollections.Deque` | Circular array | Holds lock for full `for..in` loop |')
 $lines.Add('| `TThreadSafeDictionary<TKey, TValue>` | `ThreadSafeCollections.Dictionary` | Bucket array with chained entries | Snapshot at enumerator construction |')
+$lines.Add('| `TStripedDictionary<TKey, TValue>` | `ThreadSafeCollections.Dictionary` | 4 to 64 independent dictionaries | Snapshot at enumerator construction |')
 $lines.Add('| `TThreadSafeHashSet<T>` | `ThreadSafeCollections.HashSet` | Bucket array with chained entries | Holds lock for full `for..in` loop |')
 $lines.Add('| `TStripedHashSet<T>` | `ThreadSafeCollections.HashSet` | 16 independent hash sets | Snapshot at enumerator construction |')
 $lines.Add('')
@@ -333,6 +336,9 @@ $lines.Add('')
 Add-DeclarationList $lines 'List constructors' (Select-Constructors $listStatements)
 Add-DeclarationList $lines 'Deque constructors' (Select-Constructors $dequeStatements)
 Add-DeclarationList $lines 'Dictionary constructors' (Select-Constructors $dictionaryStatements)
+Add-DeclarationList $lines 'Striped Dictionary constructors' (Select-Constructors $stripedStatements)
+$lines.Add('See [striped Dictionary](../guides/dictionary.md#striped-dictionary) for `StripeCount`, atomic operations and locking.')
+$lines.Add('')
 Add-DeclarationList $lines 'HashSet constructors' (Select-Constructors $hashSetStatements)
 
 $lines.Add('## Concrete Collection Members')

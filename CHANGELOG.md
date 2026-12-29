@@ -10,6 +10,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.0]
+
+- Added the opt-in [striped Dictionary](docs/guides/dictionary.md#striped-dictionary)
+  with 4, 8, 16, 32 or 64 partitions, independent growth, atomic key operations
+  and consistent snapshots. Existing collection interfaces stay unchanged.
+- Added [benchmarks](benchmarks/striped-dictionary/README.md), a
+  [counter example](examples/documentation/StripedCounts.pas) and concurrent tests.
+
 ## [1.3.2] - 2026-12-29
 
 - Added [Lock striping in depth](docs/guides/lock-striping.md) and

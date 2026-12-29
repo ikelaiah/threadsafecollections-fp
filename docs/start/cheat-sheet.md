@@ -8,7 +8,7 @@
 >
 > Regenerate from the repository root with: `pwsh -File ./tools/generate-cheatsheet.ps1`
 
-Package version: `1.3.2`
+Package version: `1.4.0`
 
 ## Source Inputs
 
@@ -27,6 +27,7 @@ Package version: `1.3.2`
 | `TThreadSafeList<T>` | `ThreadSafeCollections.List` | Dynamic array | Holds lock for full `for..in` loop |
 | `TThreadSafeDeque<T>` | `ThreadSafeCollections.Deque` | Circular array | Holds lock for full `for..in` loop |
 | `TThreadSafeDictionary<TKey, TValue>` | `ThreadSafeCollections.Dictionary` | Bucket array with chained entries | Snapshot at enumerator construction |
+| `TStripedDictionary<TKey, TValue>` | `ThreadSafeCollections.Dictionary` | 4 to 64 independent dictionaries | Snapshot at enumerator construction |
 | `TThreadSafeHashSet<T>` | `ThreadSafeCollections.HashSet` | Bucket array with chained entries | Holds lock for full `for..in` loop |
 | `TStripedHashSet<T>` | `ThreadSafeCollections.HashSet` | 16 independent hash sets | Snapshot at enumerator construction |
 
@@ -160,6 +161,13 @@ Package version: `1.3.2`
 - `constructor Create(InitialCapacity: integer);`
 - `constructor Create(const AHashFunc: specialize THashFunction<TKey>; const AEqualityComparer: specialize TEqualityComparison<TKey>);`
 - `constructor Create(InitialCapacity: integer; const AHashFunc: specialize THashFunction<TKey>; const AEqualityComparer: specialize TEqualityComparison<TKey>);`
+
+### Striped Dictionary constructors
+
+- `constructor Create(InitialCapacity: Integer = 256; AStripeCount: Integer = 16);`
+- `constructor Create(const AHashFunc: specialize THashFunction<TKey>; const AEqualityComparer: specialize TEqualityComparison<TKey>; InitialCapacity: Integer = 256; AStripeCount: Integer = 16);`
+
+See [striped Dictionary](../guides/dictionary.md#striped-dictionary) for `StripeCount`, atomic operations and locking.
 
 ### HashSet constructors
 

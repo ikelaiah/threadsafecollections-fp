@@ -13,6 +13,8 @@ This article follows that difference through the [Free Pascal implementation](..
 introduced in v1.2.0. For constructors and the full operation table, see
 [Using striped sets](hash-set.md#striped-sets).
 
+For key/value storage see [striped Dictionary routing](dictionary.md#striped-dictionary). It uses a 31-bit hash and a configurable stripe count.
+
 ## What the name means
 
 **Lock contention** occurs when workers compete for a lock and one has to

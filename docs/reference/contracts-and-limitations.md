@@ -7,6 +7,7 @@ The authoritative discussion lives in
 
 ## Thread-safety contract
 
+The [striped Dictionary](../guides/dictionary.md#striped-dictionary) has 4 to 64 independent locks.
 The original classes default to one lock. [Striped sets](../guides/hash-set.md#striped-sets) use 16 recursive locks. The optional
 [adaptive dictionary build](../guides/dictionary.md#adaptive-locking) can
 use four recursive critical sections per eligible dictionary. Both builds
@@ -82,7 +83,7 @@ bucket arrays of the standard library collections.
 
 ## Supported and verified environments
 
-v1.3.2 supports Free Pascal 3.2.2 in `objfpc` mode
+v1.4.0 supports Free Pascal 3.2.2 in `objfpc` mode
 with long strings, on Windows and Linux x86-64. The Lazarus column applies
 only to the optional package build. A direct `-Fu` build needs FPC with
 `fcl-base` and `rtl-generics`.
@@ -110,12 +111,12 @@ the matrix against these logs on each release. Other operating systems,
   yourself or hold a lock token (see the [lock policy](#manual-locking-policy)).
 - Iteration boundary differences between collections are intentional and
   tested; do not assume a dictionary snapshot reflects later updates.
-- `Count` is O(1) everywhere; `ContainsValue` on a dictionary is O(n).
+- `Count` takes every stripe on striped collections and constant time for fixed stripe counts. `ContainsValue` on a dictionary is O(n).
 - A dictionary's `Add` raises on an existing key; use `TryAdd` or
   `AddOrSetValue` for upsert workflows.
 - Hash-set equality/hash functions must be consistent; violations degrade
   correctness.
-- Dictionary `First`/`Last`, `BucketCount`, and `ResizeBuckets` are concrete-only
+- Original Dictionary `First`/`Last`, `BucketCount`, and `ResizeBuckets` are concrete-only
   API (not on `IThreadSafeDictionary`). They are deliberately kept as
   diagnostics/advanced tuning: `First`/`Last` return an implementation-dependent
   pair, and the bucket members expose the internal hash table. They are not a

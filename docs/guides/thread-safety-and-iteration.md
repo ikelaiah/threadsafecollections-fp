@@ -23,6 +23,8 @@ Each original collection normally owns a `TRecursiveCriticalSection`. A thread c
 enter its own lock again. Other threads wait, including readers. Separate
 collections have independent locks.
 
+The [striped Dictionary](dictionary.md#striped-dictionary) takes one stripe for individual key operations and all stripes for snapshots and exact counts.
+
 With [adaptive dictionary locking](dictionary.md#adaptive-locking), lookups
 and updates in different groups of buckets can proceed concurrently.
 A manual lock token still excludes other threads from the entire instance.
@@ -48,7 +50,7 @@ to see all six operations together.
 
 | Call | What other threads observe | Result |
 |---|---|---|
-| Dictionary `GetOrAdd(Key, AddValue)` | One lookup and optional insertion under the instance lock | Existing or newly stored value |
+| Dictionary `GetOrAdd(Key, AddValue)` | One lookup and optional insertion under the relevant lock | Existing or newly stored value |
 | Dictionary `TryUpdate(Key, NewValue, ExpectedValue)` | Compare and replace in one critical section | True only if present and equal to the expected value |
 | Dictionary `AddOrUpdate(Key, AddValue, Update)` | Commits at a successful insertion or conditional replacement | Value committed by this call |
 | Dictionary `TryRemove(Key, Value)` | Copies the value and removes that entry under one lock | True on removal, otherwise False and the default value |

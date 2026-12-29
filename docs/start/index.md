@@ -1,9 +1,9 @@
 # Start Here
 
-ThreadSafeCollections-FP 1.3.2 adds a [lock striping deep dive](../guides/lock-striping.md) while keeping existing calls and lock defaults.
+ThreadSafeCollections-FP 1.4.0 adds an opt-in [striped Dictionary](../guides/dictionary.md#striped-dictionary) while keeping existing calls and lock defaults.
 [Upgrade an existing project](upgrading.md), read the
-[release notes](../history/RELEASE-NOTES-v1.3.2.md) or review the
-[change summary](../history/PR_v1.3.2.md).
+[release notes](../history/RELEASE-NOTES-v1.4.0.md) or review the
+[change summary](../history/PR_v1.4.0.md).
 
 [Project README](../../README.md) · [Quick Start](quick-start.md) ·
 [API cheat sheet](cheat-sheet.md) · [Roadmap](../../ROADMAP.md) ·
@@ -92,6 +92,7 @@ Release notes:
 - [v1.3.0](../history/RELEASE-NOTES-v1.3.0.md)
 - [v1.3.1](../history/RELEASE-NOTES-v1.3.1.md)
 - [v1.3.2](../history/RELEASE-NOTES-v1.3.2.md)
+- [v1.4.0](../history/RELEASE-NOTES-v1.4.0.md)
 
 Development and design records:
 
@@ -113,6 +114,7 @@ Development and design records:
 - [v1.3.0 change summary](../history/PR_v1.3.0.md)
 - [v1.3.1 change summary](../history/PR_v1.3.1.md)
 - [v1.3.2 change summary](../history/PR_v1.3.2.md)
+- [v1.4.0 change summary](../history/PR_v1.4.0.md)
 - [Maintainability improvements](../history/MAINTAINABILITY_IMPROVEMENTS.md)
 - [Debugging tale](../history/Debugging-Tale.md)
 - [Hash-set constructor evolution](../history/HashSet-Constructor-Evolution.md)

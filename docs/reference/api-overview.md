@@ -12,7 +12,7 @@ See [sorted List operations](../guides/list.md#sorted-operations) for the six v1
 |---|---|
 | `ThreadSafeCollections.List` | `TThreadSafeList<T>`, callback type and built-in comparers |
 | `ThreadSafeCollections.Deque` | `TThreadSafeDeque<T>` |
-| `ThreadSafeCollections.Dictionary` | `TThreadSafeDictionary<TKey, TValue>` |
+| `ThreadSafeCollections.Dictionary` | `TThreadSafeDictionary<TKey, TValue>` and `TStripedDictionary<TKey, TValue>` |
 | `ThreadSafeCollections.HashSet` | `TThreadSafeHashSet<T>`, `TStripedHashSet<T>` and specialized forms, callback types and helpers |
 | `ThreadSafeCollections.Interfaces` | `ILockToken`, the shared collection interface, all four collection interfaces and snapshot aliases |
 | `ThreadSafeCollections.ErrorMessages` | shared error-message constants |
@@ -67,8 +67,8 @@ parameters).
 
 ## Dictionary surface
 
-Both `IThreadSafeDictionary<TKey, TValue>` and the concrete class expose a
-read-only `Count` property. Only the concrete class exposes `First`, `Last`, `BucketCount`
+The interface, original class and [striped Dictionary](../guides/dictionary.md#striped-dictionary) expose a
+read-only `Count` property. Only the original class exposes `First`, `Last`, `BucketCount`
 and `ResizeBuckets`. These advanced members sit outside the v1.0 interface (see [Contracts & Limitations](contracts-and-limitations.md)).
 
 ## Built-in helpers

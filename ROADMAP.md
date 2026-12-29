@@ -2,7 +2,7 @@
 
 [Documentation home](docs/start/index.md) · [Project README](README.md) · [Changelog](CHANGELOG.md)
 
-**v1.3.2 explains [lock striping](docs/guides/lock-striping.md) with a runnable hash trace.**
+**v1.4.0 adds [striped dictionaries](docs/guides/dictionary.md#striped-dictionary).**
 The next compatibility milestone depends on a demonstrated migration need. The
 [API contract](docs/reference/api-freeze.md) defines what you can rely on today.
 
@@ -144,9 +144,9 @@ Deque, and HashSet; and snapshot enumeration for Dictionary.
 - package metadata was brought to 0.8.7 and the misdated v0.8.6 release
   record was corrected.
 
-## Current release — 1.3.2
+## Release under review — 1.4.0
 
-The four native collections have 218 FPCUnit tests. Windows and Linux CI
+The four native collections have 229 FPCUnit tests. Windows and Linux CI
 run the suite with leak checks, compile the examples, verify beginner
 output and build a Lazarus package consumer.
 
@@ -165,8 +165,9 @@ output and build a Lazarus package consumer.
 | [1.3.0](docs/history/RELEASE-NOTES-v1.3.0.md) | Sorted List insertion, bounds and inclusive ranges |
 | [1.3.1](docs/history/RELEASE-NOTES-v1.3.1.md) | Performance engineering tutorial and reference corrections |
 | [1.3.2](docs/history/RELEASE-NOTES-v1.3.2.md) | Lock striping guide and hash trace |
+| [1.4.0](docs/history/RELEASE-NOTES-v1.4.0.md) | Opt-in striped Dictionary |
 
-### What v1.3.2 guarantees
+### What v1.4.0 guarantees
 
 - The [source contract](docs/reference/api-freeze.md) preserves earlier calls.
   CI checks declarations and a compiled caller on Windows and Linux.
@@ -178,7 +179,7 @@ output and build a Lazarus package consumer.
 ### Release review
 
 The [upgrade guide](docs/start/upgrading.md) covers clean builds from
-source and Lazarus, upgrades from v1.0.x through v1.3.1, and the legacy
+source and Lazarus, upgrades from v1.0.x through v1.3.2, and the legacy
 byte-buffer hash migration. The [performance review](docs/guides/performance.md#stable-release-recheck)
 compares three runs on the baseline machine.
 
@@ -208,8 +209,9 @@ compares three runs on the baseline machine.
 | 1.2.0 | Read scalability | **Delivered** — opt-in striped sets and measured contention |
 | 1.3.0 | Native sorted List operations | **Delivered** — atomic insertion and inclusive ranges |
 | 1.3.1 | Performance engineering | **Delivered** — documentation and reference corrections |
-| 1.3.2 | Lock striping in depth | **Current** — guide and runnable example |
-| 1.4+ | Conditional compatibility breadth | Ordered/advanced families only after the compatibility gate |
+| 1.3.2 | Lock striping in depth | **Delivered** — guide and runnable example |
+| 1.4.0 | Native striped Dictionary | **Under review** — independent tables and atomic updates |
+| Future | Conditional compatibility breadth | Ordered/advanced families only after the compatibility gate |
 | 1.5.0 | Conditional 2.0 preview | Feature-complete façade, migration tooling, and validation |
 | 2.0.0 | Conditional compatibility guarantee | Release-gated replacement surface for accepted profiles |
 
@@ -368,9 +370,26 @@ keys, managed values, failures and concurrent access. The [scaling
 study](benchmarks/sorted-list/README.md) counts comparisons separately
 from array movement. This release makes no drop-in compatibility claim.
 
+## 1.4.0 — Striped Dictionary
+
+[Independent dictionaries](docs/guides/dictionary.md#striped-dictionary)
+reduce contention for unrelated keys. The [experiment](benchmarks/striped-dictionary/README.md)
+compares five partition counts with the original and adaptive modes.
+Keep striping optional because whole-map operations take every lock.
+
+### Ordered collection evaluation
+
+Iteration in hash order cannot provide sorted ranges. For occasional reports,
+sort a snapshot outside the lock. For frequent ordered updates, a sorted List
+provides binary search but moves a suffix on insertion. A balanced tree could
+reduce movement, at the cost of node allocation and synchronization during
+rebalancing. A concurrent ordered map or set needs a concrete range workload,
+rules for duplicate ordering and snapshots, and differential tests before
+adoption. Leave both families outside v1.4.0.
+
 ## Compatibility decision gate
 
-Before committing the 1.4–2.0 compatibility track, the project must have a
+Before committing the proposed compatibility track, the project must have a
 concrete migration use case or demonstrated demand, maintainers willing to own
 the long-term contract, and an approved manifest. The discovery work then:
 
@@ -385,7 +404,7 @@ the long-term contract, and an approved manifest. The discovery work then:
 
 No compatibility type is promised until it appears in the reviewed manifest.
 
-## 1.4.0 and later — Conditional compatibility breadth
+## Future work — Conditional compatibility breadth
 
 If the gate is accepted:
 

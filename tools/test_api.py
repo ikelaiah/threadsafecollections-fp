@@ -11,11 +11,11 @@ from check_api import ROOT, declarations
 class FreezeTest(unittest.TestCase):
     def test_original_declarations_kept_in_order(self):
         old = (ROOT / "tests/api-v0.9.0.txt").read_text(encoding="utf-8")
-        new = (ROOT / "tests/api-v1.3.0.txt").read_text(encoding="utf-8")
-        previous = (ROOT / "tests/api-v1.2.0.txt").read_text(encoding="utf-8")
+        new = (ROOT / "tests/api-v1.4.0.txt").read_text(encoding="utf-8")
+        previous = (ROOT / "tests/api-v1.3.0.txt").read_text(encoding="utf-8")
         lines = iter(new.splitlines())
         for line in previous.splitlines():
-            self.assertTrue(line in lines, f"Removed or reordered v1.2 declaration: {line}")
+            self.assertTrue(line in lines, f"Removed or reordered v1.3 declaration: {line}")
         lines = iter(new.splitlines())
         for line in old.splitlines():
             self.assertTrue(line in lines, f"Removed or reordered declaration: {line}")
@@ -27,7 +27,11 @@ class FreezeTest(unittest.TestCase):
             return snapshot.split(start, 1)[1].split(end, 1)[0]
 
         self.assertEqual(interfaces(old), interfaces(new))
-        self.assertEqual(previous.split(end)[0], new.split(end)[0])
+        # Only one new class, immediately before the HashSet unit.
+        boundary = "[ThreadSafeCollections.HashSet.pas]"
+        prefix, suffix = previous.split(boundary)
+        self.assertTrue(new.startswith(prefix.rstrip() + "\ngeneric TStripedDictionary<"))
+        self.assertEqual(suffix, new.split(boundary)[1])
 
     def test_consumer(self):
         with tempfile.TemporaryDirectory() as work:
