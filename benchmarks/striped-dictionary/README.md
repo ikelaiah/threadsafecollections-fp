@@ -60,6 +60,8 @@ class for frequent whole-map calls and test your actual hardware.
 
 ## Reproduce
 
+The checked-in trials use [90ef3e1](https://github.com/ikelaiah/threadsafecollections-fp/commit/90ef3e1a3df92db421a20d0e644026f6abefcb65) for the v1.4.0 implementations. A later constructor change removes an FPC warning during specialization. The timed regions exclude construction.
+
 Use a checkout with tag v1.3.2, Linux x86-64, Python 3 and FPC 3.2.2.
 Run from this directory. Each command prints a new build directory first.
 

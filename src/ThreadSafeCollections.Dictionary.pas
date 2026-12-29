@@ -331,7 +331,7 @@ type
     function GetCount: Integer;
     procedure SetItem(const Key: TKey; const Value: TValue);
 
-    constructor CreateStorage(InitialCapacity: Integer;
+    procedure InitializeStorage(InitialCapacity: Integer;
       const AHashFunc: specialize THashFunction<TKey>;
       const AEqualityComparer: specialize TEqualityComparison<TKey>; AllowAdaptive: Boolean);
     function RemoveHashed(const Key: TKey; Hash: Cardinal; Destination: PStoredValue): Boolean;
@@ -727,7 +727,12 @@ type
   generic TStripedDictionary<TKey, TValue> = class(TInterfacedObject, specialize IThreadSafeDictionary<TKey, TValue>)
   private
     type
-      TPart = specialize TThreadSafeDictionary<TKey, TValue>;
+      TPart = class(specialize TThreadSafeDictionary<TKey, TValue>)
+      public
+        constructor CreatePartition(Capacity: Integer;
+          const HashFunc: specialize THashFunction<TKey>;
+          const Equal: specialize TEqualityComparison<TKey>);
+      end;
       TPairs = specialize TPairArray<TKey, TValue>;
       TAllLocks = class(TInterfacedObject, ILockToken)
       private
@@ -972,16 +977,16 @@ constructor TThreadSafeDictionary.Create(InitialCapacity: integer;
                                        const AHashFunc: specialize THashFunction<TKey>;
                                        const AEqualityComparer: specialize TEqualityComparison<TKey>);
 begin
-  CreateStorage(InitialCapacity, AHashFunc, AEqualityComparer, True);
+  inherited Create;
+  InitializeStorage(InitialCapacity, AHashFunc, AEqualityComparer, True);
 end;
 
-constructor TThreadSafeDictionary.CreateStorage(InitialCapacity: Integer;
+procedure TThreadSafeDictionary.InitializeStorage(InitialCapacity: Integer;
   const AHashFunc: specialize THashFunction<TKey>;
   const AEqualityComparer: specialize TEqualityComparison<TKey>; AllowAdaptive: Boolean);
 var
   AdjustedSize:Integer;
 begin
-  inherited Create;
   {$IFDEF TSC_ADAPTIVE_DICTIONARY}
   // Keep callback and managed-value paths exclusive for safe reentry.
   FStriped := AllowAdaptive and not Assigned(AHashFunc) and not Assigned(AEqualityComparer)
@@ -1825,6 +1830,15 @@ end;
 
 { TStripedDictionary }
 
+constructor TStripedDictionary.TPart.CreatePartition(Capacity: Integer;
+  const HashFunc: specialize THashFunction<TKey>;
+  const Equal: specialize TEqualityComparison<TKey>);
+begin
+  // Use the same table initialization as the public constructors, but
+  // always allocate a single lock per partition, even in adaptive builds.
+  InitializeStorage(Capacity, HashFunc, Equal, False);
+end;
+
 constructor TStripedDictionary.Create(InitialCapacity: Integer; AStripeCount: Integer);
 begin
   Create(nil, nil, InitialCapacity, AStripeCount);
@@ -1848,7 +1862,7 @@ begin
   Capacity := RoundedCollectionCapacity(InitialCapacity) div AStripeCount;
   SetLength(FParts, AStripeCount);
   for I := 0 to High(FParts) do
-    FParts[I] := TPart.CreateStorage(Capacity, AHashFunc, AEqualityComparer, False);
+    FParts[I] := TPart.CreatePartition(Capacity, AHashFunc, AEqualityComparer);
 end;
 
 destructor TStripedDictionary.Destroy;
