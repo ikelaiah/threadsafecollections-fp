@@ -1,5 +1,8 @@
 # ThreadSafeCollections-FP
 
+[Learn how we measured and improved performance](guides/performance-engineering.md)
+with diagrams, a repeatable experiment and examples of trade-offs.
+
 ## One queue, two workers
 
 A build job is waiting. Two workers reach for it. Which one gets it?

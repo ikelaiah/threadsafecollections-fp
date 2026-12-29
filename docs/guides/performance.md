@@ -1,18 +1,30 @@
 # Performance baseline
 
-The [sorted List study](../../benchmarks/sorted-list/README.md) measures comparer calls for insertion and range counts. An array insertion may still shift every element.
+Start with [Performance engineering](performance-engineering.md) for
+the design decisions, trade-offs and a hands-on experiment. Each study
+below records a particular revision and workload. v1.3.1 changes documentation
+and release metadata only.
 
-See the [v1.2 scaling study](../../benchmarks/scaling/README.md) for
+## Studies by revision
+
+The [v1.3.0 sorted List study](../../benchmarks/sorted-list/README.md) measures comparer calls for insertion and range counts. An array insertion may still shift every element.
+
+See the [v1.2.0 scaling study](../../benchmarks/scaling/README.md) for
 partitioned sets, concentrated keys, count overhead, latency and memory.
 
-For the current dictionary, see the [Linux scaling results](../../benchmarks/dictionary/README.md).
+For v1.0.1-rc.1, compare [writer contention](../../benchmarks/contention/README.md)
+with [reader latency](../../benchmarks/reader-latency/README.md) before selecting a batch size.
+
+The [Linux Dictionary study](../../benchmarks/dictionary/README.md) used revision `7b94bad`.
 Across 100,000 successful short-string lookups with four workers, the
 experimental build took a median 18.14 ms versus 67.84 ms by default and
 71.35 ms for a locked FPC TDictionary. In a repeat run, adaptive again led on
 lookups. Mixed integer rankings changed between runs. See the [adaptive locking guide](dictionary.md#adaptive-locking)
 for supported types and build flags.
 
-This is the **v0.9.0 Windows x86-64 reference run**. It covers 42 workloads
+## Windows baseline for v0.9.0
+
+The **v0.9.0 Windows x86-64 reference run** covers 42 workloads
 at three input sizes. Use the results to select a workload that resembles
 your application, then repeat it on the machine you care about.
 
@@ -44,7 +56,7 @@ result on an idle machine before drawing a conclusion.
 
 ## Stable release recheck
 
-Three fresh runs on the same Windows machine added **5,670 timings**.
+For v1.0.0, three fresh runs on the same Windows machine added **5,670 timings**.
 Each run covers 42 workloads at three sizes, with three launches and five
 samples per launch. We kept the compiler, flags, worker count and seed
 fixed and ran the comparisons before the test suites. The measured
@@ -75,6 +87,8 @@ and host load can vary, and these measurements cannot isolate the cause.
 | Confirm | [Samples](../../benchmarks/v1.0.0/confirm/samples.csv) | [Environment](../../benchmarks/v1.0.0/confirm/environment.json) |
 
 ## Candidate recheck
+
+These results cover v1.0.0-rc.1.
 
 We repeated all 126 comparisons three times on the same Windows host with
 the original compiler, flags, seed and workload sizes. That adds 5,670 raw

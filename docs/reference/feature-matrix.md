@@ -11,21 +11,29 @@ the [API Overview](api-overview.md) and the generated
 | Required configuration | comparer | none | none (optional custom callbacks) | equality + hash |
 | Constructor | `Create(Comparer)` or `Create(Comparer, Capacity)` | `Create` / `Create(Capacity)` | `Create` / `Create(Capacity)` / `Create(Hash, Equals)` | `Create(Equality, Hash)` or specialized |
 | Indexed access | `Items[I]`, default | no | `Items[Key]` | no |
-| Order guarantee | insertion order retained | positional (front/back) | none (hash order) | none (hash order) |
+| Order guarantee | positional, supports sorting | positional (front/back) | none (hash order) | none (hash order) |
 | Random access | O(1) | O(1) to an end | O(1) average by key | membership only |
-| Sorting / searching | yes, comparer-driven | no | yes for keys | membership / set ops |
-| Iteration model | lock-holding | lock-holding | snapshot | lock-holding |
+| Sorting / searching | [sorting, bounds, inclusive intervals](../guides/list.md#sorted-operations) | no | yes for keys | membership / set ops |
+| Iteration model | lock-holding | lock-holding | snapshot | original holds lock, striped takes snapshot |
 | Bulk add/remove | `AddRange`, `InsertRange`, `DeleteRange` | `PushRangeFront/Back` | `AddRange` (dict/array) | `AddRange`, `RemoveRange` |
 | Set algebra | — | — | — | `IntersectWith`, `UnionWith`, `ExceptWith`, `Overlaps`, `SetEquals` |
-| `Try*` variants | no | `TryPopFront/Back`, `TryPeekFront/Back` | `TryGetValue`, `TryAdd` | `TryGetValue` |
+| `Try*` variants | no | `TryPopFront/Back`, `TryPeekFront/Back` | `TryGetValue`, `TryAdd`, `TryUpdate`, `TryRemove` | `TryGetValue`, `TryTake` |
+| Additional concrete operations | `AddSorted`, `LowerBound`, `UpperBound`, `CountBetween`, `CopyBetween`, `DeleteBetween` | `CopyTo` | `GetOrAdd`, `AddOrUpdate` | `Toggle` |
 | Capacity control | `Capacity`, `TrimExcess` | initial capacity | `ResizeBuckets`, `TrimExcess` | initial capacity |
 | Array conversion | `ToArray`, `FromArray` | `ToArray`, `CopyTo` on the concrete class | `ToArray` (pairs), `GetKeys`, `GetValues` | `ToArray` |
-| Specialized classes | — | — | — | Integer, String, Boolean, Real |
+| Specialized classes | — | — | — | original Integer, String, Boolean, Real and striped Integer, String |
 | Interface form | `IThreadSafeList<T>` | `IThreadSafeDeque<T>` | `IThreadSafeDictionary<TKey, TValue>` | `IThreadSafeHashSet<T>` |
+
+Use the concrete classes for the sorted List methods, Dictionary
+`TryUpdate`, `TryRemove`, `GetOrAdd` and `AddOrUpdate`, and both sets’
+`TryTake` and `Toggle`. See [atomic operations](../guides/thread-safety-and-iteration.md#atomic-workflows)
+and the [interface declarations](../start/cheat-sheet.md).
 
 ## Shared behaviour across all collections
 
-- Each public method synchronizes. The default is one lock per instance.
+- Each public method synchronizes. The original classes default to one lock per instance.
+  [Striped sets](../guides/hash-set.md#striped-sets) use 16 partitions.
+  Exact counts and manual tokens acquire all 16 locks.
   Dictionaries also support [adaptive locking](../guides/dictionary.md#adaptive-locking)
   in opt-in source builds.
 - All four expose `Count` in O(1), `Clear` and `Lock`. Check a dictionary
@@ -40,11 +48,16 @@ the [API Overview](api-overview.md) and the generated
 |---|---|---|---|
 | List | yes | no | keep loop bodies short |
 | Deque | yes | no | |
-| Hash set | yes | no | |
+| Original hash set | yes | no | writers wait through the loop |
+| Striped hash set | no | yes | copies members under all 16 locks |
 | Dictionary | no | yes | snapshot of pairs at iteration start |
+
+Snapshot loops release their own locks before the loop body. A caller’s
+manual lock token remains effective. Copies are shallow.
 
 ## Choosing a collection
 
+- Comparing collection costs? [Measure the trade-offs](../guides/performance-engineering.md).
 - Need indexed access, sorting, or binary search? **List**.
 - Producer/consumer queue or stack on both ends? **Deque**.
 - Key/value lookup with custom keys? **Dictionary**.

@@ -10,6 +10,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-29
+
+- Added a [performance engineering guide](docs/guides/performance-engineering.md)
+  with diagrams, benchmark trade-offs and a reproducible Free Pascal exercise.
+- Corrected the feature matrix and iteration guidance, and identified the
+  revisions behind historical measurements. Library code and API are unchanged.
+
 ## [1.3.0] - 2026-12-29
 
 - Added [sorted operations](docs/guides/list.md#sorted-operations) on

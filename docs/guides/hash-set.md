@@ -264,7 +264,7 @@ transfers do not need to hold both locks at once.
 
 ## Iteration
 
-The hash set enumerator holds an `ILockToken` for the full enumeration:
+The original `TThreadSafeHashSet<T>` enumerator holds an `ILockToken` for the full enumeration:
 
 ```pascal
 constructor TThreadSafeHashSet.TEnumerator.Create(ASet: TThreadSafeHashSet);
@@ -277,7 +277,10 @@ begin
 end;
 ```
 
-During a `for..in` loop, other threads accessing the same set wait until enumeration ends.
+During a `for..in` loop on the original set, other threads wait for the loop to finish.
+A [striped set](#striped-sets) copies its members under all 16 locks,
+then releases those locks before the loop body. Changes after the copy
+are absent from that snapshot. An outer manual token still blocks writers.
 
 ## Set Operations and Snapshots
 
