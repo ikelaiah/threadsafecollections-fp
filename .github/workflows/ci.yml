@@ -257,6 +257,10 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v6
 
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
       - name: Check release metadata consistency
         shell: pwsh
         run: pwsh -NoProfile -File ./tools/check-release-metadata.ps1 -ExpectedVersion 1.6.0
@@ -280,3 +284,12 @@ jobs:
           python tools/test_check_built_docs.py
           python tools/test_check_docs.py
           python tools/check_docs.py
+
+      - uses: actions/setup-python@42375524e23c412d93fb67b49958b491fce71c38 # v5.4.0
+        with:
+          python-version: '3.13'
+      - name: Build and validate every manual with DocSprout
+        run: |
+          python -m pip install -r tools/docs-requirements.txt
+          python tools/publish_docs.py --preview
+          python tools/check_built_docs.py --site site

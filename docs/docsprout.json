@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "project": {
+    "name": "ThreadSafeCollections-FP",
+    "description": "Practical ThreadSafeCollections-FP documentation for concurrent Free Pascal collections.",
+    "repository_url": "https://github.com/ikelaiah/threadsafecollections-fp",
+    "site_url": "https://ikelaiah.github.io/threadsafecollections-fp/"
+  },
+  "theme": {
+    "style": "classic",
+    "style_picker": true,
+    "accent": "#7c3aed",
+    "custom_css": "tools/docs_assets/brand.css"
+  },
+  "banner": {
+    "path": "docs/assets/threadsafe-collections-fp-logo.svg",
+    "alt": "ThreadSafeCollections-FP concurrent collections for Free Pascal banner"
+  },
+  "homepage": {
+    "sections": {
+      "capabilities": false
+    }
+  },
+  "identity": {
+    "logo": "tools/docs_assets/favicon.svg"
+  }
+}
