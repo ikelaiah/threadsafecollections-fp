@@ -1,0 +1,6 @@
+/* Keep the long project name and version controls within narrow headers. */
+.brand-row, .brand { min-width: 0 }
+.brand > span { overflow: hidden; text-overflow: ellipsis }
+@media (max-width: 32rem) {
+  html[data-visual-theme] .hero h1 { font-size: clamp(1.1rem, 5.8vw, 1.85rem) }
+}

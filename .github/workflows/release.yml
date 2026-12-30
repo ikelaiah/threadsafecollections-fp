@@ -9,6 +9,7 @@ permissions:
 
 jobs:
   verify:
+    if: github.event_name != 'release' || !startsWith(github.event.release.tag_name, 'docs-')
     runs-on: ubuntu-latest
     steps:
       - name: Check out the published release
