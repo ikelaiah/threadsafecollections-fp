@@ -14,4 +14,9 @@ The [batch guide](../guides/atomic-batches.md) explains ordering,
 ownership, exception behavior and sizing. The [benchmark](../../benchmarks/batches/README.md)
 compares full drains, mixed workloads, empty collections and managed values.
 
+**Performance caveat.** Some lookup and insertion runs exceeded our
+5% slowdown target. In the 48-pair control, single-worker striped set
+insertion took 7.0% longer by the ratio of medians and 3.5% longer by
+median paired change. Recheck these operations on your own workload.
+
 [Upgrade guide](../start/upgrading.md) · [Change summary](PR_v1.6.0.md)

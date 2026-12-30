@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [1.6.0]
+## [1.6.0] - 2026-12-30
 
 - Added `TryTakeBatch` to both concrete HashSets and `TryPopFrontBatch`
   and `TryPopBackBatch` to the concrete Deque. A shortage leaves all
