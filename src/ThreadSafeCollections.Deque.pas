@@ -28,6 +28,7 @@ type
 
     // Caller holds FLock. Growth linearizes a wrapped buffer in one pass.
     procedure Grow(Required: Int64);
+    function PopBatch(Amount: Integer; FromBack: Boolean; out Items: specialize TArray<T>): Boolean;
 
     {
       Retrieves the current number of elements in the deque in a thread-safe manner.
@@ -127,6 +128,10 @@ type
       Attempts to remove the item from the back of the deque without raising an exception if the deque is empty.
     }
     function TryPopBack(out AValue: T): Boolean;
+
+    // In repeated pop order. Insufficient items leave the deque intact.
+    function TryPopFrontBatch(Amount: Integer; out Items: specialize TArray<T>): Boolean;
+    function TryPopBackBatch(Amount: Integer; out Items: specialize TArray<T>): Boolean;
 
     {
       Retrieves the item at the front of the deque without removing it.
@@ -287,6 +292,61 @@ begin
   finally
     FLock.Release;
   end;
+end;
+
+function TThreadSafeDeque.PopBatch(Amount: Integer; FromBack: Boolean;
+  out Items: specialize TArray<T>): Boolean;
+var
+  I, Start, Step, Pos, Mask: Integer;
+begin
+  Items := nil;
+  if Amount < 0 then raise EArgumentOutOfRangeException.Create(ERR_INVALID_INDEX_OR_COUNT);
+  if Amount = 0 then Exit(True);
+  FLock.Acquire;
+  try
+    if Amount > FCount then Exit(False);
+    SetLength(Items, Amount);
+    Mask := FCapacity - 1;
+    if FromBack then
+    begin
+      Start := (FTail - 1) and Mask;
+      Step := -1;
+    end
+    else
+    begin
+      Start := FHead;
+      Step := 1;
+    end;
+    // Copy the entire batch before clearing any managed references.
+    Pos := Start;
+    for I := 0 to Amount - 1 do
+    begin
+      Items[I] := FBuffer[Pos];
+      Pos := (Pos + Step) and Mask;
+    end;
+    Pos := Start;
+    for I := 0 to Amount - 1 do
+    begin
+      FBuffer[Pos] := Default(T);
+      Pos := (Pos + Step) and Mask;
+    end;
+    if FromBack then FTail := (FTail - Amount) and Mask
+    else FHead := Pos;
+    Dec(FCount, Amount);
+    Result := True;
+  finally
+    FLock.Release;
+  end;
+end;
+
+function TThreadSafeDeque.TryPopFrontBatch(Amount: Integer; out Items: specialize TArray<T>): Boolean;
+begin
+  Result := PopBatch(Amount, False, Items);
+end;
+
+function TThreadSafeDeque.TryPopBackBatch(Amount: Integer; out Items: specialize TArray<T>): Boolean;
+begin
+  Result := PopBatch(Amount, True, Items);
 end;
 
 function TThreadSafeDeque.TryPopFront(out AValue: T): Boolean;

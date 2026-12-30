@@ -2,7 +2,7 @@
 
 [Documentation home](docs/start/index.md) · [Project README](README.md) · [Changelog](CHANGELOG.md)
 
-**v1.5.0 adds [exact threshold checks](docs/guides/lock-striping.md#exact-threshold-checks).**
+**v1.6.0 adds [atomic batch claims](docs/guides/atomic-batches.md).**
 The next compatibility milestone depends on a demonstrated migration need. The
 [API contract](docs/reference/api-freeze.md) defines what you can rely on today.
 
@@ -144,9 +144,9 @@ Deque, and HashSet; and snapshot enumeration for Dictionary.
 - package metadata was brought to 0.8.7 and the misdated v0.8.6 release
   record was corrected.
 
-## Current release — 1.5.0
+## Release under review — 1.6.0
 
-The four native collections have 233 FPCUnit tests. Windows and Linux CI
+The four native collections have 242 FPCUnit tests. Windows and Linux CI
 run the suite with leak checks, compile the examples, verify beginner
 output and build a Lazarus package consumer.
 
@@ -167,8 +167,9 @@ output and build a Lazarus package consumer.
 | [1.3.2](docs/history/RELEASE-NOTES-v1.3.2.md) | Lock striping guide and hash trace |
 | [1.4.0](docs/history/RELEASE-NOTES-v1.4.0.md) | Opt-in striped Dictionary |
 | [1.5.0](docs/history/RELEASE-NOTES-v1.5.0.md) | Exact threshold checks |
+| [1.6.0](docs/history/RELEASE-NOTES-v1.6.0.md) | Atomic batch consumption |
 
-### What v1.5.0 guarantees
+### What v1.6.0 guarantees
 
 - The [source contract](docs/reference/api-freeze.md) preserves earlier calls.
   CI checks declarations and a compiled caller on Windows and Linux.
@@ -180,7 +181,7 @@ output and build a Lazarus package consumer.
 ### Release review
 
 The [upgrade guide](docs/start/upgrading.md) covers clean builds from
-source and Lazarus, upgrades from v1.0.x through v1.4.0, and the legacy
+source and Lazarus, upgrades from v1.0.x through v1.5.0, and the legacy
 byte-buffer hash migration. The [performance review](docs/guides/performance.md#stable-release-recheck)
 compares three runs on the baseline machine.
 
@@ -213,8 +214,9 @@ compares three runs on the baseline machine.
 | 1.3.2 | Lock striping in depth | **Delivered** — guide and runnable example |
 | 1.4.0 | Native striped Dictionary | **Delivered** — independent tables and atomic updates |
 | 1.5.0 | Striped thresholds | **Delivered** — early exit for size checks |
+| 1.6.0 | Atomic batch consumption | **Under review** — Deque and HashSet batch claims |
 | Future | Conditional compatibility breadth | Ordered/advanced families only after the compatibility gate |
-| 1.5.0 | Conditional 2.0 preview | Feature-complete façade, migration tooling, and validation |
+| Future | Conditional 2.0 preview | Feature-complete façade, migration tooling, and validation |
 | 2.0.0 | Conditional compatibility guarantee | Release-gated replacement surface for accepted profiles |
 
 ## 0.8.7 — CI and verification
@@ -389,6 +391,14 @@ rebalancing. A concurrent ordered map or set needs a concrete range workload,
 rules for duplicate ordering and snapshots, and differential tests before
 adoption. Leave both families outside v1.4.0.
 
+## 1.6.0 — Atomic batch consumption
+
+Claim exact batches from either end of a Deque or from an unordered set.
+The [study](benchmarks/batches/README.md) separates cursor reuse from
+striped locking and reports lookup and insertion checks. Dictionary
+removal remains key-based. Before adding multi-key claims, define how
+equivalent keys, missing keys and failures in user callbacks should behave.
+
 ## Compatibility decision gate
 
 Before committing the proposed compatibility track, the project must have a
@@ -430,7 +440,7 @@ If the gate is accepted:
 - Primary platform/compiler combinations pass unit, stress, leak, example,
   packaging, and compatibility fixtures.
 
-## 1.5.0 — Conditional 2.0 compatibility preview
+## Future work — Conditional 2.0 compatibility preview
 
 - Mark the accepted façade feature-complete and freeze the proposed 2.0 surface.
 - Publish API-diff and compatibility reports, precise native-API deprecations,

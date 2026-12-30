@@ -6,6 +6,11 @@ below records a particular revision and workload. The [v1.3.2 lock striping guid
 
 ## Studies by revision
 
+The [v1.6.0 removal study](../../benchmarks/batches/README.md) compares
+a full drain with repeated single takes and manual batches. Read
+[From lock striping to atomic batch processing](atomic-batches.md)
+for the cursor design and the final short batch problem.
+
 The [v1.5.0 threshold study](../../benchmarks/thresholds/README.md)
 compares small batches, half-full batches, unmet thresholds and empty
 collections. See [why early exit is safe](lock-striping.md#exact-threshold-checks).

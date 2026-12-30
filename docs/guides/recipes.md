@@ -372,6 +372,10 @@ snapshot: backup
 
 ## Claim jobs from a striped set
 
+For a worker that needs an exact number of jobs, see the
+[batch recipe](atomic-batches.md#run-it) and its
+[runnable program](../../examples/documentation/ClaimBatch.pas).
+
 Hold a token to add a job and inspect the exact size together. The loop
 then visits a snapshot. Only the worker whose removal succeeds has
 claimed that job. Keep the interface alive while using the concrete object.

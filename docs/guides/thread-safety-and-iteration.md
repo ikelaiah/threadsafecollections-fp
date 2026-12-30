@@ -55,6 +55,7 @@ to see all six operations together.
 | Dictionary `AddOrUpdate(Key, AddValue, Update)` | Commits at a successful insertion or conditional replacement | Value committed by this call |
 | Dictionary `TryRemove(Key, Value)` | Copies the value and removes that entry under one lock | True on removal, otherwise False and the default value |
 | HashSet `Toggle(Item)` | One membership change under the key’s lock | True when added, False when removed |
+| [Batch claims](atomic-batches.md) on Deque and both sets | Copy and remove exactly the requested number in one operation | A shortage returns false with an empty array and no removals |
 | HashSet `TryTake(Item)` | Selects and removes an arbitrary member under exclusive access | True on removal, otherwise False and the default item |
 
 An answer describes the instant of the operation. Another thread can

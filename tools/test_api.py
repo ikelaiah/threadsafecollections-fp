@@ -41,6 +41,15 @@ class FreezeTest(unittest.TestCase):
         self.assertEqual(current.count(query), 2)
         self.assertEqual(current.replace(query + empty, "", 1).replace(query, ""), before)
 
+    def test_batch_additions(self):
+        before = (ROOT / "tests/api-v1.5.0.txt").read_text(encoding="utf-8")
+        current = (ROOT / "tests/api-v1.6.0.txt").read_text(encoding="utf-8")
+        for name, count in (("TryTakeBatch", 2), ("TryPopFrontBatch", 1), ("TryPopBackBatch", 1)):
+            declaration = f"  function {name}(Amount: Integer; out Items: specialize TArray<T>): Boolean;\n"
+            self.assertEqual(current.count(declaration), count)
+            current = current.replace(declaration, "")
+        self.assertEqual(current, before)
+
     def test_consumer(self):
         with tempfile.TemporaryDirectory() as work:
             subprocess.run(["fpc", "-B", "-Cr", "-Co", "-Fusrc", f"-FU{work}", f"-FE{work}",

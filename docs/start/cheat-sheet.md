@@ -8,7 +8,7 @@
 >
 > Regenerate from the repository root with: `pwsh -File ./tools/generate-cheatsheet.ps1`
 
-Package version: `1.5.0`
+Package version: `1.6.0`
 
 ## Source Inputs
 
@@ -196,6 +196,8 @@ See [sorted operations](../guides/list.md#sorted-operations) for bounds, order a
 
 ### Deque members outside IThreadSafeDeque
 
+- `function TryPopFrontBatch(Amount: Integer; out Items: specialize TArray<T>): Boolean;`
+- `function TryPopBackBatch(Amount: Integer; out Items: specialize TArray<T>): Boolean;`
 - `function ToArray: specialize TArray<T>;`
 - `procedure CopyTo(var AArray: array of T; AStartIndex: Integer = 0);`
 
@@ -216,7 +218,9 @@ See [sorted operations](../guides/list.md#sorted-operations) for bounds, order a
 
 - `function Toggle(const Item: T): Boolean;`
 - `function TryTake(out Item: T): Boolean;`
+- `function TryTakeBatch(Amount: Integer; out Items: specialize TArray<T>): Boolean;`
 
+Both set classes support `TryTakeBatch`. See [atomic batch processing](../guides/atomic-batches.md) for size and ordering rules.
 See [atomic workflows](../guides/thread-safety-and-iteration.md#atomic-workflows) for updater retries and `TReadOnlySnapshot<T>`.
 
 ## Built-In Comparers and Hash Helpers

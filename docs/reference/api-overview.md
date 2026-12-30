@@ -65,6 +65,12 @@ parameters).
     `THashFunction<T>`.
   - List: `specialize TComparer<T>` from `ThreadSafeCollections.List`.
 
+## Atomic batch claims
+
+Use `TryPopFrontBatch` and `TryPopBackBatch` on the concrete Deque or
+`TryTakeBatch` on either concrete HashSet. See the [size, order and
+ownership rules](../guides/atomic-batches.md).
+
 ## Striped size checks
 
 The concrete striped Dictionary and HashSet expose `HasAtLeast(Minimum: Integer): Boolean`

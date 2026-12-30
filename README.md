@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="https://github.com/ikelaiah/threadsafecollections-fp/actions/workflows/ci.yml"><img alt="CI example builds" src="https://github.com/ikelaiah/threadsafecollections-fp/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="CHANGELOG.md"><img alt="Version 1.5.0" src="https://img.shields.io/badge/version-1.5.0-8B5CF6.svg"></a>
+  <a href="CHANGELOG.md"><img alt="Version 1.6.0" src="https://img.shields.io/badge/version-1.6.0-8B5CF6.svg"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-1E3A8A.svg"></a>
   <a href="#supported-and-verified-environments"><img alt="Free Pascal 3.2.2 verified" src="https://img.shields.io/badge/Free%20Pascal-3.2.2%20verified-3B82F6.svg"></a>
   <a href="#supported-and-verified-environments"><img alt="Example builds: Windows and Linux" src="https://img.shields.io/badge/example%20builds-Windows%20%7C%20Linux-F59E0B.svg"></a>
@@ -18,11 +18,11 @@
   <a href="https://ikelaiah.github.io/fp-toolkit/"><img alt="Part of FP Toolkit" src="https://img.shields.io/badge/part%20of-FP%20Toolkit-1D3EC2.svg"></a>
 </p>
 
-**v1.5.0** adds [exact threshold checks](docs/guides/lock-striping.md#exact-threshold-checks)
-to striped dictionaries and sets. Use `HasAtLeast(32)` to check batch readiness.
+**v1.6.0** adds [atomic batch processing](docs/guides/atomic-batches.md) to the Deque and both HashSet implementations.
+Use `TryTakeBatch(32, Jobs)` to claim exactly 32 set entries in one call.
 Existing interfaces and locking defaults stay unchanged.
-[Upgrade from v1.4.0](docs/start/upgrading.md) and read
-the [release notes](docs/history/RELEASE-NOTES-v1.5.0.md).
+[Upgrade from v1.5.0](docs/start/upgrading.md) and read
+the [release notes](docs/history/RELEASE-NOTES-v1.6.0.md).
 See [what the 1.x API guarantees](docs/reference/api-freeze.md).
 
 Choose a collection by the operation your program needs most. Each instance
@@ -70,7 +70,7 @@ under `build-temp/`.
 Clone the repository:
 
 ```text
-git clone --branch v1.5.0 https://github.com/ikelaiah/threadsafecollections-fp.git
+git clone --branch v1.6.0 https://github.com/ikelaiah/threadsafecollections-fp.git
 cd threadsafecollections-fp
 ```
 

@@ -1,8 +1,8 @@
 # Public API freeze
 
-**The native collection API is stable throughout 1.x.** v1.5.0 keeps
+**The native collection API is stable throughout 1.x.** v1.6.0 keeps
 the declarations frozen in v0.9.0. Applications using the four native
-collections in v0.8.11, v0.9.0, v1.0.x, v1.1.0, v1.2.0, v1.3.x and v1.4.0 can
+collections in v0.8.11, v0.9.0, v1.0.x, v1.1.0, v1.2.0, v1.3.x, v1.4.0 and v1.5.0 can
 [rebuild without changing collection calls](../start/upgrading.md).
 The benchmark CSV changed separately in v0.9.0. See the
 [performance guide](../guides/performance.md).
@@ -17,7 +17,7 @@ The benchmark CSV changed separately in v0.9.0. See the
 | Iteration | Concrete `GetEnumerator`, `MoveNext`, `Current` and the [documented lifetime and locking rules](../guides/thread-safety-and-iteration.md) |
 | Failures | [Documented exception classes and edge cases](contracts-and-limitations.md#exception-and-edge-contracts), including missing keys and empty collections |
 
-The [declaration snapshot](../../tests/api-v1.5.0.txt) lists the names and
+The [declaration snapshot](../../tests/api-v1.6.0.txt) lists the names and
 signatures by unit. The [original snapshot](../../tests/api-v0.9.0.txt) remains available for comparison. The [cheat sheet](../start/cheat-sheet.md) groups common
 operations by interface. For an example of code compiled against both
 surfaces, see the [compatibility client](../../tests/PublicApi.lpr).
@@ -36,6 +36,7 @@ interface release it.
 | [Exact threshold checks](../guides/lock-striping.md#exact-threshold-checks) with `HasAtLeast` | `TStripedDictionary<TKey, TValue>` or `TStripedHashSet<T>` |
 | Dictionary `GetOrAdd`, `AddOrUpdate`, `TryUpdate`, `TryRemove` or set `Toggle`, `TryTake` | [Concrete classes](../guides/thread-safety-and-iteration.md#atomic-workflows) |
 | [Sorted insertion, bounds and intervals](../guides/list.md#sorted-operations) | `TThreadSafeList<T>` |
+| [Atomic batch claims](../guides/atomic-batches.md) | Concrete Deque, original HashSet or striped HashSet |
 | Deque `ToArray` or `CopyTo` | `TThreadSafeDeque<T>` |
 | Dictionary `First`, `Last`, `ResizeBuckets`, `GetBucketCount` or `BucketCount` | `TThreadSafeDictionary<TKey, TValue>` for diagnostics |
 

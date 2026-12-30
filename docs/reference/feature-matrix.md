@@ -17,6 +17,7 @@ the [API Overview](api-overview.md) and the generated
 | Iteration model | lock-holding | lock-holding | snapshot | original holds lock, striped takes snapshot |
 | Bulk add/remove | `AddRange`, `InsertRange`, `DeleteRange` | `PushRangeFront/Back` | `AddRange` (dict/array) | `AddRange`, `RemoveRange` |
 | Set algebra | — | — | — | `IntersectWith`, `UnionWith`, `ExceptWith`, `Overlaps`, `SetEquals` |
+| [Exact batch removal](../guides/atomic-batches.md) | — | `TryPopFrontBatch`, `TryPopBackBatch` | — | `TryTakeBatch` |
 | `Try*` variants | no | `TryPopFront/Back`, `TryPeekFront/Back` | `TryGetValue`, `TryAdd`, `TryUpdate`, `TryRemove` | `TryGetValue`, `TryTake` |
 | Additional concrete operations | `AddSorted`, `LowerBound`, `UpperBound`, `CountBetween`, `CopyBetween`, `DeleteBetween` | `CopyTo` | `GetOrAdd`, `AddOrUpdate` | `Toggle` |
 | Capacity control | `Capacity`, `TrimExcess` | initial capacity | `TrimExcess`, original also has `ResizeBuckets` | initial capacity |

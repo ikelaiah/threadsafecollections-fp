@@ -1,5 +1,8 @@
 # Performance engineering
 
+For a worked example of removal performance, see
+[From lock striping to atomic batch processing](atomic-batches.md).
+
 A dictionary import finishes sooner after you switch to batches of 256.
 Should you ship it? In our [writer-only experiment](../../benchmarks/contention/README.md)
 that size gave the shortest median time with four workers. When we added

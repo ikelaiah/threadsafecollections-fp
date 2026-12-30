@@ -16,6 +16,7 @@ uses
   , StripedHashSetTests
   , StripedDictionaryTests
   , ThresholdTests
+  , BatchTests
   , SortedListTests
   , ThreadSafeDequeTests
   , ThreadSafeCollections.ConcurrencyTests

@@ -16,6 +16,9 @@ provide the guarantees below.
 - **Single operations.** Use `TryAdd`, `AddOrSetValue` or `TryPopFront` to
   check and update in one call. A separate check can become stale. Operations
   spanning two collections do not provide a joint snapshot.
+- **Batch claims.** [Exact batch methods](../guides/atomic-batches.md)
+  keep the collection unchanged on shortage. Copy and cleanup hooks must
+  avoid re-entry. Cleanup must never raise.
 - **Iteration is either lock-holding or snapshot.** List, deque, and original hash-set
   `for..in` enumerators hold the collection lock for the enumerator's lifetime;
   dictionary and striped set iteration take a snapshot first.
@@ -83,7 +86,7 @@ bucket arrays of the standard library collections.
 
 ## Supported and verified environments
 
-v1.5.0 supports Free Pascal 3.2.2 in `objfpc` mode
+v1.6.0 supports Free Pascal 3.2.2 in `objfpc` mode
 with long strings, on Windows and Linux x86-64. The Lazarus column applies
 only to the optional package build. A direct `-Fu` build needs FPC with
 `fcl-base` and `rtl-generics`.

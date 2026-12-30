@@ -10,6 +10,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.0]
+
+- Added `TryTakeBatch` to both concrete HashSets and `TryPopFrontBatch`
+  and `TryPopBackBatch` to the concrete Deque. A shortage leaves all
+  entries in place. Existing interfaces are unchanged.
+- HashSet takes resume the bucket scan. Striped takes lock only as many
+  partitions as needed. Selection order remains unspecified.
+- Added the [batch guide](docs/guides/atomic-batches.md),
+  [example](examples/documentation/ClaimBatch.pas) and
+  [measurements](benchmarks/batches/README.md).
+
 ## [1.5.0] - 2026-12-29
 
 - Added `HasAtLeast(Minimum)` to concrete striped dictionaries and sets.

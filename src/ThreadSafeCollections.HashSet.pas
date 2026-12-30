@@ -124,6 +124,7 @@ type
 
     private
       FBuckets: array of PEntry;   // Dynamic array holding pointers to the head of each bucket's entry chain.
+      FTakeBucket: Integer;         // Resume an unordered scan under FLock.
       FCount: Integer;             // Current number of unique items stored in the hash set.
       FLock: TRecursiveCriticalSection;  // Re-entrant lock; see ThreadSafeCollections.Interfaces
       FEqualityComparer: _TEqualityComparer;  // Delegate for comparing two items for equality.
@@ -197,6 +198,10 @@ type
       function GetCount: Integer;
 
       // Internal unlocked helpers — must only be called while FLock is already held.
+      function OccupiedBucket(Start: Integer): Integer; inline;
+      procedure TakeLocked(out Item: T);
+      procedure CopyClaims(var Items: _TArray; Offset, Amount: Integer);
+      procedure DropClaims(Amount: Integer);
       function  InternalAdd(const Item: T): Boolean; inline;
       function  AddHashed(const Item: T; Hash: Cardinal): Boolean;
       function  InternalRemove(const Item: T): Boolean; inline;
@@ -278,6 +283,8 @@ type
     // Toggle returns membership after the change. TryTake removes any member.
     function Toggle(const Item: T): Boolean;
     function TryTake(out Item: T): Boolean;
+    // Exact size or no removal. Zero succeeds and negative sizes raise.
+    function TryTakeBatch(Amount: Integer; out Items: specialize TArray<T>): Boolean;
     function Contains(const Item: T): Boolean; // Returns true if item exists
 
     { 
@@ -574,6 +581,7 @@ type
       FHash: specialize THashFunction<T>;
       FEqual: specialize THashSetEqualityComparer<T>;
     function Part(Hash: Cardinal): TPart; inline;
+    function AcquireEnough(Minimum: Integer; var Held: Integer): Boolean;
     procedure AcquireAll;
     procedure ReleasePrefix(Held: Integer);
     procedure ReleaseAll;
@@ -587,6 +595,8 @@ type
     function Remove(const Item: T): Boolean;
     function Toggle(const Item: T): Boolean;
     function TryTake(out Item: T): Boolean;
+    // Exact size or no removal. Zero succeeds and negative sizes raise.
+    function TryTakeBatch(Amount: Integer; out Items: specialize TArray<T>): Boolean;
     function TryGetValue(const Item: T; out Value: T): Boolean;
     function GetCount: Integer;
     property Count: Integer read GetCount;
@@ -859,22 +869,86 @@ begin
   end;
 end;
 
-function TThreadSafeHashSet.TryTake(out Item: T): Boolean;
+// Precondition: at least one entry remains. Capacity is a power of two.
+function TThreadSafeHashSet.OccupiedBucket(Start: Integer): Integer;
+begin
+  Result := Start;
+  while FBuckets[Result] = nil do
+    Result := (Result + 1) and High(FBuckets);
+end;
+
+procedure TThreadSafeHashSet.TakeLocked(out Item: T);
 var
-  I: Integer;
   Entry: PEntry;
+begin
+  FTakeBucket := OccupiedBucket(FTakeBucket);
+  Entry := FBuckets[FTakeBucket];
+  Item := Entry^.Value;
+  FBuckets[FTakeBucket] := Entry^.Next;
+  FAllocator.RecycleEntry(Entry);
+  Dec(FCount);
+end;
+
+function TThreadSafeHashSet.TryTake(out Item: T): Boolean;
 begin
   Item := Default(T);
   FLock.Acquire;
   try
-    if FCount = 0 then Exit(False);
-    I := 0;
-    while FBuckets[I] = nil do Inc(I);
-    Entry := FBuckets[I];
-    Item := Entry^.Value;
-    FBuckets[I] := Entry^.Next;
+    Result := FCount <> 0;
+    if Result then TakeLocked(Item);
+  finally
+    FLock.Release;
+  end;
+end;
+
+// Stage every output before changing any bucket. A striped caller holds
+// the same prefix of locks across both passes, including all value copies.
+procedure TThreadSafeHashSet.CopyClaims(var Items: _TArray; Offset, Amount: Integer);
+var
+  Bucket: Integer;
+  Entry: PEntry;
+begin
+  Bucket := FTakeBucket;
+  while Amount > 0 do
+  begin
+    Bucket := OccupiedBucket(Bucket);
+    Entry := FBuckets[Bucket];
+    repeat
+      Items[Offset] := Entry^.Value;
+      Inc(Offset);
+      Dec(Amount);
+      Entry := Entry^.Next;
+    until (Amount = 0) or (Entry = nil);
+    Bucket := (Bucket + 1) and High(FBuckets);
+  end;
+end;
+
+procedure TThreadSafeHashSet.DropClaims(Amount: Integer);
+var
+  Entry: PEntry;
+begin
+  while Amount > 0 do
+  begin
+    FTakeBucket := OccupiedBucket(FTakeBucket);
+    Entry := FBuckets[FTakeBucket];
+    FBuckets[FTakeBucket] := Entry^.Next;
     FAllocator.RecycleEntry(Entry);
     Dec(FCount);
+    Dec(Amount);
+  end;
+end;
+
+function TThreadSafeHashSet.TryTakeBatch(Amount: Integer; out Items: specialize TArray<T>): Boolean;
+begin
+  Items := nil;
+  if Amount < 0 then raise EArgumentOutOfRangeException.Create(ERR_INVALID_INDEX_OR_COUNT);
+  if Amount = 0 then Exit(True);
+  FLock.Acquire;
+  try
+    if Amount > FCount then Exit(False);
+    SetLength(Items, Amount);
+    CopyClaims(Items, 0, Amount);
+    DropClaims(Amount);
     Result := True;
   finally
     FLock.Release;
@@ -939,6 +1013,7 @@ var
 begin
   OldBuckets := FBuckets;
   SetLength(FBuckets, NewSize);
+  FTakeBucket := 0;
   
   for I := 0 to Length(FBuckets) - 1 do
     FBuckets[I] := nil;
@@ -1098,6 +1173,7 @@ begin
       FBuckets[I] := nil;
     end;
     FCount := 0;
+    FTakeBucket := 0;
     FAllocator.ReleaseAll;
   finally
     FLock.Release;
@@ -1555,18 +1631,61 @@ begin
   end;
 end;
 
+// Caller starts Held at zero and releases the prefix in a finally block.
+// On failure all stripes stay locked until the caller releases them.
+function TStripedHashSet.AcquireEnough(Minimum: Integer; var Held: Integer): Boolean;
+begin
+  while Held < Length(FParts) do
+  begin
+    FParts[Held].FLock.Acquire;
+    Inc(Held);
+    Dec(Minimum, FParts[Held - 1].FCount);
+    if Minimum <= 0 then Exit(True);
+  end;
+  Result := False;
+end;
+
 function TStripedHashSet.TryTake(out Item: T): Boolean;
 var
-  I: Integer;
+  Held: Integer;
 begin
-  // An unsuccessful scan must also correspond to one instant of emptiness.
-  AcquireAll;
+  Item := Default(T);
+  Held := 0;
   try
-    for I := 0 to High(FParts) do
-      if FParts[I].TryTake(Item) then Exit(True);
-    Result := False;
+    Result := AcquireEnough(1, Held);
+    if Result then FParts[Held - 1].TakeLocked(Item);
   finally
-    ReleaseAll;
+    ReleasePrefix(Held);
+  end;
+end;
+
+function TStripedHashSet.TryTakeBatch(Amount: Integer; out Items: specialize TArray<T>): Boolean;
+var
+  Held, I, Offset, Portion: Integer;
+begin
+  Items := nil;
+  if Amount < 0 then raise EArgumentOutOfRangeException.Create(ERR_INVALID_INDEX_OR_COUNT);
+  if Amount = 0 then Exit(True);
+  Held := 0;
+  try
+    if not AcquireEnough(Amount, Held) then Exit(False);
+    SetLength(Items, Amount);
+    Offset := 0;
+    // All preceding stripes are consumed completely. Only the final
+    // stripe can contribute a partial batch.
+    for I := 0 to Held - 2 do
+    begin
+      Portion := FParts[I].FCount;
+      FParts[I].CopyClaims(Items, Offset, Portion);
+      Inc(Offset, Portion);
+    end;
+    FParts[Held - 1].CopyClaims(Items, Offset, Amount - Offset);
+    for I := 0 to Held - 2 do
+      FParts[I].DropClaims(FParts[I].FCount);
+    FParts[Held - 1].DropClaims(Amount - Offset);
+    Result := True;
+  finally
+    ReleasePrefix(Held);
   end;
 end;
 
@@ -1599,16 +1718,7 @@ begin
   if Minimum <= 0 then Exit(True);
   Held := 0;
   try
-    // Keep the prefix locked so a moving item cannot be counted twice.
-    // Subtract from the threshold to avoid overflowing a total count.
-    while Held < Length(FParts) do
-    begin
-      FParts[Held].FLock.Acquire;
-      Inc(Held);
-      Dec(Minimum, FParts[Held - 1].FCount);
-      if Minimum <= 0 then Exit(True);
-    end;
-    Result := False;
+    Result := AcquireEnough(Minimum, Held);
   finally
     ReleasePrefix(Held);
   end;

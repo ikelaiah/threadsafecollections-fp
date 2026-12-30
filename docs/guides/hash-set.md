@@ -21,6 +21,15 @@ integer and string set types, membership, removal, and uniqueness. Continue with
 [HashSetClientDemo](../../examples/HashSetClientDemo/HashSetClientDemo.lpr) for a
 custom value type and bulk/set operations.
 
+## Claim a batch
+
+Both concrete set types expose
+`TryTakeBatch(Amount: Integer; out Items: specialize TArray<T>): Boolean`.
+Use it for an exact number of arbitrary members. If there are too few,
+the call returns false with an empty array and removes nothing. Single
+and batch takes resume the scan from a remembered bucket. Never rely on
+selection order. See [atomic batch processing](atomic-batches.md).
+
 ## Striped sets
 
 Starting in v1.2.0, use `TStripedHashSetInteger` or `TStripedHashSetString`
@@ -49,7 +58,8 @@ independently. Small sets pay extra space for the partition structures.
 | `Contains`, `TryGetValue`, `Add`, `Remove`, `Toggle` | One partition. Expected O(1) with well-distributed hashes, excluding hash cost. Growth can visit every entry in that partition. |
 | `IsEmpty`, `HasAtLeast(N)` | [Exact threshold checks](lock-striping.md#exact-threshold-checks) stop once the locked stripes contain enough entries. |
 | `Count`, `Lock` | Acquire all 16 locks in increasing order. Count is exact at one instant. |
-| `TryTake`, `Clear` | Acquire all locks. May visit all buckets. Taking an item has no ordering guarantee. |
+| `TryTake`, `TryTakeBatch` | Lock stripes in order until enough members are protected. A shortage requires every stripe. |
+| `Clear` | Acquire all locks. May visit all buckets. |
 | `ToArray`, `for..in` | Acquire all locks for the copy, then release them. O(n) extra space. Traversal includes scanning the bucket arrays. |
 | `AddRange`, `RemoveRange`, union, intersection and difference | Copy a collection source first. Hold all destination locks during the change. Intersection indexes the source using destination equality before taking the locks. |
 | `Overlaps`, `SetEquals` | Compare a snapshot with the other set. Equality requires both comparers to agree. No joint snapshot of two sets is promised. |

@@ -204,7 +204,8 @@ needs to store the total. With S stripes the worst case is O(S) time
 excluding lock waits and O(1) extra storage. No shared counter changes
 on insertion or removal.
 
-The result can go stale immediately. Use a successful `TryRemove` or
+The result can go stale immediately. To reserve an exact set batch,
+use [TryTakeBatch](atomic-batches.md) in a single call. Use a successful `TryRemove` or
 `TryTake` to claim an item. For a compound operation on one collection,
 hold its `Lock` token across the check and changes. That takes every
 stripe up front. Keep processing outside the token.

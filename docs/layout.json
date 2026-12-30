@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "release": "1.5.0",
+  "release": "1.6.0",
   "site_title": "ThreadSafeCollections-FP documentation",
   "description": "Practical ThreadSafeCollections-FP documentation for concurrent Free Pascal collections.",
   "required_pages": [
@@ -21,6 +21,7 @@
     "guides/recipes.md",
     "guides/performance-engineering.md",
     "guides/lock-striping.md",
+    "guides/atomic-batches.md",
     "guides/performance.md",
     "reference/api-overview.md",
     "reference/api-freeze.md",
@@ -52,6 +53,7 @@
     "history/RELEASE-NOTES-v1.3.2.md",
     "history/RELEASE-NOTES-v1.4.0.md",
     "history/RELEASE-NOTES-v1.5.0.md",
+    "history/RELEASE-NOTES-v1.6.0.md",
     "history/PR_v0.8.1.md",
     "history/PR_v0.8.5.md",
     "history/PR_v0.8.6.md",
@@ -72,6 +74,7 @@
     "history/PR_v1.3.2.md",
     "history/PR_v1.4.0.md",
     "history/PR_v1.5.0.md",
+    "history/PR_v1.6.0.md",
     "history/HashSet-Constructor-Evolution.md",
     "history/Debugging-Tale.md",
     "history/MAINTAINABILITY_IMPROVEMENTS.md"
@@ -83,7 +86,7 @@
         { "path": "index.md", "title": "Introduction" },
         { "path": "start/index.md", "title": "Start Here" },
         { "path": "start/installation.md", "title": "Installation" },
-        { "path": "start/upgrading.md", "title": "Upgrade to v1.5.0" },
+        { "path": "start/upgrading.md", "title": "Upgrade to v1.6.0" },
         { "path": "start/quick-start.md", "title": "Quick Start" },
         { "path": "start/learning-path.md", "title": "Learning Path" },
         { "path": "start/cheat-sheet.md", "title": "Cheat Sheet" }
@@ -102,6 +105,7 @@
         { "path": "guides/recipes.md", "title": "Recipes" },
         { "path": "guides/performance-engineering.md", "title": "Performance engineering" },
         { "path": "guides/lock-striping.md", "title": "Lock striping in depth" },
+        { "path": "guides/atomic-batches.md", "title": "Atomic batch processing" },
         { "path": "guides/performance.md", "title": "Performance baseline" },
         { "path": "project/building.md", "title": "Building & Verification" }
       ]
@@ -142,6 +146,7 @@
     "history/RELEASE-NOTES-v1.3.2.md",
     "history/RELEASE-NOTES-v1.4.0.md",
     "history/RELEASE-NOTES-v1.5.0.md",
+    "history/RELEASE-NOTES-v1.6.0.md",
     "history/PR_v0.8.1.md",
     "history/PR_v0.8.5.md",
     "history/PR_v0.8.6.md",
@@ -162,6 +167,7 @@
     "history/PR_v1.3.2.md",
     "history/PR_v1.4.0.md",
     "history/PR_v1.5.0.md",
+    "history/PR_v1.6.0.md",
     "history/HashSet-Constructor-Evolution.md",
     "history/Debugging-Tale.md",
     "history/MAINTAINABILITY_IMPROVEMENTS.md"
@@ -180,7 +186,7 @@
     },
     "actions": [
       { "label": "Get Started", "path": "start/quick-start.md" },
-      { "label": "Upgrade to v1.5.0", "path": "start/upgrading.md" },
+      { "label": "Upgrade to v1.6.0", "path": "start/upgrading.md" },
       { "label": "API Reference", "path": "reference/api-overview.md" }
     ],
     "cards": [

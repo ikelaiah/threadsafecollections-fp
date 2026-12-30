@@ -145,6 +145,7 @@ procedure TWorker.Execute;
 var
   Token: ILockToken;
   I,K: Integer;
+  Items: specialize TArray<Integer>;
 begin
   try
     case Task of
@@ -168,7 +169,15 @@ begin
         begin
           if D.IsEmpty or not D.HasAtLeast(1) then raise Exception.Create('Missing key');
         end
-        else if S.IsEmpty or not S.HasAtLeast(1) then raise Exception.Create('Missing item');
+        else
+        begin
+          if S.IsEmpty or not S.HasAtLeast(1) then raise Exception.Create('Missing item');
+          // The last stripe is blocked. Taking from the first must still finish.
+          if not S.TryTake(K) or (K<>0) then raise Exception.Create('Single take');
+          S.Add(0);
+          if not S.TryTakeBatch(1,Items) or (Items[0]<>0) then
+            raise Exception.Create('Batch take');
+        end;
     end;
   finally
     Done.SetEvent;

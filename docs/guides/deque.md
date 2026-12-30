@@ -10,6 +10,9 @@ behavior, complexity notes, and implementation boundaries.
 
 The current implementation lives in `src/ThreadSafeCollections.Deque.pas`.
 
+Use [atomic batch processing](atomic-batches.md) to remove an exact
+number of items under one lock. Back batches return the last item first.
+
 ## Start with a working example
 
 Build [all examples](../project/building.md#building-all-examples), then run
@@ -89,6 +92,8 @@ Safe operations:
 ```pascal
 function TryPopFront(out AValue: T): Boolean;
 function TryPopBack(out AValue: T): Boolean;
+function TryPopFrontBatch(Amount: Integer; out Items: specialize TArray<T>): Boolean;
+function TryPopBackBatch(Amount: Integer; out Items: specialize TArray<T>): Boolean;
 function TryPeekFront(out AValue: T): Boolean;
 function TryPeekBack(out AValue: T): Boolean;
 ```
@@ -170,6 +175,7 @@ This is intentional. It releases references for managed types such as `string`, 
 | `PushFront`, `PushBack` | O(1) amortized, O(n) when growing |
 | `PopFront`, `PopBack` | O(1) |
 | `TryPopFront`, `TryPopBack` | O(1) |
+| `TryPopFrontBatch`, `TryPopBackBatch` | O(Amount) on success, O(1) for shortage |
 | `PeekFront`, `PeekBack` | O(1) |
 | `TryPeekFront`, `TryPeekBack` | O(1) |
 | `Count`, `IsEmpty` | O(1) |

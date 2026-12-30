@@ -354,7 +354,9 @@ $lines.Add('See [sorted operations](../guides/list.md#sorted-operations) for bou
 $lines.Add('')
 Add-DeclarationList $lines 'Deque members outside IThreadSafeDeque' (Select-DeclarationsByName -Statements $dequeStatements -Names @(
   'ToArray',
-  'CopyTo'
+  'CopyTo',
+  'TryPopFrontBatch',
+  'TryPopBackBatch'
 ))
 $lines.Add('')
 $dictionaryExtras = Select-DeclarationsByName -Statements $dictionaryStatements -Names @(
@@ -372,8 +374,10 @@ Add-DeclarationList $lines 'Dictionary concrete members not present in IThreadSa
 
 Add-DeclarationList $lines 'HashSet members outside IThreadSafeHashSet' (Select-DeclarationsByName -Statements $hashSetStatements -Names @(
   'Toggle',
-  'TryTake'
+  'TryTake',
+  'TryTakeBatch'
 ))
+$lines.Add('Both set classes support `TryTakeBatch`. See [atomic batch processing](../guides/atomic-batches.md) for size and ordering rules.')
 $lines.Add('See [atomic workflows](../guides/thread-safety-and-iteration.md#atomic-workflows) for updater retries and `TReadOnlySnapshot<T>`.')
 $lines.Add('')
 $lines.Add('## Built-In Comparers and Hash Helpers')
