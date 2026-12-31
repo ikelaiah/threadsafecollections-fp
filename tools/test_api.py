@@ -50,6 +50,14 @@ class FreezeTest(unittest.TestCase):
             current = current.replace(declaration, "")
         self.assertEqual(current, before)
 
+    def test_compaction_additions(self):
+        before = (ROOT / "tests/api-v1.6.0.txt").read_text(encoding="utf-8")
+        current = (ROOT / "tests/api-v1.7.0.txt").read_text(encoding="utf-8")
+        self.assertEqual(current.count("  procedure Compact;\n"), 4)
+        current = current.replace("  procedure Compact;\n", "")
+        deque = "  procedure TrimExcess;\n  property Capacity: Integer read GetCapacity;\n"
+        self.assertEqual(current.replace(deque, "", 1), before)
+
     def test_consumer(self):
         with tempfile.TemporaryDirectory() as work:
             subprocess.run(["fpc", "-B", "-Cr", "-Co", "-Fusrc", f"-FU{work}", f"-FE{work}",

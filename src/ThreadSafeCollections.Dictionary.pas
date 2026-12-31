@@ -284,6 +284,7 @@ type
         - Preserves all existing entries
         - Maintains collision chains }
     procedure Resize(NewSize: integer);
+    procedure CompactLocked;
 
     { CheckLoadFactor
       Monitors and maintains hash table efficiency
@@ -646,6 +647,8 @@ type
       Thread Safety:
         Method is thread-safe }
     procedure TrimExcess;
+    // Also reclaim unused entry blocks, copying live entries if needed.
+    procedure Compact;
 
     { TryAdd
       Attempts to add a key-value pair if the key doesn't exist
@@ -793,6 +796,8 @@ type
     function Lock: ILockToken;
     procedure Clear;
     procedure TrimExcess;
+    // Also reclaim unused entry blocks, copying live entries if needed.
+    procedure Compact;
     // Exact at one instant. Nonpositive thresholds always succeed.
     function HasAtLeast(Minimum: Integer): Boolean;
     function IsEmpty: Boolean;
@@ -1469,6 +1474,19 @@ begin
         Result := True;
         Exit;
       end;
+  finally
+    FLock.Release;
+  end;
+end;
+
+procedure TThreadSafeDictionary.CompactLocked;
+{$I ThreadSafeCollections.Compact.inc}
+
+procedure TThreadSafeDictionary.Compact;
+begin
+  FLock.Acquire;
+  try
+    CompactLocked;
   finally
     FLock.Release;
   end;
@@ -2153,6 +2171,19 @@ end;
 function TStripedDictionary.IsEmpty: Boolean;
 begin
   Result := not HasAtLeast(1);
+end;
+
+procedure TStripedDictionary.Compact;
+var
+  I: Integer;
+begin
+  AcquireAll;
+  try
+    // Rebuild one partition at a time to limit temporary storage.
+    for I := 0 to High(FParts) do FParts[I].Compact;
+  finally
+    ReleaseAll;
+  end;
 end;
 
 procedure TStripedDictionary.Clear;

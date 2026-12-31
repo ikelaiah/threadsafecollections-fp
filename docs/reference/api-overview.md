@@ -65,6 +65,12 @@ parameters).
     `THashFunction<T>`.
   - List: `specialize TComparer<T>` from `ThreadSafeCollections.List`.
 
+## Reclaiming memory
+
+Use `Compact` on the original or striped Dictionary and HashSet to
+release unused entry blocks and trim buckets. The concrete Deque adds
+read-only `Capacity` and `TrimExcess`. See [when to keep spare capacity](../guides/memory.md).
+
 ## Atomic batch claims
 
 Use `TryPopFrontBatch` and `TryPopBackBatch` on the concrete Deque or

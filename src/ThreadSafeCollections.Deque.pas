@@ -26,8 +26,8 @@ type
     FCount: Integer;              // Tracks the current number of elements in the deque
     FCapacity: Integer;           // v0.8: Current capacity of the circular buffer
 
-    // Caller holds FLock. Growth linearizes a wrapped buffer in one pass.
-    procedure Grow(Required: Int64);
+    // Caller holds FLock. Resizing linearizes a wrapped buffer in one pass.
+    procedure ResizeBuffer(Required: Int64);
     function PopBatch(Amount: Integer; FromBack: Boolean; out Items: specialize TArray<T>): Boolean;
 
     {
@@ -35,6 +35,7 @@ type
       Utilizes the critical section to prevent race conditions during access.
     }
     function GetCount: Integer;
+    function GetCapacity: Integer;
 
   public
     type
@@ -212,6 +213,10 @@ type
       This method enhances performance by reducing the overhead of multiple individual push operations.
     }
     procedure PushRangeFront(const AItems: array of T);
+
+    // Shrink to the smallest supported power of two that fits Count.
+    procedure TrimExcess;
+    property Capacity: Integer read GetCapacity;
   end;
 
 implementation
@@ -241,7 +246,7 @@ begin
   inherited Destroy;
 end;
 
-procedure TThreadSafeDeque.Grow(Required: Int64);
+procedure TThreadSafeDeque.ResizeBuffer(Required: Int64);
 var
   NewCapacity, I, Idx: Integer;
   NewBuffer: array of T;
@@ -259,7 +264,29 @@ begin
   FBuffer := NewBuffer;
   FCapacity := NewCapacity;
   FHead := 0;
-  FTail := FCount;
+  // Shrinking to a full buffer makes the next insertion point wrap.
+  FTail := FCount and (FCapacity - 1);
+end;
+
+function TThreadSafeDeque.GetCapacity: Integer;
+begin
+  FLock.Acquire;
+  try
+    Result := FCapacity;
+  finally
+    FLock.Release;
+  end;
+end;
+
+procedure TThreadSafeDeque.TrimExcess;
+begin
+  FLock.Acquire;
+  try
+    if RoundedCollectionCapacity(FCount) < FCapacity then
+      ResizeBuffer(FCount);
+  finally
+    FLock.Release;
+  end;
 end;
 
 procedure TThreadSafeDeque.PushFront(const AItem: T);
@@ -267,7 +294,7 @@ begin
   FLock.Acquire;
   try
     if FCount = FCapacity then
-      Grow(FCount + 1);
+      ResizeBuffer(FCount + 1);
 
     // v0.8: Decrement head with wraparound
     FHead := (FHead - 1 + FCapacity) and (FCapacity - 1);
@@ -283,7 +310,7 @@ begin
   FLock.Acquire;
   try
     if FCount = FCapacity then
-      Grow(FCount + 1);
+      ResizeBuffer(FCount + 1);
 
     // v0.8: Add at tail and increment with wraparound
     FBuffer[FTail] := AItem;
@@ -572,7 +599,7 @@ begin
   FLock.Acquire;
   try
     if Int64(FCount) + Length(AItems) > FCapacity then
-      Grow(Int64(FCount) + Length(AItems));
+      ResizeBuffer(Int64(FCount) + Length(AItems));
 
     for I := Low(AItems) to High(AItems) do
     begin
@@ -595,7 +622,7 @@ begin
   FLock.Acquire;
   try
     if Int64(FCount) + Length(AItems) > FCapacity then
-      Grow(Int64(FCount) + Length(AItems));
+      ResizeBuffer(Int64(FCount) + Length(AItems));
 
     // Push in forward order — each push prepends, making it the new front element
     for I := Low(AItems) to High(AItems) do

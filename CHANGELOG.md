@@ -10,6 +10,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.0]
+
+- Added `Compact` to concrete Dictionary and HashSet classes, including
+  striped variants. It packs live entries and shrinks bucket arrays.
+  Existing Dictionary `TrimExcess` remains a bucket-only operation.
+- Added read-only `Capacity` and `TrimExcess` to the concrete Deque.
+  Reclamation is explicit. Existing interfaces and defaults are unchanged.
+- Source installs need the whole `src` directory including
+  `ThreadSafeCollections.Compact.inc`. See the [guide](docs/guides/memory.md),
+  [example](examples/documentation/AfterBurst.pas) and
+  [retention study](benchmarks/retention/README.md).
+
 ## [1.6.0] - 2026-12-30
 
 - Added `TryTakeBatch` to both concrete HashSets and `TryPopFrontBatch`

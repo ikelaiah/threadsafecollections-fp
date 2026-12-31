@@ -159,6 +159,7 @@ type
             - NewSize: The desired number of buckets after resizing.
       }
       procedure Resize(NewSize: Integer);
+      procedure CompactLocked;
       
       { 
         CheckLoadFactor: 
@@ -295,6 +296,8 @@ type
         bucket array. It resets the item count to zero, effectively emptying the set.
     }
     procedure Clear;                           // Removes all items
+    // Reclaim unused entry blocks and shrink the bucket table.
+    procedure Compact;
 
     { 
       Count: 
@@ -603,6 +606,8 @@ type
     // Exact at one instant. Nonpositive thresholds always succeed.
     function HasAtLeast(Minimum: Integer): Boolean;
     function IsEmpty: Boolean;
+    // Reclaim unused entry blocks and shrink the bucket table.
+    procedure Compact;
     procedure Clear;
     function Lock: ILockToken;
     function ToArray: specialize TArray<T>;
@@ -1149,6 +1154,20 @@ begin
   FLock.Acquire;
   try
     Result := FCount = 0;
+  finally
+    FLock.Release;
+  end;
+end;
+
+procedure TThreadSafeHashSet.CompactLocked;
+{$I ThreadSafeCollections.Compact.inc}
+
+procedure TThreadSafeHashSet.Compact;
+begin
+  FLock.Acquire;
+  try
+    CompactLocked;
+    FTakeBucket := 0;
   finally
     FLock.Release;
   end;
@@ -1727,6 +1746,19 @@ end;
 function TStripedHashSet.IsEmpty: Boolean;
 begin
   Result := not HasAtLeast(1);
+end;
+
+procedure TStripedHashSet.Compact;
+var
+  I: Integer;
+begin
+  AcquireAll;
+  try
+    // Rebuild one partition at a time to limit temporary storage.
+    for I := 0 to High(FParts) do FParts[I].Compact;
+  finally
+    ReleaseAll;
+  end;
 end;
 
 procedure TStripedHashSet.Clear;

@@ -356,7 +356,9 @@ Add-DeclarationList $lines 'Deque members outside IThreadSafeDeque' (Select-Decl
   'ToArray',
   'CopyTo',
   'TryPopFrontBatch',
-  'TryPopBackBatch'
+  'TryPopBackBatch',
+  'TrimExcess',
+  'Capacity'
 ))
 $lines.Add('')
 $dictionaryExtras = Select-DeclarationsByName -Statements $dictionaryStatements -Names @(
@@ -368,15 +370,19 @@ $dictionaryExtras = Select-DeclarationsByName -Statements $dictionaryStatements 
   'GetOrAdd',
   'TryUpdate',
   'AddOrUpdate',
-  'TryRemove'
+  'TryRemove',
+  'Compact'
 )
 Add-DeclarationList $lines 'Dictionary concrete members not present in IThreadSafeDictionary' $dictionaryExtras
 
 Add-DeclarationList $lines 'HashSet members outside IThreadSafeHashSet' (Select-DeclarationsByName -Statements $hashSetStatements -Names @(
   'Toggle',
   'TryTake',
-  'TryTakeBatch'
+  'TryTakeBatch',
+  'Compact'
 ))
+$lines.Add('See [reclaiming memory](../guides/memory.md) for Deque trimming and compaction of both original and striped tables.')
+$lines.Add('')
 $lines.Add('Both set classes support `TryTakeBatch`. See [atomic batch processing](../guides/atomic-batches.md) for size and ordering rules.')
 $lines.Add('See [atomic workflows](../guides/thread-safety-and-iteration.md#atomic-workflows) for updater retries and `TReadOnlySnapshot<T>`.')
 $lines.Add('')

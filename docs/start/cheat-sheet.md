@@ -8,7 +8,7 @@
 >
 > Regenerate from the repository root with: `pwsh -File ./tools/generate-cheatsheet.ps1`
 
-Package version: `1.6.0`
+Package version: `1.7.0`
 
 ## Source Inputs
 
@@ -200,6 +200,8 @@ See [sorted operations](../guides/list.md#sorted-operations) for bounds, order a
 - `function TryPopBackBatch(Amount: Integer; out Items: specialize TArray<T>): Boolean;`
 - `function ToArray: specialize TArray<T>;`
 - `procedure CopyTo(var AArray: array of T; AStartIndex: Integer = 0);`
+- `procedure TrimExcess;`
+- `property Capacity: Integer read GetCapacity;`
 
 
 ### Dictionary concrete members not present in IThreadSafeDictionary
@@ -209,6 +211,7 @@ See [sorted operations](../guides/list.md#sorted-operations) for bounds, order a
 - `procedure ResizeBuckets(NewSize: integer);`
 - `function GetBucketCount: integer;`
 - `property BucketCount: integer read GetBucketCount;`
+- `procedure Compact;`
 - `function GetOrAdd(const Key: TKey; const AddValue: TValue): TValue;`
 - `function TryUpdate(const Key: TKey; const NewValue, ExpectedValue: TValue): Boolean;`
 - `function AddOrUpdate(const Key: TKey; const AddValue: TValue; Update: specialize TDictionaryUpdater<TValue>): TValue;`
@@ -219,6 +222,9 @@ See [sorted operations](../guides/list.md#sorted-operations) for bounds, order a
 - `function Toggle(const Item: T): Boolean;`
 - `function TryTake(out Item: T): Boolean;`
 - `function TryTakeBatch(Amount: Integer; out Items: specialize TArray<T>): Boolean;`
+- `procedure Compact;`
+
+See [reclaiming memory](../guides/memory.md) for Deque trimming and compaction of both original and striped tables.
 
 Both set classes support `TryTakeBatch`. See [atomic batch processing](../guides/atomic-batches.md) for size and ordering rules.
 See [atomic workflows](../guides/thread-safety-and-iteration.md#atomic-workflows) for updater retries and `TReadOnlySnapshot<T>`.

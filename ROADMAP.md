@@ -2,7 +2,7 @@
 
 [Documentation home](docs/start/index.md) · [Project README](README.md) · [Changelog](CHANGELOG.md)
 
-**v1.6.0 adds [atomic batch claims](docs/guides/atomic-batches.md).**
+**v1.7.0 adds [explicit memory reclamation](docs/guides/memory.md).**
 The next compatibility milestone depends on a demonstrated migration need. The
 [API contract](docs/reference/api-freeze.md) defines what you can rely on today.
 
@@ -144,9 +144,9 @@ Deque, and HashSet; and snapshot enumeration for Dictionary.
 - package metadata was brought to 0.8.7 and the misdated v0.8.6 release
   record was corrected.
 
-## Current release — 1.6.0
+## Release under review — 1.7.0
 
-The four native collections have 242 FPCUnit tests. Windows and Linux CI
+The four native collections have 250 FPCUnit tests. Windows and Linux CI
 run the suite with leak checks, compile the examples, verify beginner
 output and build a Lazarus package consumer.
 
@@ -168,8 +168,9 @@ output and build a Lazarus package consumer.
 | [1.4.0](docs/history/RELEASE-NOTES-v1.4.0.md) | Opt-in striped Dictionary |
 | [1.5.0](docs/history/RELEASE-NOTES-v1.5.0.md) | Exact threshold checks |
 | [1.6.0](docs/history/RELEASE-NOTES-v1.6.0.md) | Atomic batch consumption |
+| [1.7.0](docs/history/RELEASE-NOTES-v1.7.0.md) | Memory reclamation |
 
-### What v1.6.0 guarantees
+### What v1.7.0 guarantees
 
 - The [source contract](docs/reference/api-freeze.md) preserves earlier calls.
   CI checks declarations and a compiled caller on Windows and Linux.
@@ -181,7 +182,7 @@ output and build a Lazarus package consumer.
 ### Release review
 
 The [upgrade guide](docs/start/upgrading.md) covers clean builds from
-source and Lazarus, upgrades from v1.0.x through v1.5.0, and the legacy
+source and Lazarus, upgrades from v1.0.x through v1.6.0, and the legacy
 byte-buffer hash migration. The [performance review](docs/guides/performance.md#stable-release-recheck)
 compares three runs on the baseline machine.
 
@@ -215,6 +216,7 @@ compares three runs on the baseline machine.
 | 1.4.0 | Native striped Dictionary | **Delivered** — independent tables and atomic updates |
 | 1.5.0 | Striped thresholds | **Delivered** — early exit for size checks |
 | 1.6.0 | Atomic batch consumption | **Delivered** — Deque and HashSet batch claims |
+| 1.7.0 | Memory reclamation | **Under review** — explicit compaction and Deque trimming |
 | Future | Conditional compatibility breadth | Ordered/advanced families only after the compatibility gate |
 | Future | Conditional 2.0 preview | Feature-complete façade, migration tooling, and validation |
 | 2.0.0 | Conditional compatibility guarantee | Release-gated replacement surface for accepted profiles |
@@ -398,6 +400,13 @@ The [study](benchmarks/batches/README.md) separates cursor reuse from
 striped locking and reports lookup and insertion checks. Dictionary
 removal remains key-based. Before adding multi-key claims, define how
 equivalent keys, missing keys and failures in user callbacks should behave.
+
+## 1.7.0 — Memory reclamation
+
+After a burst, applications can release unused entry blocks and shrink
+tables or Deque buffers. The [retention study](benchmarks/retention/README.md)
+measures the trade-off between keeping storage and paying to regrow.
+Removal still leaves capacity available for reuse by default.
 
 ## Compatibility decision gate
 

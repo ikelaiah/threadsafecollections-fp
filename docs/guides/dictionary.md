@@ -91,7 +91,7 @@ class keeps one lock per partition in both builds.
 | AddOrUpdate | Reads and commits in separate attempts. The updater runs outside internal locks and can run multiple times. |
 | `IsEmpty`, `HasAtLeast(N)` | [Exact threshold checks](lock-striping.md#exact-threshold-checks) stop once the locked stripes contain enough entries. |
 | Count, Lock | All stripes in increasing order. Count is exact at one instant. The token owner may nest calls. |
-| AddRange, Clear, TrimExcess, ContainsValue | All stripes. Each partition trims independently. |
+| AddRange, Clear, TrimExcess, Compact, ContainsValue | All stripes. Each partition trims independently. |
 | ToArray, GetKeys, GetValues, enumeration | Copy a consistent shallow snapshot under all locks. The loop releases its internal locks before visiting the copy. |
 
 The [atomic method contracts](thread-safety-and-iteration.md#atomic-workflows)
@@ -215,6 +215,7 @@ function GetBucketCount: integer;
 procedure ResizeBuckets(NewSize: integer);
 property BucketCount: integer read GetBucketCount;
 procedure TrimExcess;
+procedure Compact;  // concrete classes
 ```
 
 Bulk and query operations:
@@ -342,6 +343,10 @@ ENTRY_BLOCK_SIZE = 256;
 advanced tuning members; `First`/`Last` return an implementation-dependent
 pair. Treat them as extras for inspection/performance work, not as v1.0
 interface promises.
+
+`Compact` also packs surviving entries into fewer allocation blocks on both
+concrete dictionaries. Use it after a sustained drop in size. See
+[reclaiming memory](memory.md) for lock scope and temporary storage.
 
 `TrimExcess` resizes down to a power-of-two bucket count based on the current item count and load factor, but never below the minimum.
 

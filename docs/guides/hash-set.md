@@ -30,6 +30,9 @@ the call returns false with an empty array and removes nothing. Single
 and batch takes resume the scan from a remembered bucket. Never rely on
 selection order. See [atomic batch processing](atomic-batches.md).
 
+After a burst, both concrete forms offer [`Compact`](memory.md) to release
+spare entry blocks. This may change the order of subsequent takes.
+
 ## Striped sets
 
 Starting in v1.2.0, use `TStripedHashSetInteger` or `TStripedHashSetString`
@@ -59,6 +62,7 @@ independently. Small sets pay extra space for the partition structures.
 | `IsEmpty`, `HasAtLeast(N)` | [Exact threshold checks](lock-striping.md#exact-threshold-checks) stop once the locked stripes contain enough entries. |
 | `Count`, `Lock` | Acquire all 16 locks in increasing order. Count is exact at one instant. |
 | `TryTake`, `TryTakeBatch` | Lock stripes in order until enough members are protected. A shortage requires every stripe. |
+| [`Compact`](memory.md) | Acquire all locks. Pack entries and shrink buckets one partition at a time. |
 | `Clear` | Acquire all locks. May visit all buckets. |
 | `ToArray`, `for..in` | Acquire all locks for the copy, then release them. O(n) extra space. Traversal includes scanning the bucket arrays. |
 | `AddRange`, `RemoveRange`, union, intersection and difference | Copy a collection source first. Hold all destination locks during the change. Intersection indexes the source using destination equality before taking the locks. |

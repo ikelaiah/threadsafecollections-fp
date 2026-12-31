@@ -81,12 +81,15 @@ The collection guides annotate every public operation:
   resize. Dictionary key/value snapshots: O(n). Hash-set set algebra:
   O(n + m).
 
-Ranges, growth, and `TrimExcess` behave like the underlying dynamic arrays or
-bucket arrays of the standard library collections.
+[Memory reclamation](../guides/memory.md) holds the collection lock or all
+stripes. Deque trimming can visit the old capacity for managed values.
+Hash compaction can scan all buckets and allocated entry slots and needs
+temporary space for a replacement table. Existing Dictionary `TrimExcess`
+only shrinks buckets. Avoid mutation during live enumeration.
 
 ## Supported and verified environments
 
-v1.6.0 supports Free Pascal 3.2.2 in `objfpc` mode
+v1.7.0 supports Free Pascal 3.2.2 in `objfpc` mode
 with long strings, on Windows and Linux x86-64. The Lazarus column applies
 only to the optional package build. A direct `-Fu` build needs FPC with
 `fcl-base` and `rtl-generics`.
@@ -97,7 +100,7 @@ only to the optional package build. A direct `-Fu` build needs FPC with
 | Ubuntu 26.04.1 LTS | x86_64-linux | 3.2.2 | 4.4 | Linux CI |
 | Windows 11 build 26300 | x86_64-win64 | 3.2.2 | 4.8 | Local package consumer, API client, tests and [timings](../guides/performance.md) |
 
-Both CI targets compile all 16 examples, run seven documented outputs,
+Both CI targets compile all 16 examples, verify 15 documented outputs,
 check the frozen API client and benchmark accounting, run the FPCUnit
 suite with HeapTrc and build a Lazarus package consumer. Linux also checks
 the documentation and the published benchmark tables.

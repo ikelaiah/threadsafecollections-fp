@@ -1,5 +1,9 @@
 # Performance engineering
 
+How much memory does a worker keep after draining its queue?
+[Reclaiming memory](memory.md) follows the bytes from the allocator to
+the next refill and explains when to leave the queue alone.
+
 For a worked example of removal performance, see
 [From lock striping to atomic batch processing](atomic-batches.md).
 

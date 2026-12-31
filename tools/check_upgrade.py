@@ -48,6 +48,7 @@ def main() -> None:
         sorted_list = export(work, "v1.3.2", "src")
         striped_map = export(work, "v1.4.0", "src")
         threshold = export(work, "v1.5.0", "src")
+        batch = export(work, "v1.6.0", "src")
         current = export(work, "HEAD", "src", "package/lazarus")
         migration = (ROOT / "tests/UpgradeHash.lpr").read_bytes()
         exercise(work, "legacy-hash", migration, old / "src", "-B", "-dLEGACY")
@@ -69,6 +70,9 @@ def main() -> None:
         ready = git("show", "v1.5.0:examples/documentation/BatchReady.pas")
         exercise(work, "threshold-source", ready, threshold / "src", "-B")
         exercise(work, "threshold-upgrade", ready, current / "src", "-B")
+        claims = git("show", "v1.6.0:examples/documentation/ClaimBatch.pas")
+        exercise(work, "batch-source", claims, batch / "src", "-B")
+        exercise(work, "batch-upgrade", claims, current / "src", "-B")
         exercise(work, "upgrade-source", client, current / "src", "-B")
 
         package = current / "package/lazarus"
@@ -88,7 +92,9 @@ def main() -> None:
         exercise(work, "sorted-package", scores, units)
         exercise(work, "counters-package", counters, units)
         exercise(work, "threshold-package", ready, units)
-        exercise(work, "batch-package", git("show", "HEAD:examples/documentation/ClaimBatch.pas"), units)
+        exercise(work, "batch-package", claims, units)
+        exercise(work, "compact-package", git("show", "HEAD:examples/documentation/AfterBurst.pas"), units)
+        exercise(work, "compact-delphi", git("show", "HEAD:tests/CompactDelphi.lpr"), units)
         exercise(work, "batch-delphi", git("show", "HEAD:tests/BatchDelphi.lpr"), units)
         exercise(work, "striped-delphi", git("show", "HEAD:tests/StripedDictionaryDelphi.lpr"), units)
         exercise(work, "delphi-package", git("show", "v1.3.2:tests/SortedListDelphi.lpr"), units)

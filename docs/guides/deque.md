@@ -57,6 +57,10 @@ constructor Create;
 constructor Create(AInitialCapacity: Integer);
 ```
 
+Read `Capacity` on the concrete class to see the current slot count.
+Call [`TrimExcess`](memory.md) to shrink the ring while preserving order.
+A separate read of `Count` may see a later state unless you hold a lock token.
+
 `Create` uses default capacity 16. `Create(AInitialCapacity)` rounds up to the next power of two and uses at least 4.
 
 ```pascal
@@ -179,7 +183,7 @@ This is intentional. It releases references for managed types such as `string`, 
 | `PeekFront`, `PeekBack` | O(1) |
 | `TryPeekFront`, `TryPeekBack` | O(1) |
 | `Count`, `IsEmpty` | O(1) |
-| `Clear` | O(capacity) |
+| `Clear`, `TrimExcess` | O(capacity) worst case |
 | `ToArray`, `CopyTo` | O(n) |
 | `PushRangeBack`, `PushRangeFront` | O(n + existing items copied if resize is needed) |
 | Iteration | O(n) |

@@ -22,6 +22,9 @@ There are no required third-party Pascal packages.
 
 ## Use the source units directly
 
+If you copy files into a project, copy the entire `src` directory.
+The Dictionary and HashSet units include `ThreadSafeCollections.Compact.inc` as of v1.7.0.
+
 Add this repository's `src` directory to your compiler's unit search path.
 From the repository root, create a fresh `build-temp/client` directory
 and send compiled units there with `-FU`. Leaving them in `src` can cause

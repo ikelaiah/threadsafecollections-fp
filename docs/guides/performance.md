@@ -6,6 +6,10 @@ below records a particular revision and workload. The [v1.3.2 lock striping guid
 
 ## Studies by revision
 
+The [v1.7.0 retention study](../../benchmarks/retention/README.md)
+compares heap usage after a burst with the time to rebuild capacity.
+See [reclaiming memory](memory.md) for the packing algorithm.
+
 The [v1.6.0 removal study](../../benchmarks/batches/README.md) compares
 a full drain with repeated single takes and manual batches. Read
 [From lock striping to atomic batch processing](atomic-batches.md)

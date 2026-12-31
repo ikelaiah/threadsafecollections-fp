@@ -20,7 +20,7 @@ the [API Overview](api-overview.md) and the generated
 | [Exact batch removal](../guides/atomic-batches.md) | — | `TryPopFrontBatch`, `TryPopBackBatch` | — | `TryTakeBatch` |
 | `Try*` variants | no | `TryPopFront/Back`, `TryPeekFront/Back` | `TryGetValue`, `TryAdd`, `TryUpdate`, `TryRemove` | `TryGetValue`, `TryTake` |
 | Additional concrete operations | `AddSorted`, `LowerBound`, `UpperBound`, `CountBetween`, `CopyBetween`, `DeleteBetween` | `CopyTo` | `GetOrAdd`, `AddOrUpdate` | `Toggle` |
-| Capacity control | `Capacity`, `TrimExcess` | initial capacity | `TrimExcess`, original also has `ResizeBuckets` | initial capacity |
+| [Capacity control](../guides/memory.md) | `Capacity`, `TrimExcess` | read-only `Capacity`, `TrimExcess` | `Compact`, `TrimExcess`, original also has `ResizeBuckets` | `Compact` |
 | Array conversion | `ToArray`, `FromArray` | `ToArray`, `CopyTo` on the concrete class | `ToArray` (pairs), `GetKeys`, `GetValues` | `ToArray` |
 | Specialized classes | — | — | — | original Integer, String, Boolean, Real and striped Integer, String |
 | Interface form | `IThreadSafeList<T>` | `IThreadSafeDeque<T>` | `IThreadSafeDictionary<TKey, TValue>` | `IThreadSafeHashSet<T>` |
