@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [1.8.0]
+## [1.8.0] - 2027-01-01
 
 - Added `EnsureCapacity` on the concrete Deque and both original and
   striped Dictionary and HashSet classes. The new `BucketsForEntries`
