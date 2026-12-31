@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [1.7.0]
+## [1.7.0] - 2026-12-31
 
 - Added `Compact` to concrete Dictionary and HashSet classes, including
   striped variants. It packs live entries and shrinks bucket arrays.
