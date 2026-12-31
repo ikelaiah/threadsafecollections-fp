@@ -65,6 +65,13 @@ parameters).
     `THashFunction<T>`.
   - List: `specialize TComparer<T>` from `ThreadSafeCollections.List`.
 
+## Planning capacity
+
+Use [`EnsureCapacity`](../guides/capacity.md) with a target total on a
+concrete Deque, Dictionary or HashSet. On striped tables the hint is
+shared evenly. `BucketsForEntries` in `ThreadSafeCollections.Interfaces`
+converts an entry count to a single table's bucket target.
+
 ## Reclaiming memory
 
 Use `Compact` on the original or striped Dictionary and HashSet to

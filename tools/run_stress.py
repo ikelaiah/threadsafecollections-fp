@@ -70,9 +70,10 @@ def main() -> None:
     run("TThresholdTests", 4, None, logs)
     run("TBatchTests", 9, None, logs)
     run("TCompactionTests", 8, None, logs)
+    run("TCapacityTests", 8, None, logs)
     for seed in SEEDS:
         run("TThreadSafeRandomizedStressTests", 6, seed, logs)
-    print(f"PASS extended verification | {44 + 6 * len(SEEDS)} tests | {len(SEEDS)} seeds")
+    print(f"PASS extended verification | {52 + 6 * len(SEEDS)} tests | {len(SEEDS)} seeds")
 
 
 if __name__ == "__main__":

@@ -10,6 +10,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.0]
+
+- Added `EnsureCapacity` on the concrete Deque and both original and
+  striped Dictionary and HashSet classes. The new `BucketsForEntries`
+  helper converts an entry target into a bucket count. Interfaces are unchanged.
+- Ordinary Dictionary and HashSet range imports avoid doubling buckets
+  unnecessarily when the projected load is exactly 75%.
+- Striped Dictionary `AddRange` now reuses the locks it already holds.
+  See the [guide](docs/guides/capacity.md), [example](examples/documentation/PlanImport.pas)
+  and [benchmark](benchmarks/capacity/README.md).
+
 ## [1.7.0] - 2026-12-31
 
 - Added `Compact` to concrete Dictionary and HashSet classes, including

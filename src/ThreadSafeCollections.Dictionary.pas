@@ -285,6 +285,7 @@ type
         - Maintains collision chains }
     procedure Resize(NewSize: integer);
     procedure CompactLocked;
+    procedure ReserveBucketsLocked(Size: Integer);
 
     { CheckLoadFactor
       Monitors and maintains hash table efficiency
@@ -337,6 +338,7 @@ type
       const AEqualityComparer: specialize TEqualityComparison<TKey>; AllowAdaptive: Boolean);
     function RemoveHashed(const Key: TKey; Hash: Cardinal; Destination: PStoredValue): Boolean;
     function RemoveEntry(const Key: TKey; Destination: PStoredValue): Boolean;
+    procedure AddOrSetHashed(const Key: TKey; const Value: TValue; Hash: Cardinal); inline;
     procedure InternalInsertNew(const Key: TKey; const Value: TValue;
       Hash: Cardinal; BucketIdx: Integer);
 
@@ -649,6 +651,8 @@ type
     procedure TrimExcess;
     // Also reclaim unused entry blocks, copying live entries if needed.
     procedure Compact;
+    // Reserve bucket space for a total entry count. Stripes share the hint evenly.
+    procedure EnsureCapacity(Minimum: Integer);
 
     { TryAdd
       Attempts to add a key-value pair if the key doesn't exist
@@ -798,6 +802,8 @@ type
     procedure TrimExcess;
     // Also reclaim unused entry blocks, copying live entries if needed.
     procedure Compact;
+    // Reserve bucket space for a total entry count. Stripes share the hint evenly.
+    procedure EnsureCapacity(Minimum: Integer);
     // Exact at one instant. Nonpositive thresholds always succeed.
     function HasAtLeast(Minimum: Integer): Boolean;
     function IsEmpty: Boolean;
@@ -1397,14 +1403,25 @@ begin
   end;
 end;
 
+// The caller already owns the table lock. Keep the last value for duplicate keys.
+procedure TThreadSafeDictionary.AddOrSetHashed(const Key: TKey; const Value: TValue; Hash: Cardinal);
+var
+  Index: Integer;
+  Entry: PEntry;
+begin
+  Index := GetBucketIndex(Hash);
+  Entry := FindEntry(Key, Hash, Index);
+  if Entry <> nil then Entry^.Value := Value
+  else InternalInsertNew(Key, Value, Hash, Index);
+end;
+
 procedure TThreadSafeDictionary.AddOrSetValue(const Key: TKey; const Value: TValue);
 var
   {$IFDEF TSC_ADAPTIVE_DICTIONARY}
   Slot: TCriticalSection;
+  Entry: PEntry;
   {$ENDIF}
   Hash: Cardinal;
-  BucketIdx: Integer;
-  Entry: PEntry;
 begin
   {$IFDEF TSC_ADAPTIVE_DICTIONARY}
   if FStriped then
@@ -1427,12 +1444,7 @@ begin
   FLock.Acquire;
   try
     Hash := GetHashValue(Key);
-    BucketIdx := GetBucketIndex(Hash);
-    Entry := FindEntry(Key, Hash, BucketIdx);
-    if Entry <> nil then
-      Entry^.Value := Value
-    else
-      InternalInsertNew(Key, Value, Hash, BucketIdx);
+    AddOrSetHashed(Key, Value, Hash);
   finally
     FLock.Release;
   end;
@@ -1474,6 +1486,24 @@ begin
         Result := True;
         Exit;
       end;
+  finally
+    FLock.Release;
+  end;
+end;
+
+procedure TThreadSafeDictionary.ReserveBucketsLocked(Size: Integer);
+begin
+  if Size > Length(FBuckets) then Resize(Size);
+end;
+
+procedure TThreadSafeDictionary.EnsureCapacity(Minimum: Integer);
+var
+  Size: Integer;
+begin
+  Size := BucketsForEntries(Minimum);
+  FLock.Acquire;
+  try
+    ReserveBucketsLocked(Size);
   finally
     FLock.Release;
   end;
@@ -1758,38 +1788,15 @@ end;
 
 procedure TThreadSafeDictionary.AddRange(const AArray: specialize TPairArray<TKey, TValue>);
 var
-  I, NewCount, RequiredBuckets: Integer;
-  Hash: Cardinal;
-  BucketIdx: Integer;
-  Entry: PEntry;
+  I: Integer;
 begin
-  if Length(AArray) = 0 then
-    Exit;
-
+  if Length(AArray) = 0 then Exit;
   FLock.Acquire;
   try
-    NewCount := FCount + Length(AArray);
-
-    // v0.8: Pre-calculate required bucket count to avoid multiple resizes
-    RequiredBuckets := Trunc(NewCount / LOAD_FACTOR) + 1;
-    if RequiredBuckets > Length(FBuckets) then
-    begin
-      RequiredBuckets := RoundedCollectionCapacity(RequiredBuckets);
-      Resize(RequiredBuckets);
-    end;
-
-    // Add all items — inline AddOrSetValue logic to avoid re-acquiring the lock
-    for I := Low(AArray) to High(AArray) do
-    begin
-      Hash := GetHashValue(AArray[I].Key);
-      BucketIdx := GetBucketIndex(Hash);
-      Entry := FindEntry(AArray[I].Key, Hash, BucketIdx);
-      if Entry <> nil then
-        Entry^.Value := AArray[I].Value
-      else
-        InternalInsertNew(
-          AArray[I].Key, AArray[I].Value, Hash, BucketIdx);
-    end;
+    if Int64(FCount) + Length(AArray) > Length(FBuckets) * LOAD_FACTOR then
+      ReserveBucketsLocked(BucketsForEntries(Int64(FCount) + Length(AArray)));
+    for I := 0 to High(AArray) do
+      AddOrSetHashed(AArray[I].Key, AArray[I].Value, GetHashValue(AArray[I].Key));
   finally
     FLock.Release;
   end;
@@ -2173,6 +2180,21 @@ begin
   Result := not HasAtLeast(1);
 end;
 
+procedure TStripedDictionary.EnsureCapacity(Minimum: Integer);
+var
+  I, Size: Integer;
+begin
+  // Both counts are powers of two. Each partition already has at least four
+  // buckets. A hot partition may still grow if keys are unevenly distributed.
+  Size := BucketsForEntries(Minimum) div Length(FParts);
+  AcquireAll;
+  try
+    for I := 0 to High(FParts) do FParts[I].ReserveBucketsLocked(Size);
+  finally
+    ReleaseAll;
+  end;
+end;
+
 procedure TStripedDictionary.Compact;
 var
   I: Integer;
@@ -2232,12 +2254,18 @@ end;
 procedure TStripedDictionary.AddRange(const AArray: specialize TPairArray<TKey, TValue>);
 var
   I: Integer;
+  Hash: Cardinal;
+  P: TPart;
 begin
   if Length(AArray) = 0 then Exit;
   AcquireAll;
   try
+    // Keep callback and duplicate order. All partition locks are held already.
     for I := 0 to High(AArray) do
-      AddOrSetValue(AArray[I].Key, AArray[I].Value);
+    begin
+      P := Route(AArray[I].Key, Hash);
+      P.AddOrSetHashed(AArray[I].Key, AArray[I].Value, Hash);
+    end;
   finally
     ReleaseAll;
   end;

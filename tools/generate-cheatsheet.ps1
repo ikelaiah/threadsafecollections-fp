@@ -357,6 +357,7 @@ Add-DeclarationList $lines 'Deque members outside IThreadSafeDeque' (Select-Decl
   'CopyTo',
   'TryPopFrontBatch',
   'TryPopBackBatch',
+  'EnsureCapacity',
   'TrimExcess',
   'Capacity'
 ))
@@ -371,7 +372,8 @@ $dictionaryExtras = Select-DeclarationsByName -Statements $dictionaryStatements 
   'TryUpdate',
   'AddOrUpdate',
   'TryRemove',
-  'Compact'
+  'Compact',
+  'EnsureCapacity'
 )
 Add-DeclarationList $lines 'Dictionary concrete members not present in IThreadSafeDictionary' $dictionaryExtras
 
@@ -379,8 +381,12 @@ Add-DeclarationList $lines 'HashSet members outside IThreadSafeHashSet' (Select-
   'Toggle',
   'TryTake',
   'TryTakeBatch',
-  'Compact'
+  'Compact',
+  'EnsureCapacity'
 ))
+$lines.Add('See [capacity planning](../guides/capacity.md) for total entry counts and striped hints.')
+$lines.Add('')
+Add-DeclarationList $lines 'Capacity helper in ThreadSafeCollections.Interfaces' (Select-GlobalFunctions -Statements (ConvertTo-ApiStatements $interfacesText) -Names @('BucketsForEntries'))
 $lines.Add('See [reclaiming memory](../guides/memory.md) for Deque trimming and compaction of both original and striped tables.')
 $lines.Add('')
 $lines.Add('Both set classes support `TryTakeBatch`. See [atomic batch processing](../guides/atomic-batches.md) for size and ordering rules.')

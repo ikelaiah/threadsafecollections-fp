@@ -6,6 +6,10 @@ below records a particular revision and workload. The [v1.3.2 lock striping guid
 
 ## Studies by revision
 
+The [v1.8.0 capacity study](../../benchmarks/capacity/README.md) measures
+both the cost of reserving space and the subsequent import. See
+[capacity planning](capacity.md) for sizing striped and ordinary tables.
+
 The [v1.7.0 retention study](../../benchmarks/retention/README.md)
 compares heap usage after a burst with the time to rebuild capacity.
 See [reclaiming memory](memory.md) for the packing algorithm.

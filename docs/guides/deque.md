@@ -57,6 +57,8 @@ constructor Create;
 constructor Create(AInitialCapacity: Integer);
 ```
 
+Use [`EnsureCapacity(Minimum)`](capacity.md) to grow the buffer ahead of a
+known burst. It preserves front-to-back order even when the ring wraps.
 Read `Capacity` on the concrete class to see the current slot count.
 Call [`TrimExcess`](memory.md) to shrink the ring while preserving order.
 A separate read of `Count` may see a later state unless you hold a lock token.
@@ -183,6 +185,7 @@ This is intentional. It releases references for managed types such as `string`, 
 | `PeekFront`, `PeekBack` | O(1) |
 | `TryPeekFront`, `TryPeekBack` | O(1) |
 | `Count`, `IsEmpty` | O(1) |
+| `EnsureCapacity` | O(new capacity) on growth, O(1) otherwise |
 | `Clear`, `TrimExcess` | O(capacity) worst case |
 | `ToArray`, `CopyTo` | O(n) |
 | `PushRangeBack`, `PushRangeFront` | O(n + existing items copied if resize is needed) |

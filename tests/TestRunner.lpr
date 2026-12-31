@@ -18,6 +18,7 @@ uses
   , ThresholdTests
   , BatchTests
   , CompactionTests
+  , CapacityTests
   , SortedListTests
   , ThreadSafeDequeTests
   , ThreadSafeCollections.ConcurrencyTests

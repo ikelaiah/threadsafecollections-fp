@@ -1,0 +1,5 @@
+jobs: 768
+pending: 768
+queue slots: 1024
+single-table bucket target: 1024
+first job: first

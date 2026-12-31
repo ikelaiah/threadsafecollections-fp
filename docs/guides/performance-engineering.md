@@ -1,5 +1,9 @@
 # Performance engineering
 
+[Capacity planning](capacity.md) follows an import from its row count
+to its bucket array. It shows how to separate the cost of reserving
+space from the cost of filling it, then test both together.
+
 How much memory does a worker keep after draining its queue?
 [Reclaiming memory](memory.md) follows the bytes from the allocator to
 the next refill and explains when to leave the queue alone.

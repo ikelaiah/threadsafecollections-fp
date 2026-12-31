@@ -62,6 +62,7 @@ independently. Small sets pay extra space for the partition structures.
 | `IsEmpty`, `HasAtLeast(N)` | [Exact threshold checks](lock-striping.md#exact-threshold-checks) stop once the locked stripes contain enough entries. |
 | `Count`, `Lock` | Acquire all 16 locks in increasing order. Count is exact at one instant. |
 | `TryTake`, `TryTakeBatch` | Lock stripes in order until enough members are protected. A shortage requires every stripe. |
+| [`EnsureCapacity`](capacity.md) | Acquire all locks. Split the entry target evenly. Skew can force later growth. |
 | [`Compact`](memory.md) | Acquire all locks. Pack entries and shrink buckets one partition at a time. |
 | `Clear` | Acquire all locks. May visit all buckets. |
 | `ToArray`, `for..in` | Acquire all locks for the copy, then release them. O(n) extra space. Traversal includes scanning the bucket arrays. |
@@ -349,7 +350,11 @@ ENTRY_BLOCK_SIZE = 256;
 
 `CheckLoadFactor` resizes when `FCount / Length(FBuckets)` exceeds `LOAD_FACTOR`.
 
-`AddRange(const Items: array of T)` pre-calculates the required bucket count from the current count plus input length, then resizes once if needed.
+Both concrete forms offer [`EnsureCapacity`](capacity.md) for a total
+entry count. Index growth uses cached hashes and can visit all old
+buckets and entries. A resize resets the take cursor.
+
+On the original set, `AddRange(const Items: array of T)` pre-calculates the required bucket count from the current count plus input length, then resizes once if needed.
 
 The set does not shrink automatically after removals.
 

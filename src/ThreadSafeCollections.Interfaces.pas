@@ -367,7 +367,18 @@ type
   positive power of two, with a minimum of four slots. }
 function RoundedCollectionCapacity(Required: Int64): Integer;
 
+{ Bucket target for a total number of entries at the 3/4 load limit. }
+function BucketsForEntries(Entries: Int64): Integer;
+
 implementation
+
+function BucketsForEntries(Entries: Int64): Integer;
+begin
+  // Reject invalid requests before multiplication, even with checks disabled.
+  if (Entries < 0) or (Entries > (Int64(3) shl 28)) then
+    raise EArgumentOutOfRangeException.Create('Entry capacity must be in 0..805306368');
+  Result := RoundedCollectionCapacity((Entries * 4 + 2) div 3);
+end;
 
 constructor TReadOnlySnapshot.Create(const Values: array of T);
 var

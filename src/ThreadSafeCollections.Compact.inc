@@ -7,7 +7,7 @@ var
   NewBuckets: array of PEntry;
   Fresh, Old: TEntryAllocator;
 begin
-  NewSize := RoundedCollectionCapacity((Int64(FCount) * 4 + 2) div 3);
+  NewSize := BucketsForEntries(FCount);
 
   // When even perfectly packed entries would need every block, changing
   // the bucket count alone is sufficient. No per-insert accounting needed.

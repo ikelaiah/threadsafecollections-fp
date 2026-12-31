@@ -160,6 +160,7 @@ type
       }
       procedure Resize(NewSize: Integer);
       procedure CompactLocked;
+      procedure ReserveBucketsLocked(Size: Integer);
       
       { 
         CheckLoadFactor: 
@@ -298,6 +299,8 @@ type
     procedure Clear;                           // Removes all items
     // Reclaim unused entry blocks and shrink the bucket table.
     procedure Compact;
+    // Reserve bucket space for a total entry count. Stripes share the hint evenly.
+    procedure EnsureCapacity(Minimum: Integer);
 
     { 
       Count: 
@@ -608,6 +611,8 @@ type
     function IsEmpty: Boolean;
     // Reclaim unused entry blocks and shrink the bucket table.
     procedure Compact;
+    // Reserve bucket space for a total entry count. Stripes share the hint evenly.
+    procedure EnsureCapacity(Minimum: Integer);
     procedure Clear;
     function Lock: ILockToken;
     function ToArray: specialize TArray<T>;
@@ -1159,6 +1164,24 @@ begin
   end;
 end;
 
+procedure TThreadSafeHashSet.ReserveBucketsLocked(Size: Integer);
+begin
+  if Size > Length(FBuckets) then Resize(Size);
+end;
+
+procedure TThreadSafeHashSet.EnsureCapacity(Minimum: Integer);
+var
+  Size: Integer;
+begin
+  Size := BucketsForEntries(Minimum);
+  FLock.Acquire;
+  try
+    ReserveBucketsLocked(Size);
+  finally
+    FLock.Release;
+  end;
+end;
+
 procedure TThreadSafeHashSet.CompactLocked;
 {$I ThreadSafeCollections.Compact.inc}
 
@@ -1228,22 +1251,16 @@ end;
 
 procedure TThreadSafeHashSet.AddRange(const Items: array of T);
 var
-  I, NewCount, RequiredBuckets: Integer;
+  I: Integer;
 begin
   if Length(Items) = 0 then
     Exit;
 
   FLock.Acquire;
   try
-    // v0.8: Pre-calculate required bucket count (assuming most items are unique)
-    NewCount := FCount + Length(Items);
-    if NewCount > Length(FBuckets) * LOAD_FACTOR then
-    begin
-      RequiredBuckets := Trunc(NewCount / LOAD_FACTOR) + 1;
-      RequiredBuckets := RoundedCollectionCapacity(RequiredBuckets);
-      if RequiredBuckets > Length(FBuckets) then
-        Resize(RequiredBuckets);
-    end;
+    // The input length is an upper bound on the number of distinct additions.
+    if Int64(FCount) + Length(Items) > Length(FBuckets) * LOAD_FACTOR then
+      ReserveBucketsLocked(BucketsForEntries(Int64(FCount) + Length(Items)));
 
     // Add items — use internal helper, lock already held
     for I := Low(Items) to High(Items) do
@@ -1746,6 +1763,21 @@ end;
 function TStripedHashSet.IsEmpty: Boolean;
 begin
   Result := not HasAtLeast(1);
+end;
+
+procedure TStripedHashSet.EnsureCapacity(Minimum: Integer);
+var
+  I, Size: Integer;
+begin
+  // Both counts are powers of two. Each partition already has at least four
+  // buckets. A hot partition may still grow if keys are unevenly distributed.
+  Size := BucketsForEntries(Minimum) div Length(FParts);
+  AcquireAll;
+  try
+    for I := 0 to High(FParts) do FParts[I].ReserveBucketsLocked(Size);
+  finally
+    ReleaseAll;
+  end;
 end;
 
 procedure TStripedHashSet.Compact;

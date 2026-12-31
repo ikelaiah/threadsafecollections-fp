@@ -91,7 +91,7 @@ class keeps one lock per partition in both builds.
 | AddOrUpdate | Reads and commits in separate attempts. The updater runs outside internal locks and can run multiple times. |
 | `IsEmpty`, `HasAtLeast(N)` | [Exact threshold checks](lock-striping.md#exact-threshold-checks) stop once the locked stripes contain enough entries. |
 | Count, Lock | All stripes in increasing order. Count is exact at one instant. The token owner may nest calls. |
-| AddRange, Clear, TrimExcess, Compact, ContainsValue | All stripes. Each partition trims independently. |
+| AddRange, Clear, EnsureCapacity, TrimExcess, Compact, ContainsValue | All stripes. Each partition trims independently. |
 | ToArray, GetKeys, GetValues, enumeration | Copy a consistent shallow snapshot under all locks. The loop releases its internal locks before visiting the copy. |
 
 The [atomic method contracts](thread-safety-and-iteration.md#atomic-workflows)
@@ -102,7 +102,8 @@ collection. There is no guarantee of FIFO order, bounded retries or
 starvation freedom. Exact counts cost more as stripe count increases.
 
 AddRange snapshots a source dictionary before locking the destination.
-Later duplicate keys overwrite earlier values. Exceptions can leave a
+The striped array loop reuses the destination locks and hashes each
+input once. Later duplicate keys overwrite earlier values. Exceptions can leave a
 prefix applied. Separate snapshots of keys and values may reflect
 different instants. Use ToArray for corresponding pairs. Shallow copies
 do not keep raw objects alive. Whole-map scans can visit all buckets and
@@ -154,6 +155,10 @@ constructor Create(
   const AHashFunc: specialize THashFunction<TKey>;
   const AEqualityComparer: specialize TEqualityComparison<TKey>);
 ```
+
+Use [`EnsureCapacity`](capacity.md) to reserve for a total number of
+entries after construction. On a striped Dictionary this hint is shared
+evenly. Capacity arguments to constructors still refer to buckets.
 
 Default bucket count is 16. Capacity is rounded to a power of two and is at least 4.
 
@@ -216,6 +221,7 @@ procedure ResizeBuckets(NewSize: integer);
 property BucketCount: integer read GetBucketCount;
 procedure TrimExcess;
 procedure Compact;  // concrete classes
+procedure EnsureCapacity(Minimum: Integer);  // concrete classes
 ```
 
 Bulk and query operations:
@@ -361,7 +367,7 @@ concrete dictionaries. Use it after a sustained drop in size. See
 | `Add`, `TryAdd`, `TryGetValue`, `ContainsKey`, `Remove`, `GetItem`, `SetItem` | O(1) average, O(n) worst under collisions |
 | `First`, `Last` | O(bucket count) worst case |
 | `Clear` | O(n) |
-| `Resize`, `ResizeBuckets`, `TrimExcess` | O(n) |
+| `Resize`, `ResizeBuckets`, `TrimExcess`, `EnsureCapacity` | O(old buckets + new buckets + entries) on resize |
 | `GetKeys`, `GetValues`, `ToArray`, snapshot enumerator construction | O(n) |
 | `ContainsValue` | O(n) |
 | `AddRange(AArray)` | O(m) average, plus resize costs |

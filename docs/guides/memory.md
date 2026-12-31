@@ -18,6 +18,9 @@ collections in v1.7.0.
 | Shrink a Deque | `Q.TrimExcess` | Preserves order. Read `Q.Capacity` to see the slot count. `Clear` alone keeps the buffer. |
 | Shrink a List | `L.TrimExcess` | Uses the existing [List](list.md) operation |
 
+If you learn the size of the next import after trimming, you can
+[reserve room](capacity.md) before the first worker starts.
+
 ## Try it
 
 The [AfterBurst program](../../examples/documentation/AfterBurst.pas)

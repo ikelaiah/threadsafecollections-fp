@@ -214,6 +214,8 @@ type
     }
     procedure PushRangeFront(const AItems: array of T);
 
+    // Reserve total slots without changing the logical order or shrinking.
+    procedure EnsureCapacity(Minimum: Integer);
     // Shrink to the smallest supported power of two that fits Count.
     procedure TrimExcess;
     property Capacity: Integer read GetCapacity;
@@ -273,6 +275,18 @@ begin
   FLock.Acquire;
   try
     Result := FCapacity;
+  finally
+    FLock.Release;
+  end;
+end;
+
+procedure TThreadSafeDeque.EnsureCapacity(Minimum: Integer);
+begin
+  if Minimum < 0 then
+    raise EArgumentOutOfRangeException.Create('Capacity cannot be negative');
+  FLock.Acquire;
+  try
+    if Minimum > FCapacity then ResizeBuffer(Minimum);
   finally
     FLock.Release;
   end;

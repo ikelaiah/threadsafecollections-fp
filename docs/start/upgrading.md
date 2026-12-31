@@ -1,7 +1,7 @@
-# Upgrade to v1.7.0
+# Upgrade to v1.8.0
 
-**Using v1.0.x through v1.6.0? Rebuild with the same collection calls.**
-v1.7.0 keeps the [frozen source API](../reference/api-freeze.md). Keep
+**Using v1.0.x through v1.7.0? Rebuild with the same collection calls.**
+v1.8.0 keeps the [frozen source API](../reference/api-freeze.md). Keep
 your current build so you can run the same workload on both versions.
 
 ## Choose your starting point
@@ -9,6 +9,7 @@ your current build so you can run the same workload on both versions.
 | Starting point | First step | What to check |
 |---|---|---|
 | New project | Follow the [five-minute example](quick-start.md) | The first `10` moves from index 0 to 3 when you reverse the sort. |
+| v1.7.0 | Rebuild from clean units | [Capacity planning](../guides/capacity.md) is optional. At exactly 75% load, a bulk insert can use fewer buckets. |
 | v1.6.0 | Copy the entire `src` folder including `ThreadSafeCollections.Compact.inc` and rebuild | [Reclaiming memory](../guides/memory.md) is optional. Existing Dictionary `TrimExcess` still trims only buckets. |
 | v1.5.0 | Rebuild from clean units | [Batch claims](../guides/atomic-batches.md) are optional. Avoid relying on which member `TryTake` returns. |
 | v1.4.0 | Rebuild as usual | Use [threshold checks](../guides/lock-striping.md#exact-threshold-checks) on concrete striped types. Existing set `IsEmpty` calls can finish early. |
@@ -23,12 +24,12 @@ your current build so you can run the same workload on both versions.
 
 ## Build side by side
 
-Clone v1.7.0 into its own directory. These commands keep your current
+Clone v1.8.0 into its own directory. These commands keep your current
 checkout untouched and retain the tags needed for the upgrade check.
 
 ```console
-git clone --branch v1.7.0 https://github.com/ikelaiah/threadsafecollections-fp.git tsc-1.7.0
-cd tsc-1.7.0
+git clone --branch v1.8.0 https://github.com/ikelaiah/threadsafecollections-fp.git tsc-1.8.0
+cd tsc-1.8.0
 ```
 
 Choose **one** route for your application. Both use FPC 3.2.2 on
@@ -40,8 +41,8 @@ Choose **one** route for your application. Both use FPC 3.2.2 on
   directory for compiled units. [Installation](installation.md) has the command.
 - **Lazarus** — open `package/lazarus/ThreadSafeCollections.lpk`, rebuild
   the package and add it to the project requirements. Lazarus displays a
-  numeric version of `1.7.0`. Check that the description ends its first
-  line with `v1.7.0`. Rebuild even if the version number looks unchanged.
+  numeric version of `1.8.0`. Check that the description ends its first
+  line with `v1.8.0`. Rebuild even if the version number looks unchanged.
 
 If Lazarus reports an ambiguous unit, check for a stale `.ppu` in `src`
 and for old versions in the search path. Rebuild from a clean checkout.
@@ -81,18 +82,21 @@ python tools/check_upgrade.py
 python tools/check_api.py
 ```
 
-Look for 29 passes. Two check the hash migration. Ten run a v0.9.0
+Look for 33 passes. Two check the hash migration. Ten run a v0.9.0
 client against earlier tags, current source and isolated package units.
 Two run the v1.4.0 counter example against tagged and current source.
 Two repeat this with the v1.5.0 threshold example.
 Two repeat this with the v1.6.0 batch example.
-The remaining eleven checks run the
+Two repeat this with the v1.7.0 compaction example.
+The remaining thirteen checks run the
 [v1.1.0 atomic jobs example](../../examples/documentation/AtomicJobs.pas),
 [striped jobs](../../examples/documentation/StripedJobs.pas),
 [sorted scores](../../examples/documentation/SortedScores.pas),
 [striped counters](../../examples/documentation/StripedCounts.pas), [batch checks](../../examples/documentation/BatchReady.pas),
 [batch claims](../../examples/documentation/ClaimBatch.pas),
-[memory reclamation](../../examples/documentation/AfterBurst.pas) and Delphi-mode FPC consumers for
+[memory reclamation](../../examples/documentation/AfterBurst.pas),
+[capacity planning](../../examples/documentation/PlanImport.pas) and Delphi-mode FPC consumers for
+[reservation](../../tests/CapacityDelphi.lpr),
 [compaction](../../tests/CompactDelphi.lpr),
 [batch operations](../../tests/BatchDelphi.lpr),
 [List](../../tests/SortedListDelphi.lpr) and [Dictionary](../../tests/StripedDictionaryDelphi.lpr) against those units.
@@ -108,20 +112,21 @@ python tools/run_stress.py --seed 7919
 
 | Check | Executions | What a pass tells you |
 |---|---:|---|
-| Full suite | 250 | No errors, failures or unfreed blocks |
+| Full suite | 258 | No errors, failures or unfreed blocks |
 | Concurrent operations | 11 | Workers finish and the checked results agree |
 | Striped thresholds | 4 | Boundary, growth, transfer and independent lock checks pass |
 | Batch claims | 9 | All-or-nothing removal, managed copies, wraparound and worker checks pass |
 | Compaction | 8 | Managed values, copy failure, fragmentation, wrapping and concurrent access pass |
+| Capacity planning | 8 | Growth, load limits, failures, ordering, hash callbacks and concurrency pass |
 | Deadlock tests | 12 | The tested lock sequences complete |
 | Six stress cases × 12 seeds | 72 | Each process reports the requested seed and a clean heap |
 
-**366 executions per locking mode and platform** include intentional repeats. Each extended
+**382 executions per locking mode and platform** include intentional repeats. Each extended
 process has a four-minute timeout. Seeds repeat the generated input, while
 thread scheduling can change. The poor-hash case uses a fixed workload.
 
 If a check fails, keep the seed log, FPCUnit summary and heap log from
 `build-temp/tests/bin/stress/`. Include the seed, OS, compiler and failing
 test name in a [report](https://github.com/ikelaiah/threadsafecollections-fp/issues).
-See the [v1.7.0 release notes](../history/RELEASE-NOTES-v1.7.0.md)
+See the [v1.8.0 release notes](../history/RELEASE-NOTES-v1.8.0.md)
 for the evidence behind the stable release.

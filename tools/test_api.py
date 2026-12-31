@@ -58,6 +58,14 @@ class FreezeTest(unittest.TestCase):
         deque = "  procedure TrimExcess;\n  property Capacity: Integer read GetCapacity;\n"
         self.assertEqual(current.replace(deque, "", 1), before)
 
+    def test_capacity_additions(self):
+        before = (ROOT / "tests/api-v1.7.0.txt").read_text(encoding="utf-8")
+        current = (ROOT / "tests/api-v1.8.0.txt").read_text(encoding="utf-8")
+        reserve = "  procedure EnsureCapacity(Minimum: Integer);\n"
+        helper = "function BucketsForEntries(Entries: Int64): Integer;\n"
+        self.assertEqual(current.count(reserve), 5)
+        self.assertEqual(current.replace(reserve, "").replace(helper, "", 1), before)
+
     def test_consumer(self):
         with tempfile.TemporaryDirectory() as work:
             subprocess.run(["fpc", "-B", "-Cr", "-Co", "-Fusrc", f"-FU{work}", f"-FE{work}",

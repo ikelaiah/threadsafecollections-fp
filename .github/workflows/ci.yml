@@ -211,7 +211,7 @@ jobs:
           sudo apt-get install --yes lazarus fpc
 
       - name: Build the Lazarus package and run the tiny consumer
-        run: bash ./smoke-package.sh 1.7.0
+        run: bash ./smoke-package.sh 1.8.0
 
       - name: Verify clean installs and upgrades from tagged sources
         run: python tools/check_upgrade.py
@@ -243,7 +243,7 @@ jobs:
 
       - name: Build the Lazarus package and run the tiny consumer
         shell: pwsh
-        run: .\smoke-package.ps1 -ExpectedVersion 1.7.0
+        run: .\smoke-package.ps1 -ExpectedVersion 1.8.0
 
       - name: Verify clean installs and upgrades from tagged sources
         run: python tools/check_upgrade.py
@@ -263,7 +263,7 @@ jobs:
 
       - name: Check release metadata consistency
         shell: pwsh
-        run: pwsh -NoProfile -File ./tools/check-release-metadata.ps1 -ExpectedVersion 1.7.0
+        run: pwsh -NoProfile -File ./tools/check-release-metadata.ps1 -ExpectedVersion 1.8.0
 
       - name: Check links, fences, example paths, and stale cheat sheet
         shell: pwsh
@@ -278,6 +278,7 @@ jobs:
           python benchmarks/thresholds/report.py --check
           python benchmarks/batches/report.py --check
           python benchmarks/retention/report.py --check
+          python benchmarks/capacity/report.py --check --all
           python benchmarks/reader-latency/test_report.py
           python tools/check_baseline.py
           python tools/test_build_docs.py

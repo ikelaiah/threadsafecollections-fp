@@ -49,6 +49,7 @@ def main() -> None:
         striped_map = export(work, "v1.4.0", "src")
         threshold = export(work, "v1.5.0", "src")
         batch = export(work, "v1.6.0", "src")
+        compact = export(work, "v1.7.0", "src")
         current = export(work, "HEAD", "src", "package/lazarus")
         migration = (ROOT / "tests/UpgradeHash.lpr").read_bytes()
         exercise(work, "legacy-hash", migration, old / "src", "-B", "-dLEGACY")
@@ -73,6 +74,9 @@ def main() -> None:
         claims = git("show", "v1.6.0:examples/documentation/ClaimBatch.pas")
         exercise(work, "batch-source", claims, batch / "src", "-B")
         exercise(work, "batch-upgrade", claims, current / "src", "-B")
+        burst = git("show", "v1.7.0:examples/documentation/AfterBurst.pas")
+        exercise(work, "compact-source", burst, compact / "src", "-B")
+        exercise(work, "compact-upgrade", burst, current / "src", "-B")
         exercise(work, "upgrade-source", client, current / "src", "-B")
 
         package = current / "package/lazarus"
@@ -93,7 +97,9 @@ def main() -> None:
         exercise(work, "counters-package", counters, units)
         exercise(work, "threshold-package", ready, units)
         exercise(work, "batch-package", claims, units)
-        exercise(work, "compact-package", git("show", "HEAD:examples/documentation/AfterBurst.pas"), units)
+        exercise(work, "compact-package", burst, units)
+        exercise(work, "capacity-package", git("show", "HEAD:examples/documentation/PlanImport.pas"), units)
+        exercise(work, "capacity-delphi", git("show", "HEAD:tests/CapacityDelphi.lpr"), units)
         exercise(work, "compact-delphi", git("show", "HEAD:tests/CompactDelphi.lpr"), units)
         exercise(work, "batch-delphi", git("show", "HEAD:tests/BatchDelphi.lpr"), units)
         exercise(work, "striped-delphi", git("show", "HEAD:tests/StripedDictionaryDelphi.lpr"), units)
