@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="https://github.com/ikelaiah/threadsafecollections-fp/actions/workflows/ci.yml"><img alt="CI example builds" src="https://github.com/ikelaiah/threadsafecollections-fp/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="CHANGELOG.md"><img alt="Version 1.9.0" src="https://img.shields.io/badge/version-1.9.0-8B5CF6.svg"></a>
+  <a href="CHANGELOG.md"><img alt="Version 1.10.0" src="https://img.shields.io/badge/version-1.10.0-8B5CF6.svg"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-1E3A8A.svg"></a>
   <a href="#supported-and-verified-environments"><img alt="Free Pascal 3.2.2 verified" src="https://img.shields.io/badge/Free%20Pascal-3.2.2%20verified-3B82F6.svg"></a>
   <a href="#supported-and-verified-environments"><img alt="Example builds: Windows and Linux" src="https://img.shields.io/badge/example%20builds-Windows%20%7C%20Linux-F59E0B.svg"></a>
@@ -18,14 +18,13 @@
   <a href="https://ikelaiah.github.io/fp-toolkit/"><img alt="Part of FP Toolkit" src="https://img.shields.io/badge/part%20of-FP%20Toolkit-1D3EC2.svg"></a>
 </p>
 
-**v1.9.0** adds [dictionary key batches](docs/guides/dictionary-batches.md).
-Read several values in order with `TryGetValues`, claim every requested job
-with `TryRemoveBatch`, or remove whichever keys exist with `RemoveRange`.
-[Try the example](examples/documentation/ClaimKeys.pas).
+**v1.10.0** adds [deque batch previews](docs/guides/deque.md#batch-previews).
+Use `TryPeekFrontBatch` or `TryPeekBackBatch` to inspect the next group without
+consuming it. [Try the example](examples/documentation/PreviewBatch.pas).
 Copy the whole `src` directory, including `ThreadSafeCollections.Compact.inc`.
 Existing interfaces and locking defaults stay unchanged.
-[Upgrade from v1.8.0](docs/start/upgrading.md) and read
-the [release notes](docs/history/RELEASE-NOTES-v1.9.0.md).
+[Upgrade from v1.9.0](docs/start/upgrading.md) and read
+the [release notes](docs/history/RELEASE-NOTES-v1.10.0.md).
 See [what the 1.x API guarantees](docs/reference/api-freeze.md).
 
 Choose a collection by the operation your program needs most. Each instance
@@ -73,7 +72,7 @@ under `build-temp/`.
 Clone the repository:
 
 ```text
-git clone --branch v1.9.0 https://github.com/ikelaiah/threadsafecollections-fp.git
+git clone --branch v1.10.0 https://github.com/ikelaiah/threadsafecollections-fp.git
 cd threadsafecollections-fp
 ```
 

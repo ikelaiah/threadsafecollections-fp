@@ -78,6 +78,15 @@ class FreezeTest(unittest.TestCase):
             current = current.replace(signature, "")
         self.assertEqual(current, before)
 
+    def test_deque_peek_additions(self):
+        before = (ROOT / "tests/api-v1.9.0.txt").read_text(encoding="utf-8")
+        current = (ROOT / "tests/api-v1.10.0.txt").read_text(encoding="utf-8")
+        for end in ("Front", "Back"):
+            line = f"  function TryPeek{end}Batch(Amount: Integer; out Items: specialize TArray<T>): Boolean;\n"
+            self.assertEqual(current.count(line), 1)
+            current = current.replace(line, "")
+        self.assertEqual(current, before)
+
     def test_consumer(self):
         with tempfile.TemporaryDirectory() as work:
             subprocess.run(["fpc", "-B", "-Cr", "-Co", "-Fusrc", f"-FU{work}", f"-FE{work}",

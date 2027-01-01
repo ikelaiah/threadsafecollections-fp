@@ -9,6 +9,9 @@ uses fpcunit;
 type
   TBatchTests = class(TTestCase)
   published
+    procedure TestPeekSizes;
+    procedure TestPeekWrap;
+    procedure TestPeekLifetime;
     procedure TestSizeContract;
     procedure TestWrappedDeque;
     procedure TestCursorAndGrowth;
@@ -30,6 +33,96 @@ type
   TKeys = specialize TThreadSafeHashSet<Integer>;
   TParts = specialize TStripedHashSet<Integer>;
   TIntArray = specialize TArray<Integer>;
+
+procedure TBatchTests.TestPeekSizes;
+var
+  Q: TQueue;
+  A: TIntArray;
+begin
+  Q := TQueue.Create;
+  try
+    AssertTrue(Q.TryPeekBackBatch(0,A));
+    AssertFalse(Q.TryPeekFrontBatch(1,A));
+    Q.PushBack(42);
+    AssertTrue(Q.TryPeekFrontBatch(1,A));
+    AssertEquals(42,A[0]);
+    AssertFalse(Q.TryPeekBackBatch(High(Integer),A));
+    AssertEquals(0,Length(A));
+    AssertTrue(Q.TryPeekFrontBatch(0,A));
+    try
+      Q.TryPeekFrontBatch(-1,A);
+      Fail('Negative amount');
+    except on EArgumentOutOfRangeException do ; end;
+    try
+      Q.TryPeekBackBatch(-1,A);
+      Fail('Negative amount');
+    except on EArgumentOutOfRangeException do ; end;
+    AssertEquals(42,Q.PopBack);
+  finally
+    Q.Free;
+  end;
+end;
+
+procedure TBatchTests.TestPeekWrap;
+var
+  Q: TQueue;
+  A,B: TIntArray;
+  I,J,K: Integer;
+  Token: ILockToken;
+begin
+  Q := TQueue.Create(16);
+  try
+    Token := Q.Lock;
+    for I := 0 to 15 do Q.PushBack(I);
+    for I := 0 to 31 do
+    begin
+      for K := 0 to 16 do
+      begin
+        AssertTrue(Q.TryPeekFrontBatch(K,A));
+        AssertTrue(Q.TryPeekBackBatch(K,B));
+        AssertEquals(K,Length(A));
+        AssertEquals(K,Length(B));
+        for J := 0 to K-1 do
+        begin
+          AssertEquals(I+J,A[J]);
+          AssertEquals(I+15-J,B[J]);
+        end;
+      end;
+      AssertEquals(16,Q.Count);
+      AssertEquals(16,Q.Capacity);
+      AssertEquals(I,Q.PopFront);
+      Q.PushBack(I+16);
+    end;
+    Q.PushFront(-1);
+    AssertTrue(Q.TryPeekBackBatch(17,A));
+    AssertTrue(Q.TryPopBackBatch(17,B));
+    for I := 0 to 16 do AssertEquals(A[I],B[I]);
+  finally
+    Token := nil;
+    Q.Free;
+  end;
+end;
+
+procedure TBatchTests.TestPeekLifetime;
+var
+  Q: specialize TThreadSafeDeque<string>;
+  A,B: specialize TArray<string>;
+begin
+  Q := specialize TThreadSafeDeque<string>.Create;
+  try
+    Q.PushRangeBack(['first',IntToStr(123),'last']);
+    AssertTrue(Q.TryPeekBackBatch(2,A));
+    A[0] := 'changed';
+    AssertEquals('last',Q.PopBack);
+    AssertTrue(Q.TryPeekFrontBatch(2,B));
+    Q.Clear;
+  finally
+    Q.Free;
+  end;
+  AssertEquals('123',A[1]);
+  AssertEquals('first',B[0]);
+  AssertEquals('123',B[1]);
+end;
 
 procedure TBatchTests.TestSizeContract;
 var
@@ -300,6 +393,12 @@ begin
       Q.PushBack(V);
     end;
     FailCopy := True;
+    AssertTrue(Q.TryPeekFrontBatch(1,A));
+    AssertTrue(Q.TryPeekBackBatch(1,A));
+    try
+      Q.TryPeekBackBatch(2,A);
+      Fail('Missing peek copy exception');
+    except on ECopyFailure do ; end;
     try
       S.TryTakeBatch(3,A);
       Fail('Missing set copy exception');
@@ -387,6 +486,18 @@ begin
     begin
       if Assigned(Q) then
       begin
+        // A preview is consistent but can go stale before the claim.
+        if Odd(Id) then Ok := Q.TryPeekBackBatch(BatchSize,A)
+        else Ok := Q.TryPeekFrontBatch(BatchSize,A);
+        if Ok then
+        begin
+          if Length(A)<>BatchSize then raise Exception.Create('Partial preview');
+          for J := 1 to High(A) do
+            if (Odd(Id) and (A[J]>=A[J-1])) or
+               (not Odd(Id) and (A[J]<=A[J-1])) then
+              raise Exception.Create('Out of order preview');
+        end
+        else if Length(A)<>0 then raise Exception.Create('Nonempty failed preview');
         if Odd(Id) then Ok := Q.TryPopBackBatch(BatchSize,A)
         else Ok := Q.TryPopFrontBatch(BatchSize,A);
       end

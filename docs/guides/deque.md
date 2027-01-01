@@ -13,6 +13,46 @@ The current implementation lives in `src/ThreadSafeCollections.Deque.pas`.
 Use [atomic batch processing](atomic-batches.md) to remove an exact
 number of items under one lock. Back batches return the last item first.
 
+## Batch previews
+
+A monitor wants to show the next five jobs in a long queue. Calling
+`PeekFront` five times can show the same job five times. Calling
+`ToArray` copies every pending job. The concrete Deque can instead copy
+exactly five items in one operation with `TryPeekFrontBatch(5, Items)`.
+
+Declare `Items: specialize TArray<string>` for a string deque in ObjFPC
+mode. The [runnable example](../../examples/documentation/PreviewBatch.pas)
+starts with `[build, test, publish]` from front to back.
+
+| Operation | Result | Items left |
+|---|---|---:|
+| `TryPeekFrontBatch(2, Items)` | build, test | 3 |
+| `TryPeekBackBatch(2, Items)` | publish, test | 3 |
+| `TryPopFrontBatch(2, Items)` | build, test | 1 |
+
+- A shortage returns false with an empty array. Zero succeeds with an
+  empty array. A negative amount raises `EArgumentOutOfRangeException`.
+- The deque holds its lock through the size check and all copies. Both
+  methods leave order, count and capacity unchanged. **A preview reserves
+  nothing.** Another worker can pop or push before your next call. Use
+  the values returned by the successful claim when processing jobs.
+  If a decision depends on those exact items, hold a `Lock` token across
+  preview and claim and keep the decision short.
+- The output owns its array storage. Object references still point to
+  the same objects. Copy hooks must avoid re-entry. If copying raises,
+  the deque stays intact. Discard the output on exception.
+
+The implementation starts at the head or one slot before the tail. It
+steps forward or backward and masks each position by `Capacity - 1`.
+This works even when the requested group crosses the buffer boundary.
+A peek stops after copying. A pop continues by clearing the slots and
+advancing the matching end.
+
+Copying fewer managed values also reduces reference-count work.
+The [snapshot comparison](../../benchmarks/deque-peeks/README.md)
+shows when this matters. Prefer `ToArray` for a complete snapshot.
+Passing a separately read `Count` to a preview can race with a writer.
+
 ## Start with a working example
 
 Build [all examples](../project/building.md#building-all-examples), then run
@@ -98,6 +138,8 @@ Safe operations:
 ```pascal
 function TryPopFront(out AValue: T): Boolean;
 function TryPopBack(out AValue: T): Boolean;
+function TryPeekFrontBatch(Amount: Integer; out Items: specialize TArray<T>): Boolean;
+function TryPeekBackBatch(Amount: Integer; out Items: specialize TArray<T>): Boolean;
 function TryPopFrontBatch(Amount: Integer; out Items: specialize TArray<T>): Boolean;
 function TryPopBackBatch(Amount: Integer; out Items: specialize TArray<T>): Boolean;
 function TryPeekFront(out AValue: T): Boolean;
@@ -181,7 +223,7 @@ This is intentional. It releases references for managed types such as `string`, 
 | `PushFront`, `PushBack` | O(1) amortized, O(n) when growing |
 | `PopFront`, `PopBack` | O(1) |
 | `TryPopFront`, `TryPopBack` | O(1) |
-| `TryPopFrontBatch`, `TryPopBackBatch` | O(Amount) on success, O(1) for shortage |
+| `TryPeekFrontBatch`, `TryPeekBackBatch`, `TryPopFrontBatch`, `TryPopBackBatch` | O(Amount) on success, O(1) for shortage |
 | `PeekFront`, `PeekBack` | O(1) |
 | `TryPeekFront`, `TryPeekBack` | O(1) |
 | `Count`, `IsEmpty` | O(1) |

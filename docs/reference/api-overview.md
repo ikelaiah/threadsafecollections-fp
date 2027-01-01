@@ -84,6 +84,11 @@ The concrete dictionaries expose `TryGetValues` and `TryRemoveBatch`
 with ordered `TValueArray` results. Use `RemoveRange` for cleanup when
 missing keys are acceptable. See [key batches](../guides/dictionary-batches.md).
 
+## Deque batch previews
+
+Use [TryPeekFrontBatch or TryPeekBackBatch](../guides/deque.md#batch-previews)
+on the concrete Deque for a non-consuming view in pop order.
+
 ## Atomic batch claims
 
 Use `TryPopFrontBatch` and `TryPopBackBatch` on the concrete Deque or

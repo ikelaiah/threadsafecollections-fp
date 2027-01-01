@@ -16,6 +16,7 @@ provide the guarantees below.
 - **Single operations.** Use `TryAdd`, `AddOrSetValue` or `TryPopFront` to
   check and update in one call. A separate check can become stale. Operations
   spanning two collections do not provide a joint snapshot.
+- **Deque previews.** [Batch peeks](../guides/deque.md#batch-previews) copy one consistent group under the lock. They reserve no items.
 - **Batch claims.** [Exact batch methods](../guides/atomic-batches.md)
   keep the collection unchanged on shortage. Copy and cleanup hooks must
   avoid re-entry. Cleanup must never raise.
@@ -104,7 +105,7 @@ only shrinks buckets. Avoid mutation during live enumeration.
 
 ## Supported and verified environments
 
-v1.9.0 supports Free Pascal 3.2.2 in `objfpc` mode
+v1.10.0 supports Free Pascal 3.2.2 in `objfpc` mode
 with long strings, on Windows and Linux x86-64. The Lazarus column applies
 only to the optional package build. A direct `-Fu` build needs FPC with
 `fcl-base` and `rtl-generics`.
@@ -115,7 +116,7 @@ only to the optional package build. A direct `-Fu` build needs FPC with
 | Ubuntu 26.04.1 LTS | x86_64-linux | 3.2.2 | 4.4 | Linux CI |
 | Windows 11 build 26300 | x86_64-win64 | 3.2.2 | 4.8 | Local package consumer, API client, tests and [timings](../guides/performance.md) |
 
-Both CI targets compile all 16 examples, verify 17 documented outputs,
+Both CI targets compile all 16 examples, verify 18 documented outputs,
 check the frozen API client and benchmark accounting, run the FPCUnit
 suite with HeapTrc and build a Lazarus package consumer. Linux also checks
 the documentation and the published benchmark tables.

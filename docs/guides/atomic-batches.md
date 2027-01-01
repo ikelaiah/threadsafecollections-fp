@@ -13,6 +13,8 @@ asks for 32 can leave a short final batch behind.
 
 ## Choose the operation
 
+For a read-only look at either end of a deque, use a [batch preview](deque.md#batch-previews). Its result can become stale before the next call.
+
 Use the concrete types and an output of type `specialize TArray<T>`
 in ObjFPC mode. Existing interfaces keep their original members.
 

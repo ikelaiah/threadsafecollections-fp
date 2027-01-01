@@ -8,7 +8,7 @@
 >
 > Regenerate from the repository root with: `pwsh -File ./tools/generate-cheatsheet.ps1`
 
-Package version: `1.9.0`
+Package version: `1.10.0`
 
 ## Source Inputs
 
@@ -196,6 +196,8 @@ See [sorted operations](../guides/list.md#sorted-operations) for bounds, order a
 
 ### Deque members outside IThreadSafeDeque
 
+- `function TryPeekFrontBatch(Amount: Integer; out Items: specialize TArray<T>): Boolean;`
+- `function TryPeekBackBatch(Amount: Integer; out Items: specialize TArray<T>): Boolean;`
 - `function TryPopFrontBatch(Amount: Integer; out Items: specialize TArray<T>): Boolean;`
 - `function TryPopBackBatch(Amount: Integer; out Items: specialize TArray<T>): Boolean;`
 - `function ToArray: specialize TArray<T>;`

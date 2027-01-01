@@ -355,6 +355,8 @@ $lines.Add('')
 Add-DeclarationList $lines 'Deque members outside IThreadSafeDeque' (Select-DeclarationsByName -Statements $dequeStatements -Names @(
   'ToArray',
   'CopyTo',
+  'TryPeekFrontBatch',
+  'TryPeekBackBatch',
   'TryPopFrontBatch',
   'TryPopBackBatch',
   'EnsureCapacity',

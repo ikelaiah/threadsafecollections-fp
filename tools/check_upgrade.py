@@ -51,6 +51,7 @@ def main() -> None:
         batch = export(work, "v1.6.0", "src")
         compact = export(work, "v1.7.0", "src")
         capacity = export(work, "v1.8.0", "src")
+        keys = export(work, "v1.9.0", "src")
         current = export(work, "HEAD", "src", "package/lazarus")
         migration = (ROOT / "tests/UpgradeHash.lpr").read_bytes()
         exercise(work, "legacy-hash", migration, old / "src", "-B", "-dLEGACY")
@@ -81,6 +82,9 @@ def main() -> None:
         plan = git("show", "v1.8.0:examples/documentation/PlanImport.pas")
         exercise(work, "capacity-source", plan, capacity / "src", "-B")
         exercise(work, "capacity-upgrade", plan, current / "src", "-B")
+        claim_keys = git("show", "v1.9.0:examples/documentation/ClaimKeys.pas")
+        exercise(work, "keys-source", claim_keys, keys / "src", "-B")
+        exercise(work, "keys-upgrade", claim_keys, current / "src", "-B")
         exercise(work, "upgrade-source", client, current / "src", "-B")
 
         package = current / "package/lazarus"
@@ -103,7 +107,9 @@ def main() -> None:
         exercise(work, "batch-package", claims, units)
         exercise(work, "compact-package", burst, units)
         exercise(work, "capacity-package", plan, units)
-        exercise(work, "keys-package", git("show", "HEAD:examples/documentation/ClaimKeys.pas"), units)
+        exercise(work, "keys-package", claim_keys, units)
+        exercise(work, "peek-package", git("show", "HEAD:examples/documentation/PreviewBatch.pas"), units)
+        exercise(work, "peek-delphi", git("show", "HEAD:tests/PeekDelphi.lpr"), units)
         exercise(work, "keys-delphi", git("show", "HEAD:tests/DictionaryBatchDelphi.lpr"), units)
         exercise(work, "capacity-delphi", git("show", "HEAD:tests/CapacityDelphi.lpr"), units)
         exercise(work, "compact-delphi", git("show", "HEAD:tests/CompactDelphi.lpr"), units)

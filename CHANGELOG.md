@@ -10,6 +10,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.10.0]
+
+- Added `TryPeekFrontBatch` and `TryPeekBackBatch` to the concrete Deque.
+  Both return an exact group in pop order without removing it.
+  [Usage and trade-offs](docs/guides/deque.md#batch-previews) include a
+  [comparison with full snapshots](benchmarks/deque-peeks/README.md).
+
 ## [1.9.0] - 2027-01-01
 
 - Added ordered `TryGetValues`, all-or-nothing `TryRemoveBatch` and

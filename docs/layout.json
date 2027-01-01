@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "release": "1.9.0",
+  "release": "1.10.0",
   "site_title": "ThreadSafeCollections-FP documentation",
   "description": "Practical ThreadSafeCollections-FP documentation for concurrent Free Pascal collections.",
   "required_pages": [
@@ -60,6 +60,7 @@
     "history/RELEASE-NOTES-v1.7.0.md",
     "history/RELEASE-NOTES-v1.8.0.md",
     "history/RELEASE-NOTES-v1.9.0.md",
+    "history/RELEASE-NOTES-v1.10.0.md",
     "history/PR_v0.8.1.md",
     "history/PR_v0.8.5.md",
     "history/PR_v0.8.6.md",
@@ -84,6 +85,7 @@
     "history/PR_v1.7.0.md",
     "history/PR_v1.8.0.md",
     "history/PR_v1.9.0.md",
+    "history/PR_v1.10.0.md",
     "history/HashSet-Constructor-Evolution.md",
     "history/Debugging-Tale.md",
     "history/MAINTAINABILITY_IMPROVEMENTS.md"
@@ -95,7 +97,7 @@
         { "path": "index.md", "title": "Introduction" },
         { "path": "start/index.md", "title": "Start Here" },
         { "path": "start/installation.md", "title": "Installation" },
-        { "path": "start/upgrading.md", "title": "Upgrade to v1.9.0" },
+        { "path": "start/upgrading.md", "title": "Upgrade to v1.10.0" },
         { "path": "start/quick-start.md", "title": "Quick Start" },
         { "path": "start/learning-path.md", "title": "Learning Path" },
         { "path": "start/cheat-sheet.md", "title": "Cheat Sheet" }
@@ -162,6 +164,7 @@
     "history/RELEASE-NOTES-v1.7.0.md",
     "history/RELEASE-NOTES-v1.8.0.md",
     "history/RELEASE-NOTES-v1.9.0.md",
+    "history/RELEASE-NOTES-v1.10.0.md",
     "history/PR_v0.8.1.md",
     "history/PR_v0.8.5.md",
     "history/PR_v0.8.6.md",
@@ -186,6 +189,7 @@
     "history/PR_v1.7.0.md",
     "history/PR_v1.8.0.md",
     "history/PR_v1.9.0.md",
+    "history/PR_v1.10.0.md",
     "history/HashSet-Constructor-Evolution.md",
     "history/Debugging-Tale.md",
     "history/MAINTAINABILITY_IMPROVEMENTS.md"
@@ -204,7 +208,7 @@
     },
     "actions": [
       { "label": "Get Started", "path": "start/quick-start.md" },
-      { "label": "Upgrade to v1.9.0", "path": "start/upgrading.md" },
+      { "label": "Upgrade to v1.10.0", "path": "start/upgrading.md" },
       { "label": "API Reference", "path": "reference/api-overview.md" }
     ],
     "cards": [

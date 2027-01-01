@@ -6,6 +6,8 @@ below records a particular revision and workload. The [v1.3.2 lock striping guid
 
 ## Studies by revision
 
+The [v1.10.0 deque study](../../benchmarks/deque-peeks/README.md) compares copying a requested group with copying every item, including full-length controls.
+
 The [v1.9.0 key batch study](../../benchmarks/dictionary-batches/README.md)
 compares a v1.8.0 lock token and loop with one call per group. Read
 [how a claim works](dictionary-batches.md) before choosing a batch size.
