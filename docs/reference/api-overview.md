@@ -89,6 +89,11 @@ missing keys are acceptable. See [key batches](../guides/dictionary-batches.md).
 Use [TryPeekFrontBatch or TryPeekBackBatch](../guides/deque.md#batch-previews)
 on the concrete Deque for a non-consuming view in pop order.
 
+## Bounded batch pops
+
+Use [PopFrontUpTo or PopBackUpTo](../guides/deque.md#bounded-batch-pops)
+on the concrete Deque to remove up to a limit. Both return the number removed.
+
 ## Atomic batch claims
 
 Use `TryPopFrontBatch` and `TryPopBackBatch` on the concrete Deque or

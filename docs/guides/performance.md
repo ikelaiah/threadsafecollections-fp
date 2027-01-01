@@ -6,6 +6,8 @@ below records a particular revision and workload. The [v1.3.2 lock striping guid
 
 ## Studies by revision
 
+The [v1.11.0 drain study](../../benchmarks/deque-drain/README.md) compares a bounded pop with a lock token, count check and exact pop on the same build.
+
 The [v1.10.0 deque study](../../benchmarks/deque-peeks/README.md) compares copying a requested group with copying every item, including full-length controls.
 
 The [v1.9.0 key batch study](../../benchmarks/dictionary-batches/README.md)

@@ -9,6 +9,10 @@ uses fpcunit;
 type
   TBatchTests = class(TTestCase)
   published
+    procedure TestUpToLimits;
+    procedure TestUpToWrap;
+    procedure TestUpToManaged;
+    procedure TestUpToConcurrent;
     procedure TestPeekSizes;
     procedure TestPeekWrap;
     procedure TestPeekLifetime;
@@ -33,6 +37,98 @@ type
   TKeys = specialize TThreadSafeHashSet<Integer>;
   TParts = specialize TStripedHashSet<Integer>;
   TIntArray = specialize TArray<Integer>;
+
+procedure TBatchTests.TestUpToLimits;
+var
+  Q: TQueue;
+  A: TIntArray;
+begin
+  Q := TQueue.Create;
+  try
+    AssertEquals(0,Q.PopFrontUpTo(High(Integer),A));
+    Q.PushRangeBack([1,2,3]);
+    AssertFalse(Q.TryPopBackBatch(4,A));
+    AssertEquals(1,Q.PopFrontUpTo(1,A));
+    AssertEquals(1,A[0]);
+    AssertEquals(0,Q.PopBackUpTo(0,A));
+    AssertEquals(0,Length(A));
+    try
+      Q.PopFrontUpTo(-1,A);
+      Fail('negative maximum');
+    except on EArgumentOutOfRangeException do ; end;
+    try
+      Q.PopBackUpTo(Low(Integer),A);
+      Fail('negative maximum');
+    except on EArgumentOutOfRangeException do ; end;
+    AssertEquals(2,Q.PopBackUpTo(High(Integer),A));
+    AssertEquals(2,Length(A));
+    AssertEquals(3,A[0]);
+    AssertEquals(2,A[1]);
+    AssertEquals(0,Q.PopBackUpTo(1,A));
+    AssertEquals(0,Length(A));
+  finally
+    Q.Free;
+  end;
+end;
+
+procedure TBatchTests.TestUpToWrap;
+var
+  Q: TQueue;
+  A: TIntArray;
+  Offset,Limit,I,N: Integer;
+  Back: Boolean;
+  Token: ILockToken;
+begin
+  for Back := False to True do
+    for Offset := 0 to 15 do
+      for Limit := 0 to 18 do
+      begin
+        Q := TQueue.Create(16);
+        try
+          Token := Q.Lock;
+          for I := 1 to Offset do Q.PushBack(-1);
+          for I := 1 to Offset do Q.PopFront;
+          for I := 0 to 15 do Q.PushBack(I);
+          if Back then N := Q.PopBackUpTo(Limit,A)
+          else N := Q.PopFrontUpTo(Limit,A);
+          if Limit>16 then AssertEquals(16,N) else AssertEquals(Limit,N);
+          AssertEquals(N,Length(A));
+          for I := 0 to N-1 do
+            if Back then AssertEquals(15-I,A[I]) else AssertEquals(I,A[I]);
+          AssertEquals(16,Q.Capacity);
+          AssertEquals(16-N,Q.Count);
+          Q.PushFront(-1);
+          Q.PushBack(16);
+          AssertEquals(-1,Q.PopFront);
+          for I := 0 to 15-N do
+            if Back then AssertEquals(I,Q.PopFront) else AssertEquals(I+N,Q.PopFront);
+          AssertEquals(16,Q.PopFront);
+        finally
+          Token := nil;
+          Q.Free;
+        end;
+      end;
+end;
+
+procedure TBatchTests.TestUpToManaged;
+var
+  Q: specialize TThreadSafeDeque<string>;
+  A,B: specialize TArray<string>;
+begin
+  Q := specialize TThreadSafeDeque<string>.Create;
+  try
+    Q.PushRangeBack([IntToStr(123),IntToStr(456),IntToStr(789)]);
+    AssertEquals(1,Q.PopFrontUpTo(1,A));
+    AssertEquals(2,Q.PopBackUpTo(4,B));
+    Q.PushBack('again');
+    Q.TrimExcess;
+  finally
+    Q.Free;
+  end;
+  AssertEquals('123',A[0]);
+  AssertEquals('789',B[0]);
+  AssertEquals('456',B[1]);
+end;
 
 procedure TBatchTests.TestPeekSizes;
 var
@@ -393,6 +489,11 @@ begin
       Q.PushBack(V);
     end;
     FailCopy := True;
+    try
+      Q.PopBackUpTo(8,A);
+      Fail('missing copy exception on short batch');
+    except on ECopyFailure do ; end;
+    AssertEquals(3,Q.Count);
     AssertTrue(Q.TryPeekFrontBatch(1,A));
     AssertTrue(Q.TryPeekBackBatch(1,A));
     try
@@ -452,13 +553,14 @@ const
   BatchSize = 16;
 
 type
-  TMode = (Queue, Plain, Striped);
+  TMode = (Queue, Plain, Striped, Bounded);
   TWorker = class(TThread)
     Q: TQueue;
     R: TParts;
     S: TKeys;
     Gate,Done: TEvent;
     Id: Integer;
+    UpTo: Boolean;
     Values: array[0..Total div Consumers-1] of Integer;
     procedure Execute; override;
   end;
@@ -466,7 +568,7 @@ type
 procedure TWorker.Execute;
 var
   A: TIntArray;
-  I,J: Integer;
+  I,J,N: Integer;
   Ok: Boolean;
   Deadline: QWord;
 begin
@@ -484,7 +586,16 @@ begin
     I := 0;
     while I<Length(Values) do
     begin
-      if Assigned(Q) then
+      N := BatchSize;
+      if UpTo then
+      begin
+        N := 23;
+        if Length(Values)-I<N then N := Length(Values)-I;
+        if Odd(Id) then N := Q.PopBackUpTo(N,A)
+        else N := Q.PopFrontUpTo(N,A);
+        Ok := N>0;
+      end
+      else if Assigned(Q) then
       begin
         // A preview is consistent but can go stale before the claim.
         if Odd(Id) then Ok := Q.TryPeekBackBatch(BatchSize,A)
@@ -505,9 +616,9 @@ begin
       else Ok := R.TryTakeBatch(BatchSize,A);
       if Ok then
       begin
-        if Length(A)<>BatchSize then raise Exception.Create('Partial claim');
+        if Length(A)<>N then raise Exception.Create('Partial claim');
         for J := 0 to High(A) do Values[I+J] := A[J];
-        Inc(I,BatchSize);
+        Inc(I,N);
       end
       else
       begin
@@ -535,7 +646,7 @@ begin
   R := nil;
   S := nil;
   case Mode of
-    Queue: Q := TQueue.Create;
+    Queue,Bounded: Q := TQueue.Create;
     Plain: S := TThreadSafeHashSetInteger.Create;
     Striped: R := TStripedHashSetInteger.Create;
   end;
@@ -545,6 +656,7 @@ begin
   begin
     Workers[I] := TWorker.Create(True);
     Workers[I].Id := I;
+    Workers[I].UpTo := Mode=Bounded;
     Workers[I].Q := Q;
     Workers[I].S := S;
     Workers[I].R := R;
@@ -581,6 +693,11 @@ begin
     R.Free;
     S.Free;
   end;
+end;
+
+procedure TBatchTests.TestUpToConcurrent;
+begin
+  RunWorkers(Bounded);
 end;
 
 procedure TBatchTests.TestConcurrentQueues;

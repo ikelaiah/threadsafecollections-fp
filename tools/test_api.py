@@ -87,6 +87,15 @@ class FreezeTest(unittest.TestCase):
             current = current.replace(line, "")
         self.assertEqual(current, before)
 
+    def test_deque_drain_additions(self):
+        before = (ROOT / "tests/api-v1.10.0.txt").read_text(encoding="utf-8")
+        current = (ROOT / "tests/api-v1.11.0.txt").read_text(encoding="utf-8")
+        for end in ("Front", "Back"):
+            line = f"  function Pop{end}UpTo(Maximum: Integer; out Items: specialize TArray<T>): Integer;\n"
+            self.assertEqual(current.count(line), 1)
+            current = current.replace(line, "")
+        self.assertEqual(current, before)
+
     def test_consumer(self):
         with tempfile.TemporaryDirectory() as work:
             subprocess.run(["fpc", "-B", "-Cr", "-Co", "-Fusrc", f"-FU{work}", f"-FE{work}",

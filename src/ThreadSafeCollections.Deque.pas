@@ -19,6 +19,8 @@ type
       DEFAULT_INITIAL_CAPACITY = 16;  // Default number of elements to allocate initially
 
   private
+    type TBatchAction = (baPeek, baPop, baPopUpTo);
+  private
     FLock: TRecursiveCriticalSection;  // Re-entrant lock; see ThreadSafeCollections.Interfaces
     FBuffer: array of T;          // v0.8: Circular array buffer for storing elements
     FHead: Integer;               // v0.8: Index of the first element (front)
@@ -28,7 +30,8 @@ type
 
     // Caller holds FLock. Resizing linearizes a wrapped buffer in one pass.
     procedure ResizeBuffer(Required: Int64);
-    function ReadBatch(Amount: Integer; FromBack, Remove: Boolean; out Items: specialize TArray<T>): Boolean;
+    function ReadBatch(Amount: Integer; FromBack: Boolean; Action: TBatchAction;
+      out Items: specialize TArray<T>): Integer;
 
     {
       Retrieves the current number of elements in the deque in a thread-safe manner.
@@ -129,6 +132,10 @@ type
       Attempts to remove the item from the back of the deque without raising an exception if the deque is empty.
     }
     function TryPopBack(out AValue: T): Boolean;
+
+    // Remove at most Maximum items in pop order and return the number taken.
+    function PopFrontUpTo(Maximum: Integer; out Items: specialize TArray<T>): Integer;
+    function PopBackUpTo(Maximum: Integer; out Items: specialize TArray<T>): Integer;
 
     // Inspect exactly Amount items in pop order without consuming them.
     function TryPeekFrontBatch(Amount: Integer; out Items: specialize TArray<T>): Boolean;
@@ -339,17 +346,23 @@ begin
   end;
 end;
 
-function TThreadSafeDeque.ReadBatch(Amount: Integer; FromBack, Remove: Boolean;
-  out Items: specialize TArray<T>): Boolean;
+function TThreadSafeDeque.ReadBatch(Amount: Integer; FromBack: Boolean; Action: TBatchAction;
+  out Items: specialize TArray<T>): Integer;
 var
   I, Start, Step, Pos, Mask: Integer;
 begin
   Items := nil;
   if Amount < 0 then raise EArgumentOutOfRangeException.Create(ERR_INVALID_INDEX_OR_COUNT);
-  if Amount = 0 then Exit(True);
+  if Amount = 0 then Exit(0);
   FLock.Acquire;
   try
-    if Amount > FCount then Exit(False);
+    // Only an exact request can fail for shortage. Zero is a valid count.
+    if Amount > FCount then
+    begin
+      if Action <> baPopUpTo then Exit(-1);
+      Amount := FCount;
+      if Amount = 0 then Exit(0);
+    end;
     SetLength(Items, Amount);
     Mask := FCapacity - 1;
     if FromBack then
@@ -369,7 +382,7 @@ begin
       Items[I] := FBuffer[Pos];
       Pos := (Pos + Step) and Mask;
     end;
-    if not Remove then Exit(True);
+    if Action = baPeek then Exit(Amount);
     Pos := Start;
     for I := 0 to Amount - 1 do
     begin
@@ -379,30 +392,40 @@ begin
     if FromBack then FTail := (FTail - Amount) and Mask
     else FHead := Pos;
     Dec(FCount, Amount);
-    Result := True;
+    Result := Amount;
   finally
     FLock.Release;
   end;
 end;
 
+function TThreadSafeDeque.PopFrontUpTo(Maximum: Integer; out Items: specialize TArray<T>): Integer;
+begin
+  Result := ReadBatch(Maximum, False, baPopUpTo, Items);
+end;
+
 function TThreadSafeDeque.TryPeekFrontBatch(Amount: Integer; out Items: specialize TArray<T>): Boolean;
 begin
-  Result := ReadBatch(Amount, False, False, Items);
+  Result := ReadBatch(Amount, False, baPeek, Items) >= 0;
 end;
 
 function TThreadSafeDeque.TryPopFrontBatch(Amount: Integer; out Items: specialize TArray<T>): Boolean;
 begin
-  Result := ReadBatch(Amount, False, True, Items);
+  Result := ReadBatch(Amount, False, baPop, Items) >= 0;
+end;
+
+function TThreadSafeDeque.PopBackUpTo(Maximum: Integer; out Items: specialize TArray<T>): Integer;
+begin
+  Result := ReadBatch(Maximum, True, baPopUpTo, Items);
 end;
 
 function TThreadSafeDeque.TryPeekBackBatch(Amount: Integer; out Items: specialize TArray<T>): Boolean;
 begin
-  Result := ReadBatch(Amount, True, False, Items);
+  Result := ReadBatch(Amount, True, baPeek, Items) >= 0;
 end;
 
 function TThreadSafeDeque.TryPopBackBatch(Amount: Integer; out Items: specialize TArray<T>): Boolean;
 begin
-  Result := ReadBatch(Amount, True, True, Items);
+  Result := ReadBatch(Amount, True, baPop, Items) >= 0;
 end;
 
 function TThreadSafeDeque.TryPopFront(out AValue: T): Boolean;

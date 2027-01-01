@@ -1,7 +1,7 @@
-# Upgrade to v1.10.0
+# Upgrade to v1.11.0
 
-**Using v1.0.x through v1.9.0? Rebuild with the same collection calls.**
-v1.10.0 keeps the [frozen source API](../reference/api-freeze.md). Keep
+**Using v1.0.x through v1.10.0? Rebuild with the same collection calls.**
+v1.11.0 keeps the [frozen source API](../reference/api-freeze.md). Keep
 your current build so you can run the same workload on both versions.
 
 ## Choose your starting point
@@ -9,6 +9,7 @@ your current build so you can run the same workload on both versions.
 | Starting point | First step | What to check |
 |---|---|---|
 | New project | Follow the [five-minute example](quick-start.md) | The first `10` moves from index 0 to 3 when you reverse the sort. |
+| v1.10.0 | Rebuild from clean units | Use [bounded batch pops](../guides/deque.md#bounded-batch-pops) when a shorter group is useful. Exact requests keep their existing behavior. |
 | v1.9.0 | Rebuild from clean units | [Deque batch previews](../guides/deque.md#batch-previews) are optional. A preview leaves items available to other consumers. |
 | v1.8.0 | Rebuild from clean units | [Dictionary key batches](../guides/dictionary-batches.md) are optional. Use the concrete class and `TValueArray` for ordered results. |
 | v1.7.0 | Rebuild from clean units | [Capacity planning](../guides/capacity.md) is optional. At exactly 75% load, a bulk insert can use fewer buckets. |
@@ -26,12 +27,12 @@ your current build so you can run the same workload on both versions.
 
 ## Build side by side
 
-Clone v1.10.0 into its own directory. These commands keep your current
+Clone v1.11.0 into its own directory. These commands keep your current
 checkout untouched and retain the tags needed for the upgrade check.
 
 ```console
-git clone --branch v1.10.0 https://github.com/ikelaiah/threadsafecollections-fp.git tsc-1.10.0
-cd tsc-1.10.0
+git clone --branch v1.11.0 https://github.com/ikelaiah/threadsafecollections-fp.git tsc-1.11.0
+cd tsc-1.11.0
 ```
 
 Choose **one** route for your application. Both use FPC 3.2.2 on
@@ -43,8 +44,8 @@ Choose **one** route for your application. Both use FPC 3.2.2 on
   directory for compiled units. [Installation](installation.md) has the command.
 - **Lazarus** — open `package/lazarus/ThreadSafeCollections.lpk`, rebuild
   the package and add it to the project requirements. Lazarus displays a
-  numeric version of `1.10.0`. Check that the description ends its first
-  line with `v1.10.0`. Rebuild even if the version number looks unchanged.
+  numeric version of `1.11.0`. Check that the description ends its first
+  line with `v1.11.0`. Rebuild even if the version number looks unchanged.
 
 If Lazarus reports an ambiguous unit, check for a stale `.ppu` in `src`
 and for old versions in the search path. Rebuild from a clean checkout.
@@ -84,7 +85,7 @@ python tools/check_upgrade.py
 python tools/check_api.py
 ```
 
-Look for 41 passes. Two check the hash migration. Ten run a v0.9.0
+Look for 45 passes. Two check the hash migration. Ten run a v0.9.0
 client against earlier tags, current source and isolated package units.
 Two run the v1.4.0 counter example against tagged and current source.
 Two repeat this with the v1.5.0 threshold example.
@@ -92,7 +93,8 @@ Two repeat this with the v1.6.0 batch example.
 Two repeat this with the v1.7.0 compaction example.
 Two repeat this with the v1.8.0 import example.
 Two repeat this with the v1.9.0 dictionary key example.
-The remaining seventeen checks run the
+Two repeat this with the v1.10.0 deque preview example.
+The remaining nineteen checks run the
 [v1.1.0 atomic jobs example](../../examples/documentation/AtomicJobs.pas),
 [striped jobs](../../examples/documentation/StripedJobs.pas),
 [sorted scores](../../examples/documentation/SortedScores.pas),
@@ -101,7 +103,9 @@ The remaining seventeen checks run the
 [memory reclamation](../../examples/documentation/AfterBurst.pas),
 [capacity planning](../../examples/documentation/PlanImport.pas),
 [dictionary key batches](../../examples/documentation/ClaimKeys.pas),
-[deque previews](../../examples/documentation/PreviewBatch.pas) and Delphi-mode FPC consumers for
+[deque previews](../../examples/documentation/PreviewBatch.pas),
+[bounded pops](../../examples/documentation/DrainBatch.pas) and Delphi-mode FPC consumers for
+[bounded pops](../../tests/DrainDelphi.lpr),
 [previews](../../tests/PeekDelphi.lpr),
 [key batches](../../tests/DictionaryBatchDelphi.lpr),
 [reservation](../../tests/CapacityDelphi.lpr),
@@ -120,22 +124,22 @@ python tools/run_stress.py --seed 7919
 
 | Check | Executions | What a pass tells you |
 |---|---:|---|
-| Full suite | 271 | No errors, failures or unfreed blocks |
+| Full suite | 275 | No errors, failures or unfreed blocks |
 | Concurrent operations | 11 | Workers finish and the checked results agree |
 | Striped thresholds | 4 | Boundary, growth, transfer and independent lock checks pass |
-| Batch claims and previews | 12 | All-or-nothing removal, managed copies, wraparound and worker checks pass |
+| Batch claims and previews | 16 | Exact and bounded removal, managed copies, wraparound and worker checks pass |
 | Compaction | 8 | Managed values, copy failure, fragmentation, wrapping and concurrent access pass |
 | Capacity planning | 8 | Growth, load limits, failures, ordering, hash callbacks and concurrency pass |
 | Dictionary key batches | 10 | Equivalent keys, overlap, failures, aliasing and model checks pass |
 | Deadlock tests | 12 | The tested lock sequences complete |
 | Six stress cases × 12 seeds | 72 | Each process reports the requested seed and a clean heap |
 
-**408 executions per locking mode and platform** include intentional repeats. Each extended
+**416 executions per locking mode and platform** include intentional repeats. Each extended
 process has a four-minute timeout. Seeds repeat the generated input, while
 thread scheduling can change. The poor-hash case uses a fixed workload.
 
 If a check fails, keep the seed log, FPCUnit summary and heap log from
 `build-temp/tests/bin/stress/`. Include the seed, OS, compiler and failing
 test name in a [report](https://github.com/ikelaiah/threadsafecollections-fp/issues).
-See the [v1.10.0 release notes](../history/RELEASE-NOTES-v1.10.0.md)
+See the [v1.11.0 release notes](../history/RELEASE-NOTES-v1.11.0.md)
 for the evidence behind the stable release.

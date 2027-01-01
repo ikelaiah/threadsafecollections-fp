@@ -357,6 +357,8 @@ Add-DeclarationList $lines 'Deque members outside IThreadSafeDeque' (Select-Decl
   'CopyTo',
   'TryPeekFrontBatch',
   'TryPeekBackBatch',
+  'PopFrontUpTo',
+  'PopBackUpTo',
   'TryPopFrontBatch',
   'TryPopBackBatch',
   'EnsureCapacity',

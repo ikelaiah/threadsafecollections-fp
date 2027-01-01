@@ -13,6 +13,8 @@ asks for 32 can leave a short final batch behind.
 
 ## Choose the operation
 
+When a short group is useful, [bounded deque pops](deque.md#bounded-batch-pops) take the available items up to a maximum. The exact methods below require the full amount.
+
 For a read-only look at either end of a deque, use a [batch preview](deque.md#batch-previews). Its result can become stale before the next call.
 
 Use the concrete types and an output of type `specialize TArray<T>`

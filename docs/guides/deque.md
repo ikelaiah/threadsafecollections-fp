@@ -13,6 +13,46 @@ The current implementation lives in `src/ThreadSafeCollections.Deque.pas`.
 Use [atomic batch processing](atomic-batches.md) to remove an exact
 number of items under one lock. Back batches return the last item first.
 
+## Bounded batch pops
+
+A worker can handle up to three jobs. The queue holds five. An exact
+request for three succeeds once, then fails with two jobs still waiting.
+If the worker can use a smaller group, call `PopFrontUpTo(3, Items)`.
+On successive calls with no other workers it gets three jobs, then two,
+then zero. The return value always equals the length of the output array.
+
+| Starting queue | Call | Items returned | Remaining |
+|---|---|---|---|
+| 1, 2, 3, 4, 5 | `PopFrontUpTo(3, Items)` | 1, 2, 3 | 4, 5 |
+| 1, 2, 3, 4, 5 | `PopBackUpTo(3, Items)` | 5, 4, 3 | 1, 2 |
+| 1, 2 | `PopBackUpTo(3, Items)` | 2, 1 | empty |
+
+Use the concrete Deque and `specialize TArray<T>` in ObjFPC mode.
+The [working example](../../examples/documentation/DrainBatch.pas)
+drains a queue after its producers finish.
+
+- **Choose the guarantee.** Use `TryPopFrontBatch` or `TryPopBackBatch`
+  when taking a short group would be a mistake. Use the bounded calls to
+  accept any available work up to a limit. Neither waits for new items.
+  A zero result from a positive limit means the queue was empty during
+  that call. A live producer can enqueue more work immediately afterwards.
+- **Bounds.** A zero maximum returns zero and clears the output. A negative
+  maximum raises `EArgumentOutOfRangeException`. A large positive maximum
+  allocates only for the actual number returned. Capacity stays unchanged.
+- **Concurrency.** Reading `Count` and then popping in a separate call
+  leaves time for a second consumer to take the jobs. The bounded call
+  selects the smaller of the maximum and current count under the same
+  lock it holds through copying and removal.
+- **Ownership.** The ring traversal copies every selected value before
+  clearing the first slot. If a copy raises, the deque stays intact.
+  Discard the output on exception. Copy hooks must avoid re-entry and
+  cleanup must never raise. Object references follow normal Pascal rules.
+
+Taking K items costs O(K) time and output space. Longer groups hold the
+lock longer. The [drain comparison](../../benchmarks/deque-drain/README.md)
+shows why avoiding a separate lock token matters more with small groups.
+For a single item, use `TryPopFront` or `TryPopBack` to avoid an array.
+
 ## Batch previews
 
 A monitor wants to show the next five jobs in a long queue. Calling
@@ -138,6 +178,8 @@ Safe operations:
 ```pascal
 function TryPopFront(out AValue: T): Boolean;
 function TryPopBack(out AValue: T): Boolean;
+function PopFrontUpTo(Maximum: Integer; out Items: specialize TArray<T>): Integer;
+function PopBackUpTo(Maximum: Integer; out Items: specialize TArray<T>): Integer;
 function TryPeekFrontBatch(Amount: Integer; out Items: specialize TArray<T>): Boolean;
 function TryPeekBackBatch(Amount: Integer; out Items: specialize TArray<T>): Boolean;
 function TryPopFrontBatch(Amount: Integer; out Items: specialize TArray<T>): Boolean;
@@ -223,6 +265,7 @@ This is intentional. It releases references for managed types such as `string`, 
 | `PushFront`, `PushBack` | O(1) amortized, O(n) when growing |
 | `PopFront`, `PopBack` | O(1) |
 | `TryPopFront`, `TryPopBack` | O(1) |
+| `PopFrontUpTo`, `PopBackUpTo` | O(K) for K items taken, O(1) when empty |
 | `TryPeekFrontBatch`, `TryPeekBackBatch`, `TryPopFrontBatch`, `TryPopBackBatch` | O(Amount) on success, O(1) for shortage |
 | `PeekFront`, `PeekBack` | O(1) |
 | `TryPeekFront`, `TryPeekBack` | O(1) |

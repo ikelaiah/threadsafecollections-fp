@@ -10,6 +10,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.11.0]
+
+- Added `PopFrontUpTo` and `PopBackUpTo` on the concrete Deque.
+  Both remove up to a maximum and return the actual count. Exact batch
+  methods are unchanged. See the [guide](docs/guides/deque.md#bounded-batch-pops)
+  and [measurements](benchmarks/deque-drain/README.md).
+
 ## [1.10.0] - 2027-01-01
 
 - Added `TryPeekFrontBatch` and `TryPeekBackBatch` to the concrete Deque.

@@ -18,6 +18,7 @@ the [API Overview](api-overview.md) and the generated
 | Bulk add/remove | `AddRange`, `InsertRange`, `DeleteRange` | `PushRangeFront/Back` | `AddRange` (dict/array) | `AddRange`, `RemoveRange` |
 | Set algebra | — | — | — | `IntersectWith`, `UnionWith`, `ExceptWith`, `Overlaps`, `SetEquals` |
 | [Batch previews](../guides/deque.md#batch-previews) | — | `TryPeekFrontBatch`, `TryPeekBackBatch` | — | — |
+| [Bounded batch removal](../guides/deque.md#bounded-batch-pops) | — | `PopFrontUpTo`, `PopBackUpTo` | — | — |
 | [Exact batch removal](../guides/atomic-batches.md) | — | `TryPopFrontBatch`, `TryPopBackBatch` | [`TryRemoveBatch`](../guides/dictionary-batches.md) | `TryTakeBatch` |
 | [Read or clean up a group of keys](../guides/dictionary-batches.md) | — | — | `TryGetValues`, `RemoveRange` | — |
 | `Try*` variants | no | `TryPopFront/Back`, `TryPeekFront/Back` | `TryGetValue`, `TryAdd`, `TryUpdate`, `TryRemove` | `TryGetValue`, `TryTake` |

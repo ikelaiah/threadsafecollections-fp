@@ -1,9 +1,9 @@
 # Start Here
 
-ThreadSafeCollections-FP 1.10.0 adds [deque batch previews](../guides/deque.md#batch-previews) at either end while keeping existing calls and lock defaults.
+ThreadSafeCollections-FP 1.11.0 adds [bounded deque pops](../guides/deque.md#bounded-batch-pops) at either end while keeping existing calls and lock defaults.
 [Upgrade an existing project](upgrading.md), read the
-[release notes](../history/RELEASE-NOTES-v1.10.0.md) or review the
-[change summary](../history/PR_v1.10.0.md).
+[release notes](../history/RELEASE-NOTES-v1.11.0.md) or review the
+[change summary](../history/PR_v1.11.0.md).
 
 [Project README](../../README.md) · [Quick Start](quick-start.md) ·
 [API cheat sheet](cheat-sheet.md) · [Roadmap](../../ROADMAP.md) ·
@@ -99,6 +99,7 @@ Release notes:
 - [v1.8.0](../history/RELEASE-NOTES-v1.8.0.md)
 - [v1.9.0](../history/RELEASE-NOTES-v1.9.0.md)
 - [v1.10.0](../history/RELEASE-NOTES-v1.10.0.md)
+- [v1.11.0](../history/RELEASE-NOTES-v1.11.0.md)
 
 Development and design records:
 
@@ -127,6 +128,7 @@ Development and design records:
 - [v1.8.0 change summary](../history/PR_v1.8.0.md)
 - [v1.9.0 change summary](../history/PR_v1.9.0.md)
 - [v1.10.0 change summary](../history/PR_v1.10.0.md)
+- [v1.11.0 change summary](../history/PR_v1.11.0.md)
 - [Maintainability improvements](../history/MAINTAINABILITY_IMPROVEMENTS.md)
 - [Debugging tale](../history/Debugging-Tale.md)
 - [Hash-set constructor evolution](../history/HashSet-Constructor-Evolution.md)
