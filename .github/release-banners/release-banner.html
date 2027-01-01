@@ -24,9 +24,9 @@
 </style>
 <main>
   <h1>Release banner</h1>
-  <p>Enter a version, feature title and subtitle. The preview and PNG are generated on this device.</p>
+  <p>Enter a library version or documentation tag, a title and a subtitle. The preview and PNG are generated on this device.</p>
   <form>
-    <label>Version<input id="version" value="v1.9.0" required spellcheck="false"></label>
+    <label>Version or tag<input id="version" value="v1.9.0" required spellcheck="false"></label>
     <label>Feature title<input id="feature" value="Dictionary Key Batches" required></label>
     <label>Subtitle<input id="subtitle" value="Ordered reads. Atomic claims. Bulk cleanup." required></label>
     <button disabled>Download PNG</button>
@@ -96,11 +96,17 @@
       <use href="#layer" y="60" opacity=".88"/>
       <use href="#plane" fill="url(#edge)" filter="url(#shine)" opacity=".6"/>
       <use href="#layer"/>
-      <g transform="matrix(1 .54 -1 .54 0 0)">
+      <g id="padlock" transform="matrix(1 .54 -1 .54 0 0)">
         <path d="M-23 -6v-17a23 23 0 0 1 46 0v17" stroke="#e4f9ff" fill="none" stroke-width="10"/>
         <rect x="-36" y="-12" width="72" height="55" rx="12" fill="url(#lock)"/>
         <circle cy="9" r="8" fill="#0b2951"/>
         <path d="M0 13v14" stroke="#0b2951" stroke-width="7" stroke-linecap="round"/>
+      </g>
+      <g id="book" display="none" transform="matrix(1 .54 -1 .54 0 0)" fill="url(#lock)">
+        <path d="M-3 -30Q-19 -42 -54 -34V32Q-22 24 -3 38Z M3 -30Q19 -42 54 -34V32Q22 24 3 38Z"/>
+        <path d="M-43 -17Q-24 -21 -13 -15 M-43 -2Q-24 -6 -13 0 M-43 13Q-24 9 -13 15
+                 M43 -17Q24 -21 13 -15 M43 -2Q24 -6 13 0 M43 13Q24 9 13 15"
+              stroke="#532548" stroke-width="4" stroke-linecap="round" fill="none"/>
       </g>
     </g>
     <!-- Mark from docs/assets/threadsafe-collections-fp-logo.svg, embedded for offline use. -->
@@ -146,7 +152,7 @@
     <text x="64" y="263" id="summary" fill="#c6dcf5"/>
     <g transform="translate(65 337)">
       <rect y="-2" width="40" height="4" fill="url(#edge)"/>
-      <text x="58" y="6" class="bright" font-family="DejaVu Sans Mono, monospace" font-size="17"
+      <text id="footer" x="58" y="6" class="bright" font-family="DejaVu Sans Mono, monospace" font-size="17"
             letter-spacing="2.1" font-weight="bold">FREE PASCAL  ·  THREAD SAFE  ·  OPEN SOURCE</text>
     </g>
   </svg>
@@ -158,11 +164,13 @@
   const button = document.querySelector('button');
   const statusLine = byId('status');
   const themes = {
+    documentation: ['#ffc3c8','#ff8898','#d43c86'],
     major: ['#ffe798','#ffb73d','#e96812'],
     minor: ['#70f5ff','#29caff','#2861ff'],
     patch: ['#92ffdf','#27e4aa','#00a373'],
     preview: ['#e3c2ff','#b794ff','#743af1']
   };
+  const libraryFooter = byId('footer').textContent;
   function fit(id, value, size, minimum) {
     const text = byId(id);
     text.textContent = value;
@@ -172,16 +180,21 @@
     return value && text.getComputedTextLength() <= 788;
   }
   function update() {
-    const match = /^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-rc\.[1-9]\d*)?$/.exec(byId('version').value.trim());
+    const input = byId('version').value.trim();
+    const docs = /^docs-(v\d+\.\d+\.\d+)-docsprout-(\d+\.\d+\.\d+)$/.exec(input);
+    const match = /^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-rc\.[1-9]\d*)?$/.exec(docs ? docs[1] : input);
     const title = byId('feature').value.trim();
     const subtitle = byId('subtitle').value.trim();
     button.disabled = true;
     statusLine.setAttribute('data-error', '');
     if (!match) {
-      statusLine.textContent = 'Enter a version such as v1.9.0 or v2.0.0-rc.1.';
+      statusLine.textContent = 'Use v1.9.0, v2.0.0-rc.1 or docs-v1.9.0-docsprout-1.22.0.';
       return;
     }
-    const kind = match[4] ? 'preview' : match[3] !== '0' ? 'patch' : match[2] !== '0' ? 'minor' : 'major';
+    byId('padlock').setAttribute('display', docs ? 'none' : 'inline');
+    byId('book').setAttribute('display', docs ? 'inline' : 'none');
+    byId('footer').textContent = docs ? 'FREE PASCAL  ·  DOCSPROUT ' + docs[2] : libraryFooter;
+    const kind = docs ? 'documentation' : match[4] ? 'preview' : match[3] !== '0' ? 'patch' : match[2] !== '0' ? 'minor' : 'major';
     ['bright','light','mid'].forEach((name,i) => {
       for (const el of banner.querySelectorAll('.' + name))
         el.setAttribute(el.localName === 'stop' ? 'stop-color' : 'fill', themes[kind][i]);
@@ -195,20 +208,21 @@
     byId('badgeBox').setAttribute('width', width);
     const titleFits = fit('headline', title, 72, 46);
     const subtitleFits = fit('summary', subtitle, 31, 23);
-    if (!titleFits || !subtitleFits || x + width > 848) {
+    if (!titleFits || !subtitleFits || x + width > 848 || byId('footer').getComputedTextLength() > 710) {
       statusLine.textContent = 'Use a short version, feature title and subtitle that fit the preview.';
       return;
     }
     byId('description').textContent = 'ThreadSafeCollections-FP ' + tag.textContent + ' — ' + title + '. ' + subtitle;
     statusLine.removeAttribute('data-error');
-    statusLine.textContent = tag.textContent + '.png · 1280 × 400 · ' + kind + ' release';
+    button.dataset.file = (docs ? input : tag.textContent) + '.png';
+    statusLine.textContent = button.dataset.file + ' · 1280 × 400 · ' + kind + ' release';
     button.disabled = false;
   }
   document.querySelector('form').addEventListener('input', update);
   document.querySelector('form').addEventListener('submit', async event => {
     event.preventDefault();
     if (button.disabled) return;
-    const file = byId('tag').textContent + '.png';
+    const file = button.dataset.file;
     const image = new Image();
     image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(banner));
     try {
