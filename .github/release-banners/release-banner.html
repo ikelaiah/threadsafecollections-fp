@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Release banners · ThreadSafeCollections-FP</title>
+<style>
+  * { box-sizing: border-box }
+  body { background: #edf2f8; color: #112442; font: 16px/1.5 system-ui, sans-serif; margin: 0 }
+  main { width: min(1280px, 94%); margin: 4vh auto }
+  h1 { margin: 0 0 .25em; font-size: clamp(22px,3vw,32px); letter-spacing: -.03em }
+  p { margin: .3em 0 1.4em; color: #415773 }
+  form { display: grid; gap: 18px; grid-template-columns: 1fr 2fr 3fr auto; align-items: end; margin-bottom: 24px }
+  label { font-weight: 600; font-size: 14px; min-width: 0 }
+  input,button { font: 16px system-ui; border: 1px solid #b7c8de; border-radius: 7px; padding: 12px; width: 100% }
+  input { margin-top: 6px; color: inherit }
+  button { background: #114ab1; color: white; border-color: transparent; font-weight: 600; cursor: pointer }
+  button:hover { background: #083780 }
+  button:disabled { opacity: .5; cursor: default }
+  svg { display: block; width: 100%; height: auto }
+  #status { font-size: 15px; margin: 12px 0 }
+  [data-error] { color: #a30c1a }
+  @media(max-width:880px) { form { grid-template-columns: 1fr 2fr } label:last-of-type { grid-column: 1/-1 } }
+  @media(max-width:550px) { form { grid-template-columns: 1fr } }
+</style>
+<main>
+  <h1>Release banner</h1>
+  <p>Enter a version, feature title and subtitle. The preview and PNG are generated on this device.</p>
+  <form>
+    <label>Version<input id="version" value="v1.9.0" required spellcheck="false"></label>
+    <label>Feature title<input id="feature" value="Dictionary Key Batches" required></label>
+    <label>Subtitle<input id="subtitle" value="Ordered reads. Atomic claims. Bulk cleanup." required></label>
+    <button disabled>Download PNG</button>
+  </form>
+  <svg id="banner" xmlns="http://www.w3.org/2000/svg" width="1280" height="400" viewBox="0 0 1280 400"
+       role="img" aria-labelledby="description" text-rendering="geometricPrecision" font-family="Open Sans, Arial, sans-serif">
+    <title id="description">ThreadSafeCollections-FP</title>
+    <defs>
+      <linearGradient id="night" x2="1" y2=".45">
+        <stop stop-color="#061328"/><stop offset="1" stop-color="#0a2043"/>
+      </linearGradient>
+      <radialGradient id="bloom">
+        <stop class="mid" stop-opacity=".42"/><stop offset="1" class="mid" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="edge" x2=".9" y2=".3">
+        <stop class="bright"/><stop offset=".52" class="light"/><stop offset="1" class="mid"/>
+      </linearGradient>
+      <linearGradient id="glass" x1="0" y1=".8" x2=".9" y2=".1">
+        <stop class="light" stop-opacity=".56"/><stop offset=".36" class="mid" stop-opacity=".46"/>
+        <stop offset=".78" class="mid" stop-opacity=".2"/><stop offset="1" class="light" stop-opacity=".42"/>
+      </linearGradient>
+      <linearGradient id="rim" x2="1" y2="0">
+        <stop class="mid"/><stop offset=".49" class="light"/><stop offset=".53" class="mid"/><stop offset="1" class="light"/>
+      </linearGradient>
+      <linearGradient id="lock" x2="1" y2="1">
+        <stop stop-color="#fff"/><stop offset="1" stop-color="#c4e4ff"/>
+      </linearGradient>
+      <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
+        <circle cx="1" cy="1" r="1" fill="#88c9ff" opacity=".28"/>
+      </pattern>
+      <linearGradient id="fade"><stop stop-color="white" stop-opacity="0"/><stop offset="1" stop-color="white"/></linearGradient>
+      <mask id="east"><rect x="680" width="420" height="400" fill="url(#fade)"/><rect x="1100" width="180" height="400" fill="white"/></mask>
+      <filter id="shine" x="-50%" y="-50%" width="200%" height="200%">
+        <feGaussianBlur stdDeviation="6"/>
+      </filter>
+      <!-- A rounded rhombus with a narrow bevel. Each layer shares the same geometry. -->
+      <path id="plane" d="M-146 -10 L-18 -79 Q0 -89 18 -79 L146 -10 Q165 0 146 10 L18 79 Q0 89 -18 79 L-146 10 Q-165 0 -146 -10Z"/>
+      <g id="layer">
+        <use href="#plane" y="9" fill="url(#rim)" opacity=".75"/>
+        <use href="#plane" fill="#0a2043" fill-opacity=".9"/>
+        <use href="#plane" fill="url(#glass)" stroke="url(#edge)" stroke-width="2.5"/>
+        <use href="#plane" transform="scale(.88)" fill="none" stroke="url(#edge)" opacity=".55"/>
+        <path d="M-124 22l6 3m7 4l6 3m7 4l6 3" stroke="#e6fcff" stroke-width="3" stroke-linecap="round"/>
+        <path d="M43 66l38 -21" stroke="url(#edge)" stroke-width="3" stroke-linecap="round"/>
+      </g>
+      <g id="traces" stroke="url(#edge)" fill="none">
+        <path d="M0 0h-57l-77 -42h-75l-105 -56M0 -15h-37l-94 -51h-38l-69 -37M0 -30l-170 -92h-83"/>
+        <circle cx="-209" cy="-42" r="4" class="bright"/>
+        <circle cx="-131" cy="-66" r="3" class="bright"/>
+        <circle cx="-170" cy="-122" r="3" class="light"/>
+      </g>
+    </defs>
+    <rect width="1280" height="400" fill="url(#night)"/>
+    <ellipse cx="1054" cy="196" rx="460" ry="350" fill="url(#bloom)"/>
+    <g mask="url(#east)">
+      <rect width="1280" height="400" fill="url(#dots)"/>
+      <g stroke-width="2" opacity=".72">
+        <use href="#traces" transform="translate(973 146)"/>
+        <use href="#traces" transform="translate(973 252) scale(1 -1)"/>
+        <use href="#traces" transform="translate(1120 146) scale(-1 1)"/>
+        <use href="#traces" transform="translate(1120 252) scale(-1 -1)"/>
+      </g>
+    </g>
+    <g transform="translate(1047 140)">
+      <use href="#plane" y="143" fill="url(#edge)" filter="url(#shine)" opacity=".32"/>
+      <use href="#layer" y="120" opacity=".7"/>
+      <use href="#layer" y="60" opacity=".88"/>
+      <use href="#plane" fill="url(#edge)" filter="url(#shine)" opacity=".6"/>
+      <use href="#layer"/>
+      <g transform="matrix(1 .54 -1 .54 0 0)">
+        <path d="M-23 -6v-17a23 23 0 0 1 46 0v17" stroke="#e4f9ff" fill="none" stroke-width="10"/>
+        <rect x="-36" y="-12" width="72" height="55" rx="12" fill="url(#lock)"/>
+        <circle cy="9" r="8" fill="#0b2951"/>
+        <path d="M0 13v14" stroke="#0b2951" stroke-width="7" stroke-linecap="round"/>
+      </g>
+    </g>
+    <!-- Mark from docs/assets/threadsafe-collections-fp-logo.svg, embedded for offline use. -->
+    <g transform="translate(62 49) scale(.33)">
+      <rect width="184" height="184" rx="42" fill="#0b1e36" stroke="#315377" stroke-width="2"/>
+
+      <g fill="none" stroke-width="6" stroke-linecap="round" opacity="0.95">
+        <path d="M28 41h20c19 0 19 27 36 38" stroke="#38bdf8"/>
+        <path d="M28 71h25c14 0 18 9 31 15" stroke="#60a5fa"/>
+        <path d="M28 113h25c14 0 18-9 31-15" stroke="#818cf8"/>
+        <path d="M28 143h20c19 0 19-27 36-38" stroke="#a78bfa"/>
+
+        <path d="M100 79c17-11 17-38 36-38h20" stroke="#38bdf8"/>
+        <path d="M100 86c13-6 17-15 31-15h25" stroke="#60a5fa"/>
+        <path d="M100 98c13 6 17 15 31 15h25" stroke="#818cf8"/>
+        <path d="M100 105c17 11 17 38 36 38h20" stroke="#a78bfa"/>
+      </g>
+
+      <g>
+        <rect x="17" y="34" width="22" height="14" rx="4" fill="#38bdf8"/>
+        <rect x="17" y="64" width="22" height="14" rx="4" fill="#60a5fa"/>
+        <rect x="17" y="106" width="22" height="14" rx="4" fill="#818cf8"/>
+        <rect x="17" y="136" width="22" height="14" rx="4" fill="#a78bfa"/>
+        <rect x="145" y="34" width="22" height="14" rx="4" fill="#38bdf8"/>
+        <rect x="145" y="64" width="22" height="14" rx="4" fill="#60a5fa"/>
+        <rect x="145" y="106" width="22" height="14" rx="4" fill="#818cf8"/>
+        <rect x="145" y="136" width="22" height="14" rx="4" fill="#a78bfa"/>
+      </g>
+
+      <rect x="55" y="57" width="74" height="78" rx="20" fill="#102a4a" stroke="#3b82f6" stroke-width="2"/>
+      <path d="M73 84V73c0-13 8-23 19-23s19 10 19 23v11"
+            fill="none" stroke="url(#lock)" stroke-width="9" stroke-linecap="round"/>
+      <rect x="65" y="79" width="54" height="45" rx="11" fill="url(#lock)"/>
+      <circle cx="92" cy="98" r="6" fill="#2563eb"/>
+      <path d="M92 103v9" stroke="#2563eb" stroke-width="5" stroke-linecap="round"/>
+    </g>
+    <text id="brand" x="140" y="89" font-size="28" font-weight="700" letter-spacing="-.8" fill="#f4f9ff">ThreadSafeCollections<tspan class="light">-FP</tspan></text>
+    <g id="badge">
+      <rect id="badgeBox" height="42" rx="9" class="light" fill-opacity=".1" stroke="url(#edge)" stroke-opacity=".8"/>
+      <text x="15" y="29" class="bright" font-size="23" font-family="DejaVu Sans Mono, monospace" font-weight="bold" id="tag"/>
+    </g>
+    <text x="60" y="208" id="headline" font-weight="700" letter-spacing="-2.6" fill="#f8fbff"/>
+    <text x="64" y="263" id="summary" fill="#c6dcf5"/>
+    <g transform="translate(65 337)">
+      <rect y="-2" width="40" height="4" fill="url(#edge)"/>
+      <text x="58" y="6" class="bright" font-family="DejaVu Sans Mono, monospace" font-size="17"
+            letter-spacing="2.1" font-weight="bold">FREE PASCAL  ·  THREAD SAFE  ·  OPEN SOURCE</text>
+    </g>
+  </svg>
+  <p id="status" role="status"></p>
+</main>
+<script>
+  const byId = id => document.getElementById(id);
+  const banner = byId('banner');
+  const button = document.querySelector('button');
+  const statusLine = byId('status');
+  const themes = {
+    major: ['#ffe798','#ffb73d','#e96812'],
+    minor: ['#70f5ff','#29caff','#2861ff'],
+    patch: ['#92ffdf','#27e4aa','#00a373'],
+    preview: ['#e3c2ff','#b794ff','#743af1']
+  };
+  function fit(id, value, size, minimum) {
+    const text = byId(id);
+    text.textContent = value;
+    text.setAttribute('font-size', size);
+    while (text.getComputedTextLength() > 788 && size > minimum)
+      text.setAttribute('font-size', --size);
+    return value && text.getComputedTextLength() <= 788;
+  }
+  function update() {
+    const match = /^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-rc\.[1-9]\d*)?$/.exec(byId('version').value.trim());
+    const title = byId('feature').value.trim();
+    const subtitle = byId('subtitle').value.trim();
+    button.disabled = true;
+    statusLine.setAttribute('data-error', '');
+    if (!match) {
+      statusLine.textContent = 'Enter a version such as v1.9.0 or v2.0.0-rc.1.';
+      return;
+    }
+    const kind = match[4] ? 'preview' : match[3] !== '0' ? 'patch' : match[2] !== '0' ? 'minor' : 'major';
+    ['bright','light','mid'].forEach((name,i) => {
+      for (const el of banner.querySelectorAll('.' + name))
+        el.setAttribute(el.localName === 'stop' ? 'stop-color' : 'fill', themes[kind][i]);
+    });
+    const tag = byId('tag');
+    tag.textContent = 'v' + match[0].replace(/^v/, '');
+    const badge = byId('badge');
+    const x = Math.ceil(140 + byId('brand').getComputedTextLength() + 24);
+    const width = Math.ceil(tag.getComputedTextLength() + 30);
+    badge.setAttribute('transform', 'translate(' + x + ' 58)');
+    byId('badgeBox').setAttribute('width', width);
+    const titleFits = fit('headline', title, 72, 46);
+    const subtitleFits = fit('summary', subtitle, 31, 23);
+    if (!titleFits || !subtitleFits || x + width > 848) {
+      statusLine.textContent = 'Use a short version, feature title and subtitle that fit the preview.';
+      return;
+    }
+    byId('description').textContent = 'ThreadSafeCollections-FP ' + tag.textContent + ' — ' + title + '. ' + subtitle;
+    statusLine.removeAttribute('data-error');
+    statusLine.textContent = tag.textContent + '.png · 1280 × 400 · ' + kind + ' release';
+    button.disabled = false;
+  }
+  document.querySelector('form').addEventListener('input', update);
+  document.querySelector('form').addEventListener('submit', async event => {
+    event.preventDefault();
+    if (button.disabled) return;
+    const file = byId('tag').textContent + '.png';
+    const image = new Image();
+    image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(banner));
+    try {
+      await image.decode();
+    } catch {
+      statusLine.setAttribute('data-error', '');
+      statusLine.textContent = 'PNG export failed. Open the downloaded HTML in a current browser and try again.';
+      return;
+    }
+    const canvas = document.createElement('canvas');
+    canvas.width = 1280;
+    canvas.height = 400;
+    canvas.getContext('2d').drawImage(image, 0, 0);
+    const link = document.createElement('a');
+    link.href = canvas.toDataURL('image/png');
+    link.download = file;
+    link.click();
+  });
+  update();
+</script>
+</html>
