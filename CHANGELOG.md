@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [1.9.0]
+## [1.9.0] - 2027-01-01
 
 - Added ordered `TryGetValues`, all-or-nothing `TryRemoveBatch` and
   count-returning `RemoveRange` to both concrete dictionaries. Interfaces
