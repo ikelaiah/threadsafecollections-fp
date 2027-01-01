@@ -144,7 +144,7 @@ Deque, and HashSet; and snapshot enumeration for Dictionary.
 - package metadata was brought to 0.8.7 and the misdated v0.8.6 release
   record was corrected.
 
-## Release under review — 1.10.0
+## Current release — 1.10.0
 
 The four native collections have 271 FPCUnit tests. Windows and Linux CI
 run the suite with leak checks, compile the examples, verify beginner
@@ -222,7 +222,7 @@ compares three runs on the baseline machine.
 | 1.7.0 | Memory reclamation | **Delivered** — explicit compaction and Deque trimming |
 | 1.8.0 | Capacity planning | **Delivered** — explicit reservation and bulk insertion |
 | 1.9.0 | Dictionary key batches | **Delivered** — ordered reads, exact claims and cleanup |
-| 1.10.0 | Deque batch previews | **Under review** — inspect either end in pop order |
+| 1.10.0 | Deque batch previews | **Delivered** — inspect either end in pop order |
 | Future | Conditional compatibility breadth | Ordered/advanced families only after the compatibility gate |
 | Future | Conditional 2.0 preview | Feature-complete façade, migration tooling, and validation |
 | 2.0.0 | Conditional compatibility guarantee | Release-gated replacement surface for accepted profiles |
