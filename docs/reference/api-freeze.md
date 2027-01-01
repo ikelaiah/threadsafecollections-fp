@@ -1,8 +1,8 @@
 # Public API freeze
 
-**The native collection API is stable throughout 1.x.** v1.8.0 keeps
+**The native collection API is stable throughout 1.x.** v1.9.0 keeps
 the declarations frozen in v0.9.0. Applications using the four native
-collections in v0.8.11, v0.9.0, v1.0.x, v1.1.0, v1.2.0, v1.3.x, v1.4.0, v1.5.0, v1.6.0 and v1.7.0 can
+collections in v0.8.11, v0.9.0, v1.0.x, v1.1.0, v1.2.0, v1.3.x, v1.4.0, v1.5.0, v1.6.0, v1.7.0 and v1.8.0 can
 [rebuild without changing collection calls](../start/upgrading.md).
 The benchmark CSV changed separately in v0.9.0. See the
 [performance guide](../guides/performance.md).
@@ -17,7 +17,7 @@ The benchmark CSV changed separately in v0.9.0. See the
 | Iteration | Concrete `GetEnumerator`, `MoveNext`, `Current` and the [documented lifetime and locking rules](../guides/thread-safety-and-iteration.md) |
 | Failures | [Documented exception classes and edge cases](contracts-and-limitations.md#exception-and-edge-contracts), including missing keys and empty collections |
 
-The [declaration snapshot](../../tests/api-v1.8.0.txt) lists the names and
+The [declaration snapshot](../../tests/api-v1.9.0.txt) lists the names and
 signatures by unit. The [original snapshot](../../tests/api-v0.9.0.txt) remains available for comparison. The [cheat sheet](../start/cheat-sheet.md) groups common
 operations by interface. For an example of code compiled against both
 surfaces, see the [compatibility client](../../tests/PublicApi.lpr).
@@ -31,11 +31,12 @@ interface release it.
 
 | You need | Declare or retain |
 |---|---|
-| Indexed list and dictionary access, batch updates or a lock token | The matching interface or concrete collection |
+| Indexed list and dictionary access, `AddRange` or a lock token | The matching interface or concrete collection |
 | A `for..in` loop | The concrete collection for each of the four families |
 | [Exact threshold checks](../guides/lock-striping.md#exact-threshold-checks) with `HasAtLeast` | `TStripedDictionary<TKey, TValue>` or `TStripedHashSet<T>` |
 | Dictionary `GetOrAdd`, `AddOrUpdate`, `TryUpdate`, `TryRemove` or set `Toggle`, `TryTake` | [Concrete classes](../guides/thread-safety-and-iteration.md#atomic-workflows) |
 | [Sorted insertion, bounds and intervals](../guides/list.md#sorted-operations) | `TThreadSafeList<T>` |
+| [Dictionary key batches](../guides/dictionary-batches.md) | Concrete original and striped Dictionary |
 | [Capacity planning](../guides/capacity.md) | Concrete Deque, original and striped Dictionary and HashSet, plus the `BucketsForEntries` global function |
 | [Memory reclamation](../guides/memory.md) | Concrete Deque, original and striped Dictionary and HashSet |
 | [Atomic batch claims](../guides/atomic-batches.md) | Concrete Deque, original HashSet or striped HashSet |

@@ -8,7 +8,7 @@
 >
 > Regenerate from the repository root with: `pwsh -File ./tools/generate-cheatsheet.ps1`
 
-Package version: `1.8.0`
+Package version: `1.9.0`
 
 ## Source Inputs
 
@@ -218,6 +218,9 @@ See [sorted operations](../guides/list.md#sorted-operations) for bounds, order a
 - `function TryUpdate(const Key: TKey; const NewValue, ExpectedValue: TValue): Boolean;`
 - `function AddOrUpdate(const Key: TKey; const AddValue: TValue; Update: specialize TDictionaryUpdater<TValue>): TValue;`
 - `function TryRemove(Key: TKey; out Value: TValue): Boolean;`
+- `function TryGetValues(const Keys: array of TKey; var Values: specialize TValueArray<TValue>): Boolean;`
+- `function TryRemoveBatch(const Keys: array of TKey; var Values: specialize TValueArray<TValue>): Boolean;`
+- `function RemoveRange(const Keys: array of TKey): Integer;`
 
 ### HashSet members outside IThreadSafeHashSet
 
@@ -226,6 +229,8 @@ See [sorted operations](../guides/list.md#sorted-operations) for bounds, order a
 - `function TryTakeBatch(Amount: Integer; out Items: specialize TArray<T>): Boolean;`
 - `procedure Compact;`
 - `procedure EnsureCapacity(Minimum: Integer);`
+
+See [dictionary key batches](../guides/dictionary-batches.md) for missing keys, equivalent keys and failure handling.
 
 See [capacity planning](../guides/capacity.md) for total entry counts and striped hints.
 

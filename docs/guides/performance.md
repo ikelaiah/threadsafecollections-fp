@@ -6,6 +6,10 @@ below records a particular revision and workload. The [v1.3.2 lock striping guid
 
 ## Studies by revision
 
+The [v1.9.0 key batch study](../../benchmarks/dictionary-batches/README.md)
+compares a v1.8.0 lock token and loop with one call per group. Read
+[how a claim works](dictionary-batches.md) before choosing a batch size.
+
 The [v1.8.0 capacity study](../../benchmarks/capacity/README.md) measures
 both the cost of reserving space and the subsequent import. See
 [capacity planning](capacity.md) for sizing striped and ordinary tables.

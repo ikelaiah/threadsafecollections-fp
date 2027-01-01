@@ -78,6 +78,12 @@ Use `Compact` on the original or striped Dictionary and HashSet to
 release unused entry blocks and trim buckets. The concrete Deque adds
 read-only `Capacity` and `TrimExcess`. See [when to keep spare capacity](../guides/memory.md).
 
+## Dictionary key batches
+
+The concrete dictionaries expose `TryGetValues` and `TryRemoveBatch`
+with ordered `TValueArray` results. Use `RemoveRange` for cleanup when
+missing keys are acceptable. See [key batches](../guides/dictionary-batches.md).
+
 ## Atomic batch claims
 
 Use `TryPopFrontBatch` and `TryPopBackBatch` on the concrete Deque or

@@ -10,6 +10,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.9.0]
+
+- Added ordered `TryGetValues`, all-or-nothing `TryRemoveBatch` and
+  count-returning `RemoveRange` to both concrete dictionaries. Interfaces
+  and locking defaults are unchanged.
+- Documented [key equivalence and failure handling](docs/guides/dictionary-batches.md)
+  and measured [grouped and single-key operations](benchmarks/dictionary-batches/README.md)
+  against v1.8.0.
+
 ## [1.8.0] - 2027-01-01
 
 - Added `EnsureCapacity` on the concrete Deque and both original and

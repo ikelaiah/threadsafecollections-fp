@@ -2,7 +2,7 @@
 
 [Documentation home](docs/start/index.md) · [Project README](README.md) · [Changelog](CHANGELOG.md)
 
-**v1.8.0 adds [capacity planning](docs/guides/capacity.md).**
+**v1.9.0 adds [dictionary key batches](docs/guides/dictionary-batches.md).**
 The next compatibility milestone depends on a demonstrated migration need. The
 [API contract](docs/reference/api-freeze.md) defines what you can rely on today.
 
@@ -144,9 +144,9 @@ Deque, and HashSet; and snapshot enumeration for Dictionary.
 - package metadata was brought to 0.8.7 and the misdated v0.8.6 release
   record was corrected.
 
-## Current release — 1.8.0
+## Release under review — 1.9.0
 
-The four native collections have 258 FPCUnit tests. Windows and Linux CI
+The four native collections have 268 FPCUnit tests. Windows and Linux CI
 run the suite with leak checks, compile the examples, verify beginner
 output and build a Lazarus package consumer.
 
@@ -170,8 +170,9 @@ output and build a Lazarus package consumer.
 | [1.6.0](docs/history/RELEASE-NOTES-v1.6.0.md) | Atomic batch consumption |
 | [1.7.0](docs/history/RELEASE-NOTES-v1.7.0.md) | Memory reclamation |
 | [1.8.0](docs/history/RELEASE-NOTES-v1.8.0.md) | Capacity planning |
+| [1.9.0](docs/history/RELEASE-NOTES-v1.9.0.md) | Dictionary key batches |
 
-### What v1.8.0 guarantees
+### What v1.9.0 guarantees
 
 - The [source contract](docs/reference/api-freeze.md) preserves earlier calls.
   CI checks declarations and a compiled caller on Windows and Linux.
@@ -183,7 +184,7 @@ output and build a Lazarus package consumer.
 ### Release review
 
 The [upgrade guide](docs/start/upgrading.md) covers clean builds from
-source and Lazarus, upgrades from v1.0.x through v1.7.0, and the legacy
+source and Lazarus, upgrades from v1.0.x through v1.8.0, and the legacy
 byte-buffer hash migration. The [performance review](docs/guides/performance.md#stable-release-recheck)
 compares three runs on the baseline machine.
 
@@ -219,6 +220,7 @@ compares three runs on the baseline machine.
 | 1.6.0 | Atomic batch consumption | **Delivered** — Deque and HashSet batch claims |
 | 1.7.0 | Memory reclamation | **Delivered** — explicit compaction and Deque trimming |
 | 1.8.0 | Capacity planning | **Delivered** — explicit reservation and bulk insertion |
+| 1.9.0 | Dictionary key batches | **Under review** — ordered reads, exact claims and cleanup |
 | Future | Conditional compatibility breadth | Ordered/advanced families only after the compatibility gate |
 | Future | Conditional 2.0 preview | Feature-complete façade, migration tooling, and validation |
 | 2.0.0 | Conditional compatibility guarantee | Release-gated replacement surface for accepted profiles |
@@ -400,8 +402,7 @@ adoption. Leave both families outside v1.4.0.
 Claim exact batches from either end of a Deque or from an unordered set.
 The [study](benchmarks/batches/README.md) separates cursor reuse from
 striped locking and reports lookup and insertion checks. Dictionary
-removal remains key-based. Before adding multi-key claims, define how
-equivalent keys, missing keys and failures in user callbacks should behave.
+claims follow in v1.9.0 with explicit rules for equivalent and missing keys.
 
 ## 1.7.0 — Memory reclamation
 
@@ -416,6 +417,13 @@ Reserve space when the next import size becomes known. The
 [capacity study](benchmarks/capacity/README.md) compares incremental and
 bulk imports, including reservation time, memory and refills. Striped
 instances divide the hint evenly. A busy partition can still grow.
+
+## 1.9.0 — Dictionary key batches
+
+A worker can now request specific keys. An exact claim fails if any key
+is missing or equivalent to another requested key. Cleanup skips missing
+keys. The [comparison](benchmarks/dictionary-batches/README.md) measures
+both operations and ordered reads against a v1.8.0 loop under one token.
 
 ## Compatibility decision gate
 

@@ -195,6 +195,7 @@ type
       ENTRY_BLOCK_SIZE = 256;      // Entries per allocator block (~8 KB for <string,int>)
 
     type
+      TBatchValues = specialize TValueArray<TValue>;
       PStoredValue = ^TValue;
 
       // Key kind cached at construction to avoid repeated TypeInfo pointer comparisons
@@ -337,6 +338,11 @@ type
       const AHashFunc: specialize THashFunction<TKey>;
       const AEqualityComparer: specialize TEqualityComparison<TKey>; AllowAdaptive: Boolean);
     function RemoveHashed(const Key: TKey; Hash: Cardinal; Destination: PStoredValue): Boolean;
+    function TryBatch(const Keys: array of TKey; var Values: specialize TValueArray<TValue>;
+      Claim: Boolean): Boolean;
+    function BatchLocked(const Keys: array of TKey; var Pending: specialize TValueArray<TValue>;
+      Claim: Boolean; const Tables: array of TThreadSafeDictionary; Shift: Integer): Boolean;
+    procedure UnlinkKnown(Entry: PEntry);
     function RemoveEntry(const Key: TKey; Destination: PStoredValue): Boolean;
     procedure AddOrSetHashed(const Key: TKey; const Value: TValue; Hash: Cardinal); inline;
     procedure InternalInsertNew(const Key: TKey; const Value: TValue;
@@ -674,6 +680,12 @@ type
     function AddOrUpdate(const Key: TKey; const AddValue: TValue;
       Update: specialize TDictionaryUpdater<TValue>): TValue;
     function TryRemove(Key: TKey; out Value: TValue): Boolean;
+    // Return values in request order. Missing keys fail the entire request.
+    function TryGetValues(const Keys: array of TKey; var Values: specialize TValueArray<TValue>): Boolean;
+    // Also reject equivalent keys. Only remove after all copies have succeeded.
+    function TryRemoveBatch(const Keys: array of TKey; var Values: specialize TValueArray<TValue>): Boolean;
+    // Skip missing keys. Earlier removals survive a callback failure.
+    function RemoveRange(const Keys: array of TKey): Integer;
 
     { AddRange
       Adds all key-value pairs from another dictionary
@@ -734,7 +746,9 @@ type
   generic TStripedDictionary<TKey, TValue> = class(TInterfacedObject, specialize IThreadSafeDictionary<TKey, TValue>)
   private
     type
-      TPart = class(specialize TThreadSafeDictionary<TKey, TValue>)
+      TBatchValues = specialize TValueArray<TValue>;
+      TPart = specialize TThreadSafeDictionary<TKey, TValue>;
+      TPartition = class(TPart)
       public
         constructor CreatePartition(Capacity: Integer;
           const HashFunc: specialize THashFunction<TKey>;
@@ -771,6 +785,8 @@ type
     function GetStripeCount: Integer;
     procedure SetItem(const Key: TKey; const Value: TValue);
     function Put(const Key: TKey; const Value: TValue; Replace: Boolean): Boolean;
+    function TryBatch(const Keys: array of TKey; var Values: specialize TValueArray<TValue>;
+      Claim: Boolean): Boolean;
     function Erase(const Key: TKey; Destination: TPart.PStoredValue): Boolean;
   public
     constructor Create(InitialCapacity: Integer = 256; AStripeCount: Integer = 16);
@@ -787,6 +803,12 @@ type
     function TryGetValue(const Key: TKey; out Value: TValue): Boolean;
     function Remove(const Key: TKey): Boolean;
     function TryRemove(Key: TKey; out Value: TValue): Boolean;
+    // Return values in request order. Missing keys fail the entire request.
+    function TryGetValues(const Keys: array of TKey; var Values: specialize TValueArray<TValue>): Boolean;
+    // Also reject equivalent keys. Only remove after all copies have succeeded.
+    function TryRemoveBatch(const Keys: array of TKey; var Values: specialize TValueArray<TValue>): Boolean;
+    // Skip missing keys. Earlier removals survive a callback failure.
+    function RemoveRange(const Keys: array of TKey): Integer;
     function GetOrAdd(const Key: TKey; const AddValue: TValue): TValue;
     function TryUpdate(const Key: TKey; const NewValue, ExpectedValue: TValue): Boolean;
     function AddOrUpdate(const Key: TKey; const AddValue: TValue;
@@ -1353,10 +1375,127 @@ begin
   Result := RemoveEntry(Key, nil);
 end;
 
+function TThreadSafeDictionary.TryBatch(const Keys: array of TKey;
+  var Values: specialize TValueArray<TValue>; Claim: Boolean): Boolean;
+var
+  Pending: TBatchValues;
+begin
+  Pending := nil;
+  Result := True;
+  if Length(Keys) > 0 then
+  begin
+    FLock.Acquire;
+    try
+      if Claim and (Length(Keys) > FCount) then Result := False
+      else Result := BatchLocked(Keys, Pending, Claim, [], 0);
+    finally
+      FLock.Release;
+    end;
+  end;
+  // Publish after the last key read, even if Keys and Values share storage.
+  Values := Pending;
+end;
+
+function TThreadSafeDictionary.TryGetValues(const Keys: array of TKey;
+  var Values: specialize TValueArray<TValue>): Boolean;
+begin
+  Result := TryBatch(Keys, Values, False);
+end;
+
+function TThreadSafeDictionary.TryRemoveBatch(const Keys: array of TKey;
+  var Values: specialize TValueArray<TValue>): Boolean;
+begin
+  Result := TryBatch(Keys, Values, True);
+end;
+
+function TThreadSafeDictionary.RemoveRange(const Keys: array of TKey): Integer;
+var
+  I: SizeInt;
+begin
+  Result := 0;
+  if Length(Keys) = 0 then Exit;
+  FLock.Acquire;
+  try
+    for I := 0 to High(Keys) do
+    begin
+      if RemoveHashed(Keys[I], GetHashValue(Keys[I]), nil) then Inc(Result);
+    end;
+  finally
+    FLock.Release;
+  end;
+end;
+
 function TThreadSafeDictionary.TryRemove(Key: TKey; out Value: TValue): Boolean;
 begin
   Value := Default(TValue);
   Result := RemoveEntry(Key, @Value);
+end;
+
+// Caller owns every relevant lock. Validation has already identified this
+// exact entry. Re-find the link because a predecessor may have been removed.
+procedure TThreadSafeDictionary.UnlinkKnown(Entry: PEntry);
+var
+  Link: ^PEntry;
+begin
+  Link := @FBuckets[GetBucketIndex(Entry^.Hash)];
+  while Link^ <> Entry do Link := @Link^^.Next;
+  Link^ := Entry^.Next;
+  FAllocator.RecycleEntry(Entry);
+  Dec(FCount);
+end;
+
+// The original table passes no partitions. Striped callers pass all tables
+// with the same immutable key policy and routing shift as single-key calls.
+function TThreadSafeDictionary.BatchLocked(const Keys: array of TKey;
+  var Pending: specialize TValueArray<TValue>; Claim: Boolean;
+  const Tables: array of TThreadSafeDictionary; Shift: Integer): Boolean;
+var
+  Matched, Seen: array of PEntry;
+  Table: TThreadSafeDictionary;
+  Entry: PEntry;
+  Hash: Cardinal;
+  I, Slot, Mask: SizeInt;
+begin
+  Table := Self;
+  SetLength(Matched, Length(Keys));
+  if Claim then
+  begin
+    SetLength(Seen, BucketsForEntries(Length(Keys)));
+    Mask := High(Seen);
+  end;
+  for I := 0 to High(Keys) do
+  begin
+    Hash := GetHashValue(Keys[I]);
+    if Length(Tables) <> 0 then Table := Tables[Hash shr Shift];
+    Entry := Table.FindEntry(Keys[I], Hash, Table.GetBucketIndex(Hash));
+    if Entry = nil then Exit(False);
+    if Claim then
+    begin
+      // Compare stored identities, so equivalent keys resolve to a duplicate
+      // without calling a user comparer a second time.
+      Slot := Hash and Mask;
+      while Seen[Slot] <> nil do
+      begin
+        if Seen[Slot] = Entry then Exit(False);
+        Slot := (Slot + 1) and Mask;
+      end;
+      Seen[Slot] := Entry;
+    end;
+    Matched[I] := Entry;
+  end;
+
+  // Nothing has been detached. A failed allocation or managed copy leaves
+  // the table intact and the caller's previous result untouched.
+  SetLength(Pending, Length(Keys));
+  for I := 0 to High(Keys) do Pending[I] := Matched[I]^.Value;
+  if Claim then
+    for I := 0 to High(Keys) do
+    begin
+      Entry := Matched[I];
+      if Length(Tables) <> 0 then Table := Tables[Entry^.Hash shr Shift];
+      Table.UnlinkKnown(Entry);
+    end;
+  Result := True;
 end;
 
 function TThreadSafeDictionary.RemoveEntry(const Key: TKey;
@@ -1859,7 +1998,7 @@ end;
 
 { TStripedDictionary }
 
-constructor TStripedDictionary.TPart.CreatePartition(Capacity: Integer;
+constructor TStripedDictionary.TPartition.CreatePartition(Capacity: Integer;
   const HashFunc: specialize THashFunction<TKey>;
   const Equal: specialize TEqualityComparison<TKey>);
 begin
@@ -1891,7 +2030,7 @@ begin
   Capacity := RoundedCollectionCapacity(InitialCapacity) div AStripeCount;
   SetLength(FParts, AStripeCount);
   for I := 0 to High(FParts) do
-    FParts[I] := TPart.CreatePartition(Capacity, AHashFunc, AEqualityComparer);
+    FParts[I] := TPartition.CreatePartition(Capacity, AHashFunc, AEqualityComparer);
 end;
 
 destructor TStripedDictionary.Destroy;
@@ -2009,6 +2148,59 @@ end;
 function TStripedDictionary.Remove(const Key: TKey): Boolean;
 begin
   Result := Erase(Key, nil);
+end;
+
+function TStripedDictionary.TryBatch(const Keys: array of TKey;
+  var Values: specialize TValueArray<TValue>; Claim: Boolean): Boolean;
+var
+  Pending: TBatchValues;
+begin
+  Pending := nil;
+  Result := True;
+  if Length(Keys) > 0 then
+  begin
+    AcquireAll;
+    try
+      if Claim and (Length(Keys) > LockedCount) then Result := False
+      else Result := FParts[0].BatchLocked(Keys, Pending, Claim, FParts, FShift);
+    finally
+      ReleaseAll;
+    end;
+  end;
+  // Publish after the last key read, even if Keys and Values share storage.
+  Values := Pending;
+end;
+
+function TStripedDictionary.TryGetValues(const Keys: array of TKey;
+  var Values: specialize TValueArray<TValue>): Boolean;
+begin
+  Result := TryBatch(Keys, Values, False);
+end;
+
+function TStripedDictionary.TryRemoveBatch(const Keys: array of TKey;
+  var Values: specialize TValueArray<TValue>): Boolean;
+begin
+  Result := TryBatch(Keys, Values, True);
+end;
+
+function TStripedDictionary.RemoveRange(const Keys: array of TKey): Integer;
+var
+  I: SizeInt;
+  P: TPart;
+  Hash: Cardinal;
+begin
+  Result := 0;
+  if Length(Keys) = 0 then Exit;
+  AcquireAll;
+  try
+    for I := 0 to High(Keys) do
+    begin
+      P := Route(Keys[I], Hash);
+      if P.RemoveHashed(Keys[I], Hash, nil) then Inc(Result);
+    end;
+  finally
+    ReleaseAll;
+  end;
 end;
 
 function TStripedDictionary.TryRemove(Key: TKey; out Value: TValue): Boolean;

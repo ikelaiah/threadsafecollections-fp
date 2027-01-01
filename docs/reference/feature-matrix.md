@@ -17,7 +17,8 @@ the [API Overview](api-overview.md) and the generated
 | Iteration model | lock-holding | lock-holding | snapshot | original holds lock, striped takes snapshot |
 | Bulk add/remove | `AddRange`, `InsertRange`, `DeleteRange` | `PushRangeFront/Back` | `AddRange` (dict/array) | `AddRange`, `RemoveRange` |
 | Set algebra | — | — | — | `IntersectWith`, `UnionWith`, `ExceptWith`, `Overlaps`, `SetEquals` |
-| [Exact batch removal](../guides/atomic-batches.md) | — | `TryPopFrontBatch`, `TryPopBackBatch` | — | `TryTakeBatch` |
+| [Exact batch removal](../guides/atomic-batches.md) | — | `TryPopFrontBatch`, `TryPopBackBatch` | [`TryRemoveBatch`](../guides/dictionary-batches.md) | `TryTakeBatch` |
+| [Read or clean up a group of keys](../guides/dictionary-batches.md) | — | — | `TryGetValues`, `RemoveRange` | — |
 | `Try*` variants | no | `TryPopFront/Back`, `TryPeekFront/Back` | `TryGetValue`, `TryAdd`, `TryUpdate`, `TryRemove` | `TryGetValue`, `TryTake` |
 | Additional concrete operations | `AddSorted`, `LowerBound`, `UpperBound`, `CountBetween`, `CopyBetween`, `DeleteBetween` | `CopyTo` | `GetOrAdd`, `AddOrUpdate` | `Toggle` |
 | [Reserve a total](../guides/capacity.md) | raise `Capacity` if needed | `EnsureCapacity` | `EnsureCapacity` | `EnsureCapacity` |
@@ -27,7 +28,7 @@ the [API Overview](api-overview.md) and the generated
 | Interface form | `IThreadSafeList<T>` | `IThreadSafeDeque<T>` | `IThreadSafeDictionary<TKey, TValue>` | `IThreadSafeHashSet<T>` |
 
 Use the concrete classes for the sorted List methods, Dictionary
-`TryUpdate`, `TryRemove`, `GetOrAdd` and `AddOrUpdate`, and both sets’
+key batches, `TryUpdate`, `TryRemove`, `GetOrAdd` and `AddOrUpdate`, and both sets’
 `TryTake` and `Toggle`. See [atomic operations](../guides/thread-safety-and-iteration.md#atomic-workflows)
 and the [interface declarations](../start/cheat-sheet.md).
 

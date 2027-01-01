@@ -66,6 +66,18 @@ class FreezeTest(unittest.TestCase):
         self.assertEqual(current.count(reserve), 5)
         self.assertEqual(current.replace(reserve, "").replace(helper, "", 1), before)
 
+    def test_dictionary_batch_additions(self):
+        before = (ROOT / "tests/api-v1.8.0.txt").read_text(encoding="utf-8")
+        current = (ROOT / "tests/api-v1.9.0.txt").read_text(encoding="utf-8")
+        for signature in (
+            "  function TryGetValues(const Keys: array of TKey; var Values: specialize TValueArray<TValue>): Boolean;\n",
+            "  function TryRemoveBatch(const Keys: array of TKey; var Values: specialize TValueArray<TValue>): Boolean;\n",
+            "  function RemoveRange(const Keys: array of TKey): Integer;\n",
+        ):
+            self.assertEqual(current.count(signature), 2)
+            current = current.replace(signature, "")
+        self.assertEqual(current, before)
+
     def test_consumer(self):
         with tempfile.TemporaryDirectory() as work:
             subprocess.run(["fpc", "-B", "-Cr", "-Co", "-Fusrc", f"-FU{work}", f"-FE{work}",

@@ -19,6 +19,7 @@ uses
   , BatchTests
   , CompactionTests
   , CapacityTests
+  , DictionaryBatchTests
   , SortedListTests
   , ThreadSafeDequeTests
   , ThreadSafeCollections.ConcurrencyTests

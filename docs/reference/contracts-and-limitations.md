@@ -48,7 +48,13 @@ See [Lock Tokens (RAII)](../guides/lock-tokens.md) and the
   the current load raise `EArgumentOutOfRangeException`.
 - Empty list `First`/`Last` and empty deque `Pop*`/`Peek*` (non-`Try` variants)
   raise `EListError`.
-- Dictionary reads of a missing key raise `EKeyNotFoundException`; adding a
+- [Dictionary key batches](../guides/dictionary-batches.md) take all locks
+  for a nonempty request. A missing key fails either ordered operation
+  with an empty result. Equivalent requests are allowed for reads and
+  rejected for claims. A hash, comparison or value copy exception before
+  removal leaves an exact claim and its previous output untouched.
+  `RemoveRange` keeps earlier removals on a callback failure.
+- Indexed dictionary reads of a missing key raise `EKeyNotFoundException`; adding a
   duplicate key raises `EArgumentException`.
 - `Try*` variants (`TryPop*`, `TryPeek*`, `TryGetValue`, `TryAdd`) return
   `False` and never raise for the empty/missing cases they exist for.
@@ -98,7 +104,7 @@ only shrinks buckets. Avoid mutation during live enumeration.
 
 ## Supported and verified environments
 
-v1.8.0 supports Free Pascal 3.2.2 in `objfpc` mode
+v1.9.0 supports Free Pascal 3.2.2 in `objfpc` mode
 with long strings, on Windows and Linux x86-64. The Lazarus column applies
 only to the optional package build. A direct `-Fu` build needs FPC with
 `fcl-base` and `rtl-generics`.
@@ -109,7 +115,7 @@ only to the optional package build. A direct `-Fu` build needs FPC with
 | Ubuntu 26.04.1 LTS | x86_64-linux | 3.2.2 | 4.4 | Linux CI |
 | Windows 11 build 26300 | x86_64-win64 | 3.2.2 | 4.8 | Local package consumer, API client, tests and [timings](../guides/performance.md) |
 
-Both CI targets compile all 16 examples, verify 16 documented outputs,
+Both CI targets compile all 16 examples, verify 17 documented outputs,
 check the frozen API client and benchmark accounting, run the FPCUnit
 suite with HeapTrc and build a Lazarus package consumer. Linux also checks
 the documentation and the published benchmark tables.

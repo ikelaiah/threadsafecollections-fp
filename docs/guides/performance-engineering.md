@@ -1,5 +1,9 @@
 # Performance engineering
 
+[Dictionary key batches](dictionary-batches.md) show why a loop under a lock
+can still spend time synchronizing. Follow an exact claim through validation,
+copying and removal, then compare it with the same work on v1.8.0.
+
 [Capacity planning](capacity.md) follows an import from its row count
 to its bucket array. It shows how to separate the cost of reserving
 space from the cost of filling it, then test both together.

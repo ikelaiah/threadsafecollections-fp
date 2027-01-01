@@ -1,9 +1,9 @@
 # Start Here
 
-ThreadSafeCollections-FP 1.8.0 adds [capacity planning](../guides/capacity.md) for dictionaries, sets and the Deque while keeping existing calls and lock defaults.
+ThreadSafeCollections-FP 1.9.0 adds [dictionary key batches](../guides/dictionary-batches.md) for ordered reads, claims and cleanup while keeping existing calls and lock defaults.
 [Upgrade an existing project](upgrading.md), read the
-[release notes](../history/RELEASE-NOTES-v1.8.0.md) or review the
-[change summary](../history/PR_v1.8.0.md).
+[release notes](../history/RELEASE-NOTES-v1.9.0.md) or review the
+[change summary](../history/PR_v1.9.0.md).
 
 [Project README](../../README.md) · [Quick Start](quick-start.md) ·
 [API cheat sheet](cheat-sheet.md) · [Roadmap](../../ROADMAP.md) ·
@@ -97,6 +97,7 @@ Release notes:
 - [v1.6.0](../history/RELEASE-NOTES-v1.6.0.md)
 - [v1.7.0](../history/RELEASE-NOTES-v1.7.0.md)
 - [v1.8.0](../history/RELEASE-NOTES-v1.8.0.md)
+- [v1.9.0](../history/RELEASE-NOTES-v1.9.0.md)
 
 Development and design records:
 
@@ -123,6 +124,7 @@ Development and design records:
 - [v1.6.0 change summary](../history/PR_v1.6.0.md)
 - [v1.7.0 change summary](../history/PR_v1.7.0.md)
 - [v1.8.0 change summary](../history/PR_v1.8.0.md)
+- [v1.9.0 change summary](../history/PR_v1.9.0.md)
 - [Maintainability improvements](../history/MAINTAINABILITY_IMPROVEMENTS.md)
 - [Debugging tale](../history/Debugging-Tale.md)
 - [Hash-set constructor evolution](../history/HashSet-Constructor-Evolution.md)

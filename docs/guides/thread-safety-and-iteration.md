@@ -44,6 +44,11 @@ token acquires all of them in the same order. No lock guarantees fairness.
 
 ## Atomic workflows
 
+For a group of dictionary keys, use [one batch call](dictionary-batches.md).
+A successful preview with `TryGetValues` leaves the keys available to
+competing workers. Only a successful `TryRemoveBatch` claims them. These
+operations and `RemoveRange` lock the entire dictionary for a nonempty request.
+
 Use these methods on concrete classes starting in v1.1.0. The existing
 interfaces remain unchanged. [Run the job example](recipes.md#claim-work-and-update-counts)
 to see all six operations together.

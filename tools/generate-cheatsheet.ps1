@@ -372,6 +372,9 @@ $dictionaryExtras = Select-DeclarationsByName -Statements $dictionaryStatements 
   'TryUpdate',
   'AddOrUpdate',
   'TryRemove',
+  'TryGetValues',
+  'TryRemoveBatch',
+  'RemoveRange',
   'Compact',
   'EnsureCapacity'
 )
@@ -384,6 +387,8 @@ Add-DeclarationList $lines 'HashSet members outside IThreadSafeHashSet' (Select-
   'Compact',
   'EnsureCapacity'
 ))
+$lines.Add('See [dictionary key batches](../guides/dictionary-batches.md) for missing keys, equivalent keys and failure handling.')
+$lines.Add('')
 $lines.Add('See [capacity planning](../guides/capacity.md) for total entry counts and striped hints.')
 $lines.Add('')
 Add-DeclarationList $lines 'Capacity helper in ThreadSafeCollections.Interfaces' (Select-GlobalFunctions -Statements (ConvertTo-ApiStatements $interfacesText) -Names @('BucketsForEntries'))

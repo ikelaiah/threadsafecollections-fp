@@ -126,5 +126,6 @@ lock sequence both contribute. Compare several sizes on your workload,
 including failed requests, and record how long the slowest worker waits.
 
 Use [exact threshold checks](lock-striping.md#exact-threshold-checks)
-when you only need a size decision. For a Dictionary where the key is
-already known, use [TryRemove](thread-safety-and-iteration.md#atomic-workflows).
+when you only need a size decision. Use [TryRemove](thread-safety-and-iteration.md#atomic-workflows)
+for one known dictionary key or [TryRemoveBatch](dictionary-batches.md)
+for several specific keys that must be claimed together.

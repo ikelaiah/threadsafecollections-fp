@@ -23,6 +23,14 @@ insertion and snapshot iteration. Continue with
 [DictionaryWithCustomType](../../examples/DictionaryWithCustomType/DictionaryWithCustomType.lpr)
 when you need custom hash and equality functions.
 
+## Read or claim several keys
+
+Both concrete dictionaries accept an open array of keys. Use
+`TryGetValues` to read them together, `TryRemoveBatch` to claim them all
+or `RemoveRange` to discard the ones still present. The first two return
+values in request order. See [dictionary key batches](dictionary-batches.md)
+for an example and the rules for duplicates and exceptions.
+
 ## Striped Dictionary
 
 Starting in v1.4.0, use `TStripedDictionary<TKey, TValue>` when several
@@ -91,6 +99,7 @@ class keeps one lock per partition in both builds.
 | AddOrUpdate | Reads and commits in separate attempts. The updater runs outside internal locks and can run multiple times. |
 | `IsEmpty`, `HasAtLeast(N)` | [Exact threshold checks](lock-striping.md#exact-threshold-checks) stop once the locked stripes contain enough entries. |
 | Count, Lock | All stripes in increasing order. Count is exact at one instant. The token owner may nest calls. |
+| TryGetValues, TryRemoveBatch, RemoveRange | All stripes for a nonempty request. Other workers wait even on unrelated keys. |
 | AddRange, Clear, EnsureCapacity, TrimExcess, Compact, ContainsValue | All stripes. Each partition trims independently. |
 | ToArray, GetKeys, GetValues, enumeration | Copy a consistent shallow snapshot under all locks. The loop releases its internal locks before visiting the copy. |
 
@@ -227,6 +236,12 @@ procedure EnsureCapacity(Minimum: Integer);  // concrete classes
 Bulk and query operations:
 
 ```pascal
+// Concrete dictionaries only
+function TryGetValues(const Keys: array of TKey; var Values: specialize TValueArray<TValue>): Boolean;
+function TryRemoveBatch(const Keys: array of TKey; var Values: specialize TValueArray<TValue>): Boolean;
+function RemoveRange(const Keys: array of TKey): Integer;
+
+// Other bulk and query operations
 function GetKeys: specialize TKeyArray<TKey>;
 function GetValues: specialize TValueArray<TValue>;
 function TryAdd(const Key: TKey; const Value: TValue): Boolean;
@@ -370,6 +385,7 @@ concrete dictionaries. Use it after a sustained drop in size. See
 | `Resize`, `ResizeBuckets`, `TrimExcess`, `EnsureCapacity` | O(old buckets + new buckets + entries) on resize |
 | `GetKeys`, `GetValues`, `ToArray`, snapshot enumerator construction | O(n) |
 | `ContainsValue` | O(n) |
+| `TryGetValues`, `TryRemoveBatch`, `RemoveRange` | O(m) average for m requested keys, plus lock acquisition and value handling |
 | `AddRange(AArray)` | O(m) average, plus resize costs |
 | `AddRange(ADictionary)` | O(m) average after taking a source snapshot |
 
