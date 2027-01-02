@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [1.11.0]
+## [1.11.0] - 2027-01-02
 
 - Added `PopFrontUpTo` and `PopBackUpTo` on the concrete Deque.
   Both remove up to a maximum and return the actual count. Exact batch
