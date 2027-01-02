@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [1.12.0]
+## [1.12.0] - 2027-01-02
 
 - Optimized integer Deque range pushes at the back and batch reads at the
   front. Existing signatures and locking defaults are unchanged.
