@@ -18,6 +18,6 @@ adaptive short-string lookups took a median 18.14 ms versus 67.84 ms by
 default. The mixed integer winner changed in a repeat run. Adaptive
 locking added 224 bytes of live heap per eligible dictionary on this host.
 
-Measure your own workload and [report results in issue #25](https://github.com/ikelaiah/threadsafecollections-fp/issues/25).
+The original [feedback request](https://github.com/ikelaiah/threadsafecollections-fp/issues/25) is archived. See the [current validation policy](../guides/performance.md#maintainer-led-performance-validation).
 
 See the [change summary](PR_v1.0.1-rc.1.md) for test coverage.

@@ -4,6 +4,41 @@ Start with [Performance engineering](performance-engineering.md) for
 the design decisions, trade-offs and a hands-on experiment. Each study
 below records a particular revision and workload. The [v1.3.2 lock striping guide](lock-striping.md) explains the existing v1.2.0 measurements.
 
+## Maintainer-led performance validation
+
+Maintainers decide which optimizations to merge, when to change defaults
+and when to release. Community feedback is welcome and optional. These
+decisions require no outside review, approval or minimum number of reports.
+
+We apply the same standard to our own measurements and contributed results,
+whether they show a speedup, a slowdown or no change.
+
+1. **Define a fair comparison.** Record the revisions, OS, CPU and available
+   cores, compiler and flags, workload, input types, worker counts and key
+   distribution. Compare equivalent operations on the same machine using
+   clean builds. Change one factor at a time where practical.
+2. **Check correctness first.** Run the relevant tests and verify benchmark
+   outputs. Use Windows and Linux CI to check compatibility and correctness.
+   Passing CI alone cannot establish a speedup.
+3. **Repeat and preserve the evidence.** Maintainers reproduce the comparison
+   with the project benchmarks or a minimal test case. Retain the commands,
+   raw samples and baseline. Report the number of trials, variation, trade-offs
+   and limitations. Link published charts to the underlying data and method.
+4. **Decide within the limits of the evidence.** Before changing a locking
+   default, check representative workloads, including low contention and hot
+   keys, and consider latency and memory alongside throughput. Keep the
+   existing default when the evidence is inconclusive. Record the rationale
+   with the study or change.
+
+A report can prompt investigation immediately. If we cannot reproduce a
+performance claim, we describe it as unverified and keep it out of official
+benchmarks and release claims. We investigate possible correctness failures,
+including hangs and lost updates, separately from timing results.
+
+To report a specific problem, [open an issue](https://github.com/ikelaiah/threadsafecollections-fp/issues/new)
+with the smallest example you can share, the expected and observed behavior
+and any available setup details. Remove private data first.
+
 ## Studies by revision
 
 The [v1.12.0 concurrency study](../../benchmarks/concurrency/README.md)

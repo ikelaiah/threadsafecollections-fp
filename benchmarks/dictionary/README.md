@@ -27,7 +27,7 @@ SortedFGL used the least heap here. The default dictionary used more heap
 than locked TDictionary for integers and less for strings.
 
 Keep the default for general use. Try adaptive for contended read-heavy
-maps and [share your results](https://github.com/ikelaiah/threadsafecollections-fp/issues/25).
+maps and compare both builds using the [validation policy](../../docs/guides/performance.md#maintainer-led-performance-validation).
 These samples cover one Linux host and five measured batches per case in each run.
 
 ## Repeat run at four workers

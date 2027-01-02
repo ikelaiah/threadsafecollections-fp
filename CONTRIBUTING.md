@@ -30,7 +30,9 @@ before accepting any declaration diff. Keep the v0.9.0 client compilable.
 
 Run `python tools/check_baseline.py` to verify the archived data. Use the
 [performance guide](docs/guides/performance.md) to measure changes in a
-fresh directory. Preserve the reference samples.
+fresh directory. Preserve the reference samples. Our
+[performance validation policy](docs/guides/performance.md#maintainer-led-performance-validation)
+explains how maintainers reproduce findings and evaluate proposed changes.
 
 ## Documentation changes
 

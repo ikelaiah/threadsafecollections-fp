@@ -100,8 +100,8 @@ and adaptive had a lower p99. At 95% reads on hot integers, adaptive
 delivered 10.87 million calls/s against 10.96 for the default.
 Keep the default unless measurements of your own workload justify
 a change. See [lock striping](../../docs/guides/lock-striping.md)
-and [issue 25](https://github.com/ikelaiah/threadsafecollections-fp/issues/25)
-for background and the information to include in a field report.
+and the [performance validation policy](../../docs/guides/performance.md#maintainer-led-performance-validation)
+for guidance on reproducing results.
 
 Each worker generates 32,768 deterministic requests over 8,192 existing
 keys with 5%, 50% or 95% nominal reads. Uniform requests use the high

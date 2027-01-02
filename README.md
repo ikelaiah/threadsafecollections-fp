@@ -291,6 +291,8 @@ for the exact scope. Lazarus is optional for direct compiler builds.
 
 ## Performance engineering
 
+See [how maintainers validate performance claims](docs/guides/performance.md#maintainer-led-performance-validation) before changing defaults or publishing results.
+
 [Follow the experiments](docs/guides/performance-engineering.md) from batching
 and hash distribution to adaptive locking, striped sets and sorted List
 queries. Learn when faster imports slow readers and how to reproduce the results.
