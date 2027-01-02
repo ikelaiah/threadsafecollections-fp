@@ -82,11 +82,14 @@ starts with `[build, test, publish]` from front to back.
   the same objects. Copy hooks must avoid re-entry. If copying raises,
   the deque stays intact. Discard the output on exception.
 
-The implementation starts at the head or one slot before the tail. It
-steps forward or backward and masks each position by `Capacity - 1`.
-This works even when the requested group crosses the buffer boundary.
-A peek stops after copying. A pop continues by clearing the slots and
-advancing the matching end.
+A preview copies the requested elements. A pop also advances the matching
+end and releases any managed references held by the removed slots.
+For FPC's `tkInteger` types, front batch reads and `PushRangeBack`
+use at most two contiguous copies, splitting at the buffer boundary.
+A front batch pop can leave old integer bytes outside the active range
+until overwritten. Removing data does not guarantee erasure.
+Other types and reverse traversal use element-wise assignment.
+See the [concurrent FIFO study](../../benchmarks/concurrency/README.md).
 
 Copying fewer managed values also reduces reference-count work.
 The [snapshot comparison](../../benchmarks/deque-peeks/README.md)

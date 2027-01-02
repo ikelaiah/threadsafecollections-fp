@@ -349,7 +349,7 @@ end;
 function TThreadSafeDeque.ReadBatch(Amount: Integer; FromBack: Boolean; Action: TBatchAction;
   out Items: specialize TArray<T>): Integer;
 var
-  I, Start, Step, Pos, Mask: Integer;
+  I, Start, Step, Pos, Mask, Span: Integer;
 begin
   Items := nil;
   if Amount < 0 then raise EArgumentOutOfRangeException.Create(ERR_INVALID_INDEX_OR_COUNT);
@@ -365,6 +365,22 @@ begin
     end;
     SetLength(Items, Amount);
     Mask := FCapacity - 1;
+    // Integer slots hold no references. Copy the two possible ring spans
+    // directly and leave retired slots outside the logical range.
+    if (GetTypeKind(T) = tkInteger) and not FromBack then
+    begin
+      Span := FCapacity - FHead;
+      if Span > Amount then Span := Amount;
+      Move(FBuffer[FHead], Items[0], SizeInt(Span) * SizeOf(T));
+      if Span < Amount then
+        Move(FBuffer[0], Items[Span], SizeInt(Amount - Span) * SizeOf(T));
+      if Action <> baPeek then
+      begin
+        FHead := (FHead + Amount) and Mask;
+        Dec(FCount, Amount);
+      end;
+      Exit(Amount);
+    end;
     if FromBack then
     begin
       Start := (FTail - 1) and Mask;
@@ -643,7 +659,7 @@ end;
 
 procedure TThreadSafeDeque.PushRangeBack(const AItems: array of T);
 var
-  I: Integer;
+  I, Span: Integer;
 begin
   if Length(AItems) = 0 then
     Exit;
@@ -652,6 +668,20 @@ begin
   try
     if Int64(FCount) + Length(AItems) > FCapacity then
       ResizeBuffer(Int64(FCount) + Length(AItems));
+
+    // Publish the new tail once after copying both spans. Keep typed
+    // assignment for managed elements and records with copy operators.
+    if GetTypeKind(T) = tkInteger then
+    begin
+      Span := FCapacity - FTail;
+      if Span > Length(AItems) then Span := Length(AItems);
+      Move(AItems[0], FBuffer[FTail], SizeInt(Span) * SizeOf(T));
+      if Span < Length(AItems) then
+        Move(AItems[Span], FBuffer[0], (Length(AItems) - Span) * SizeOf(T));
+      FTail := (FTail + Length(AItems)) and (FCapacity - 1);
+      Inc(FCount, Length(AItems));
+      Exit;
+    end;
 
     for I := Low(AItems) to High(AItems) do
     begin

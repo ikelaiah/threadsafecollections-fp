@@ -53,6 +53,7 @@ def main() -> None:
         capacity = export(work, "v1.8.0", "src")
         keys = export(work, "v1.9.0", "src")
         peek = export(work, "v1.10.0", "src")
+        drain = export(work, "v1.11.0", "src")
         current = export(work, "HEAD", "src", "package/lazarus")
         migration = (ROOT / "tests/UpgradeHash.lpr").read_bytes()
         exercise(work, "legacy-hash", migration, old / "src", "-B", "-dLEGACY")
@@ -89,6 +90,9 @@ def main() -> None:
         preview = git("show", "v1.10.0:examples/documentation/PreviewBatch.pas")
         exercise(work, "peek-source", preview, peek / "src", "-B")
         exercise(work, "peek-upgrade", preview, current / "src", "-B")
+        bounded = git("show", "v1.11.0:examples/documentation/DrainBatch.pas")
+        exercise(work, "drain-source", bounded, drain / "src", "-B")
+        exercise(work, "drain-upgrade", bounded, current / "src", "-B")
         exercise(work, "upgrade-source", client, current / "src", "-B")
 
         package = current / "package/lazarus"

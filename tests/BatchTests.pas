@@ -11,6 +11,7 @@ type
   published
     procedure TestUpToLimits;
     procedure TestUpToWrap;
+    procedure TestIntegerSpans;
     procedure TestUpToManaged;
     procedure TestUpToConcurrent;
     procedure TestPeekSizes;
@@ -108,6 +109,53 @@ begin
           Q.Free;
         end;
       end;
+end;
+
+procedure TBatchTests.TestIntegerSpans;
+var
+  Q: TQueue;
+  Input, A: TIntArray;
+  Offset, N, I: Integer;
+  Small: specialize TThreadSafeDeque<Byte>;
+  Bytes: specialize TArray<Byte>;
+begin
+  for Offset := 0 to 15 do
+    for N := 0 to 18 do
+    begin
+      Q := TQueue.Create(16);
+      try
+        for I := 1 to Offset do Q.PushBack(-1);
+        for I := 1 to Offset do AssertEquals(-1,Q.PopFront);
+        SetLength(Input,N);
+        for I := 0 to N-1 do Input[I] := Low(Integer)+I;
+        Q.PushRangeBack(Input);
+        AssertEquals(N,Q.Count);
+        AssertTrue(Q.TryPeekFrontBatch(N,A));
+        for I := 0 to N-1 do AssertEquals(Input[I],A[I]);
+        AssertTrue(Q.TryPopFrontBatch(N,A));
+        for I := 0 to N-1 do AssertEquals(Input[I],A[I]);
+        AssertEquals(0,Q.Count);
+        Q.PushFront(7);
+        Q.PushRangeBack(Input);
+        AssertEquals(7,Q.PopFront);
+        for I := N-1 downto 0 do AssertEquals(Input[I],Q.PopBack);
+      finally
+        Q.Free;
+      end;
+    end;
+  Small := specialize TThreadSafeDeque<Byte>.Create(4);
+  try
+    Small.PushRangeBack([1,2,3]);
+    AssertEquals(2,Small.PopFrontUpTo(2,Bytes));
+    Small.PushRangeBack([4,5,255]);
+    AssertEquals(4,Small.PopFrontUpTo(5,Bytes));
+    AssertEquals(3,Bytes[0]);
+    AssertEquals(4,Bytes[1]);
+    AssertEquals(5,Bytes[2]);
+    AssertEquals(255,Bytes[3]);
+  finally
+    Small.Free;
+  end;
 end;
 
 procedure TBatchTests.TestUpToManaged;

@@ -2,7 +2,7 @@
 
 [Documentation home](docs/start/index.md) · [Project README](README.md) · [Changelog](CHANGELOG.md)
 
-**v1.11.0 adds [bounded batch pops](docs/guides/deque.md#bounded-batch-pops).**
+**v1.12.0 improves [integer FIFO batches](benchmarks/concurrency/README.md).**
 The next compatibility milestone depends on a demonstrated migration need. The
 [API contract](docs/reference/api-freeze.md) defines what you can rely on today.
 
@@ -144,9 +144,9 @@ Deque, and HashSet; and snapshot enumeration for Dictionary.
 - package metadata was brought to 0.8.7 and the misdated v0.8.6 release
   record was corrected.
 
-## Current release — 1.11.0
+## Release under review — 1.12.0
 
-The four native collections have 275 FPCUnit tests. Windows and Linux CI
+The four native collections have 276 FPCUnit tests. Windows and Linux CI
 run the suite with leak checks, compile the examples, verify beginner
 output and build a Lazarus package consumer.
 
@@ -173,8 +173,9 @@ output and build a Lazarus package consumer.
 | [1.9.0](docs/history/RELEASE-NOTES-v1.9.0.md) | Dictionary key batches |
 | [1.10.0](docs/history/RELEASE-NOTES-v1.10.0.md) | Deque batch previews |
 | [1.11.0](docs/history/RELEASE-NOTES-v1.11.0.md) | Bounded batch pops |
+| [1.12.0](docs/history/RELEASE-NOTES-v1.12.0.md) | Concurrent FIFO performance |
 
-### What v1.11.0 guarantees
+### What v1.12.0 guarantees
 
 - The [source contract](docs/reference/api-freeze.md) preserves earlier calls.
   CI checks declarations and a compiled caller on Windows and Linux.
@@ -186,7 +187,7 @@ output and build a Lazarus package consumer.
 ### Release review
 
 The [upgrade guide](docs/start/upgrading.md) covers clean builds from
-source and Lazarus, upgrades from v1.0.x through v1.10.0, and the legacy
+source and Lazarus, upgrades from v1.0.x through v1.11.0, and the legacy
 byte-buffer hash migration. The [performance review](docs/guides/performance.md#stable-release-recheck)
 compares three runs on the baseline machine.
 
@@ -225,6 +226,7 @@ compares three runs on the baseline machine.
 | 1.9.0 | Dictionary key batches | **Delivered** — ordered reads, exact claims and cleanup |
 | 1.10.0 | Deque batch previews | **Delivered** — inspect either end in pop order |
 | 1.11.0 | Bounded batch pops | **Delivered** — consume short groups from either end |
+| 1.12.0 | Concurrent FIFO performance | **Under review** — integer ring copies and dictionary measurements |
 | Future | Conditional compatibility breadth | Ordered/advanced families only after the compatibility gate |
 | Future | Conditional 2.0 preview | Feature-complete façade, migration tooling, and validation |
 | 2.0.0 | Conditional compatibility guarantee | Release-gated replacement surface for accepted profiles |
@@ -440,6 +442,12 @@ copying a short group with copying the whole queue.
 Drain a queue in groups even when the final group is short. The
 [drain study](benchmarks/deque-drain/README.md) compares a single call
 with a lock token, count check and exact pop.
+
+## 1.12.0 — Concurrent FIFO performance
+
+Copy integer batches across the ring boundary in at most two spans.
+The [concurrency study](benchmarks/concurrency/README.md) also examines
+adaptive and striped dictionaries under skewed access.
 
 ## Compatibility decision gate
 

@@ -96,6 +96,11 @@ class FreezeTest(unittest.TestCase):
             current = current.replace(line, "")
         self.assertEqual(current, before)
 
+    def test_concurrency_preserves_api(self):
+        snapshots = ROOT / "tests"
+        self.assertEqual((snapshots / "api-v1.11.0.txt").read_bytes(),
+                         (snapshots / "api-v1.12.0.txt").read_bytes())
+
     def test_consumer(self):
         with tempfile.TemporaryDirectory() as work:
             subprocess.run(["fpc", "-B", "-Cr", "-Co", "-Fusrc", f"-FU{work}", f"-FE{work}",
