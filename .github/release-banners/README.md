@@ -44,12 +44,14 @@ Select a version to read the release notes or a title to open its banner.
 
 | Release | Banner |
 |---|---|
+| [docs-v1.12.0-docsprout-1.22.0](https://github.com/ikelaiah/threadsafecollections-fp/releases/tag/docs-v1.12.0-docsprout-1.22.0) | [Offline Manual](docs-v1.12.0-docsprout-1.22.0.png) |
 | [docs-v1.11.0-docsprout-1.22.0](https://github.com/ikelaiah/threadsafecollections-fp/releases/tag/docs-v1.11.0-docsprout-1.22.0) | [Offline Manual](docs-v1.11.0-docsprout-1.22.0.png) |
 | [docs-v1.10.0-docsprout-1.22.0](https://github.com/ikelaiah/threadsafecollections-fp/releases/tag/docs-v1.10.0-docsprout-1.22.0) | [Offline Manual](docs-v1.10.0-docsprout-1.22.0.png) |
 | [docs-v1.9.0-docsprout-1.22.0](https://github.com/ikelaiah/threadsafecollections-fp/releases/tag/docs-v1.9.0-docsprout-1.22.0) | [Offline Manual](docs-v1.9.0-docsprout-1.22.0.png) |
 | [docs-v1.8.0-docsprout-1.22.0](https://github.com/ikelaiah/threadsafecollections-fp/releases/tag/docs-v1.8.0-docsprout-1.22.0) | [Offline Manual](docs-v1.8.0-docsprout-1.22.0.png) |
 | [docs-v1.7.0-docsprout-1.22.0](https://github.com/ikelaiah/threadsafecollections-fp/releases/tag/docs-v1.7.0-docsprout-1.22.0) | [Offline Manual](docs-v1.7.0-docsprout-1.22.0.png) |
 | [docs-v1.6.0-docsprout-1.22.0](https://github.com/ikelaiah/threadsafecollections-fp/releases/tag/docs-v1.6.0-docsprout-1.22.0) | [Offline Manual](docs-v1.6.0-docsprout-1.22.0.png) |
+| [v1.12.0](https://github.com/ikelaiah/threadsafecollections-fp/releases/tag/v1.12.0) | [Faster Deque Batches](v1.12.0.png) |
 | [v1.11.0](https://github.com/ikelaiah/threadsafecollections-fp/releases/tag/v1.11.0) | [Bounded Batch Pops](v1.11.0.png) |
 | [v1.10.0](https://github.com/ikelaiah/threadsafecollections-fp/releases/tag/v1.10.0) | [Deque Batch Previews](v1.10.0.png) |
 | [v1.9.0](https://github.com/ikelaiah/threadsafecollections-fp/releases/tag/v1.9.0) | [Dictionary Key Batches](v1.9.0.png) |
