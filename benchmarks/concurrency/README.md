@@ -5,6 +5,12 @@ the others waiting? When several workers share a dictionary, how often
 do they need the same lock? The two experiments below measure call
 latency and total throughput. Neither measures lock hold time directly.
 
+[Download the interactive dashboard](https://github.com/ikelaiah/threadsafecollections-fp/releases/download/v1.12.0/v1.12.0-results.html)
+and open the HTML file offline to compare throughput and latency by
+worker count, batch size and key distribution.
+
+The [standalone HTML file](v1.12.0-results.html) includes all 340 summary rows.
+
 ## Moving work through a Deque
 
 A producer calls `PushRangeBack`. A consumer calls `PopFrontUpTo`.
