@@ -1,0 +1,22 @@
+name: Attach verified v1.12.0 benchmark dashboard
+on:
+  push:
+    branches: [release-assets/v1.12.0]
+permissions: {}
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Verify tagged dashboard before attaching to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          file=v1.12.0-results.html
+          test "$(gh api "repos/$GH_REPO/git/ref/tags/v1.12.0" --jq .object.sha)" = 39beb5d4cbe1759ae85d5f3b8e206f02e91f783b
+          gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GH_REPO/contents/benchmarks/concurrency/$file?ref=v1.12.0" > "$file"
+          echo "ef105670d965ae30b2e1d63defebb2b342e093174293e1537fd1206fdee2a6d5  $file" | sha256sum -c -
+          gh release upload v1.12.0 "$file"
